@@ -229,6 +229,14 @@
 @media (prefers-reduced-motion:reduce) {
   [class*="st-key-l1-card-"] {transition:none}
 }
+.river-reading {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:.35rem 1rem;padding:.75rem 1rem;border-radius:.7rem;background:var(--tint);
+  color:var(--ink);font-variant-numeric:tabular-nums;
+}
+.river-reading strong {font-size:1.28rem;color:var(--blue);white-space:nowrap;user-select:all}
+.river-reading span {font-size:.96rem;white-space:nowrap}
+
 .l1-track {
   --track-out:light-dark(#dc5a18,#ffa15e);
   font-size:.9rem; font-variant-numeric:tabular-nums;

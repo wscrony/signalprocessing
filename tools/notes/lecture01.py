@@ -112,11 +112,14 @@ def river(p):
     p.text(L, 176, "Temperature (°C)", 9, SUB, True)
     u, v = p.axes(L + 29, 192, D - 45, 145, (0, 48), (11, 19), (0, 6, 12, 18, 24, 30, 36, 42, 48), (12, 14, 16, 18))
     p.path([(u(t[i] * 24), v(temp[i])) for i in range(193)])
-    for i, label, clr in [(60, "A", ORANGE), (120, "B", TEAL)]:
+    for i, label, clr, offset in [(60, "A", ORANGE, -36), (120, "B", TEAL, 3)]:
         xx, yy = u(t[i] * 24), v(temp[i])
         p.line(xx, yy, xx, 337, clr, 1, True)
+        left, top = xx + 18, yy + offset
+        p.line(xx, yy, left, top + 11, clr, 1)
         p.dot(xx, yy, clr, 4)
-        p.text(xx + 7, yy - 8, label, 11, clr, True)
+        p.box(left, top, 140, 22, WHITE, clr, 4)
+        p.text(left + 70, top + 15, f"{label}   x[{i}] ≈ {temp[i]:.2f} °C", 10.7, clr, True, "center", 130)
     p.text(C, 371, "Elapsed Time (h)", 9, SUB, True, "center")
     p.sub(405, "02    Clock time → Sample Index", "A   /   Day 1, 15:00")
     p.body(429, "첫날 00:00을 n = 0으로 둡니다. 1 h에 4번 읽으니 15 h가 지나면 60칸 움직입니다.")
@@ -128,7 +131,7 @@ def river(p):
     p.body(520, "x[60]의 60은 순서를, 17.71은 그때 읽은 온도를 뜻합니다. 처음부터 세어 보면 A는 61번째 점입니다.")
     p.sub(560, "03    Sample Index → Clock time", "B   /   n = 120")
     p.fill(591, "t = n × Tₛ = 120 ×", 78, "h =", 75, "h      /      Day 2,", 65, ": 00")
-    p.body(619, "계산한 시각에서 위로 따라가 B의 높이를 읽고, A보다 몇 °C 낮은지 어림해 보세요.")
+    p.body(619, "계산한 시각에서 B의 온도를 찾아 적으세요. 소수 둘째 자리까지 표시된 두 값으로 A − B를 구하세요.")
     p.fill(652, "x[120] ≈", 90, "°C                 x[60] − x[120] ≈", 90, "°C")
     p.sub(694, "04    Change the question", "Signal   /   Independent Variable")
     p.body(
@@ -832,7 +835,7 @@ GUIDED = [
         "River Temperature",
         r"t=120\times0.25\,\mathrm{h}=30\,\mathrm{h}\qquad x[120]\approx13.49\,^{\circ}\mathrm{C}",
         "24 h를 한 번 빼면 둘째 날 06:00입니다. A와 B의 차이는 약 17.71 − 13.49 = 4.22 °C입니다.",
-        "그림으로 어림했다면 B는 약 13.5 °C, 차이는 약 4.2 °C이면 됩니다.",
+        "t = 30 h는 측정 시각입니다. 그때 기록한 온도 x[120]은 그래프의 B에서 읽은 13.49 °C입니다.",
         "위치도 달라지면 예를 들어 x[j, n]으로 씁니다. j는 Sensor 번호, n은 Sample Index입니다.",
     ),
     (

@@ -42,6 +42,27 @@ def test_home_renders():
     assert any("강의 목록" in m.value for m in at.markdown)
 
 
+def test_river_readings_match_the_workbook_without_hover():
+    at = _app().run()
+    at.session_state[cm.KEY] = cm.SIGNAL
+    at.switch_page("lectures/lec01/page.py").run()
+
+    def check(n, clock, value):
+        assert not at.exception
+        assert at.number_input(key="river_index").value == n
+        panel = next(item.proto.body for item in at.get("html") if 'class="river-reading"' in item.proto.body)
+        assert clock in panel
+        assert f"x[{n}] = {value} °C" in panel
+
+    check(120, "Day 2 · 06:00", "13.49")
+    at.button(key="river_A").click().run()
+    check(60, "Day 1 · 15:00", "17.71")
+    at.number_input(key="river_index").set_value(0).run()
+    check(0, "Day 1 · 00:00", "13.24")
+    at.button(key="river_B").click().run()
+    check(120, "Day 2 · 06:00", "13.49")
+
+
 @pytest.mark.parametrize("label", SECTIONS)
 def test_lecture1_section_renders(label):
     at = _app().run()
