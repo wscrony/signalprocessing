@@ -15,9 +15,8 @@
   [data-testid="stExpandSidebarButton"],[data-testid="stAppDeployButton"] {display:none}
   [data-testid="stMainBlockContainer"] {max-width:96rem;padding:2.9rem clamp(1rem,4vw,4.5rem) 2.5rem}
   [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {gap:.45rem}
-  [data-testid="stPageLink"] a {color:var(--accent);padding:.25rem 0;font-weight:600}
-  .guide-title {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.55rem 1rem;margin-bottom:.65rem}
-  .guide-title h1 {padding:0;margin:0;font-size:clamp(1.7rem,3vw,2.55rem);letter-spacing:-.052em;line-height:1.25}
+  .guide-title {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.55rem 1rem;margin:.65rem 0 .8rem}
+  .guide-title h1 {display:flex;align-items:center;padding:0;margin:0;font-size:clamp(1.7rem,3vw,2.55rem);letter-spacing:-.052em;line-height:1.25}
   .guide-title p {margin:0;color:var(--sub);font-size:.95rem}
 }
 .guide-stage {position:relative;container-type:inline-size}
@@ -27,18 +26,18 @@
   color:white;font:inherit;text-align:left;cursor:pointer;padding:0 0 0 7.2%;
   display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4cqw;
   &::before {content:"";position:absolute;inset:0;background:linear-gradient(#97b9f024 1px,transparent 1px),linear-gradient(90deg,#97b9f024 1px,transparent 1px);background-size:4.5cqw 4.5cqw;mask-image:linear-gradient(90deg,transparent 25%,#000)}
-  strong {font-size:7.25cqw;line-height:1.17;letter-spacing:-.055em}
+  strong {font-size:6.8cqw;line-height:1.17;letter-spacing:-.055em}
   .guide-kicker {font-size:1.74cqw;font-weight:600;letter-spacing:.13em;color:#80f6e0}
   .guide-trace {
-    position:absolute;width:52%;aspect-ratio:5/4;right:-1%;top:12%;filter:drop-shadow(0 0 9px #33edcf80);
-    background:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400" fill="none" aria-hidden="true"%3E      %3Cg stroke="%235EF3D9" stroke-linecap="round" stroke-linejoin="round"%3E        %3Cpath stroke-width="6" d="M4 225H37 Q52 225 58 212 Q72 192 83 212 Q89 225 101 225 H114 L123 245 L138 78 L153 274 L170 225 H191 C215 225 217 172 246 172 S275 225 305 225 H331 Q342 225 349 212 Q360 196 373 212 Q379 225 389 225 H397 L407 245 L422 78 L436 274 L451 225 H500"/%3E        %3Ccircle cx="138" cy="78" r="14" fill="%235EF3D9"/%3E        %3Ccircle cx="138" cy="78" r="30" opacity=".25" stroke-width="3"/%3E      %3C/g%3E    %3C/svg%3E') center / contain no-repeat;
+    position:absolute;width:42%;aspect-ratio:5/4;right:1%;top:17%;filter:drop-shadow(0 0 9px #33edcf80);
+    background-position:center;background-size:contain;background-repeat:no-repeat;
   }
   .guide-play {display:flex;align-items:center;gap:1.2cqw;font-weight:700;background:white;color:#112c5d;border-radius:5cqw;font-size:2.32cqw;padding:1.3cqw 2.8cqw}
   .guide-play::before {content:"";border-left:1.8cqw solid #235be0;border-block:1.15cqw solid transparent}
   &:hover .guide-play {background:#acf9ec}
   &:focus-visible {outline:3px solid var(--accent);outline-offset:2px}
 }
-.st-key-walkthrough {
+[class*="st-key-walkthrough-"] {
   container-type:inline-size;
   video {display:block;width:100%;aspect-ratio:16/9;background:#0d1e3c;border-radius:.85rem;box-shadow:0 1px 8px #112d4d12}
   [data-testid="stDownloadButton"] button {border-color:var(--rule);border-radius:.65rem;color:var(--sub);min-height:2.75rem}
@@ -80,8 +79,8 @@
   &.chapters .sentence {display:none}
 }
 @container (max-width: 870px) {
-  .st-key-walkthrough [data-testid="stHorizontalBlock"]:has([data-testid="stColumn"]) {flex-direction:column;gap:1.15rem}
-  .st-key-walkthrough [data-testid="stColumn"] {width:100%!important;flex:1 1 auto!important}
+  [class*="st-key-walkthrough-"] [data-testid="stHorizontalBlock"]:has([data-testid="stColumn"]) {flex-direction:column;gap:1.15rem}
+  [class*="st-key-walkthrough-"] [data-testid="stColumn"] {width:100%!important;flex:1 1 auto!important}
   .guide-list {height:min(43svh,24rem)}
 }
 @media(max-width:550px) {
@@ -90,5 +89,43 @@
   .guide-tools label {font-size:0}
   .guide-tools select {margin:0;font-size:.84rem}
   .stApp:has(.guide-title) [data-testid="stMainBlockContainer"] {padding-top:2.4rem}
-  .stApp:has(.guide-title) .guide-title {margin:0}
+}
+
+.st-key-guide-nav [data-testid="stPageLink"] a {
+  min-height:2.7rem;border-radius:.65rem;padding:.6rem .45rem;
+  background:transparent;color:var(--sub);
+  &:hover {background:var(--pale);color:var(--accent)}
+}
+.st-key-guide-switch [data-testid="stPageLink"] a {gap:.25rem;color:var(--ink)}
+.st-key-guide-switch [data-testid="stPopover"] button {
+  color:var(--accent);background:var(--pale);border:1px solid var(--pale);
+  border-radius:.65rem;min-height:2.7rem;
+  &:hover {border-color:var(--accent)}
+}
+.st-key-guide-switch p {font-size:.95rem;font-weight:600}
+[data-testid="stPopoverBody"]:has(.st-key-guide-playlist) {
+  max-height:78svh;overflow-y:auto;padding:.65rem;
+  .st-key-guide-playlist {gap:.58rem}
+  [data-testid="stPageLink"] a {
+    font-size:.94rem;padding:.4rem .7rem;min-height:2.35rem;border-radius:.55rem;
+    background:transparent;
+    &:hover {background:var(--sp-tint)}
+  }
+  [data-testid="stPageLink"] a p {font-weight:500}
+  [data-testid="stCaptionContainer"] p {margin:.35rem .7rem .15rem;font-size:.81rem}
+}
+.guide-title h1 span {letter-spacing:-.03em;margin-right:.45em;color:var(--accent)}
+@media(max-width:600px) {
+  .stApp:has(.guide-title) .st-key-guide-nav {gap:.4rem}
+  .st-key-guide-switch [data-testid="stPageLink"] p {font-size:0}
+  .st-key-guide-switch [data-testid="stPageLink"] a {padding:.5rem;gap:0}
+  .st-key-guide-switch [data-testid="stPopover"] button {padding-inline:.35rem}
+  .st-key-guide-switch [data-testid="stPopover"] p {font-size:.87rem}
+  .stApp:has(.guide-title) .guide-title {margin:.5rem 0}
+  .stApp:has(.guide-title) .guide-title h1 {font-size:clamp(1.23rem,5.75vw,1.7rem)}
+  .stApp:has(.guide-title) .guide-title p {font-size:.85rem}
+}
+
+@media(max-width:355px) {
+  .stApp:has(.guide-title) .st-key-guide-nav > [data-testid="stElementContainer"] p {font-size:0}
 }

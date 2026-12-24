@@ -18,6 +18,7 @@ from lectures.lec01 import (
     s8_summary,
     s9_quiz,
 )
+from lectures.lec01.videos import GUIDE, PREVIEW, SERIES
 from sp import course, ui
 from sp.handouts import lecture_downloads
 
@@ -154,13 +155,16 @@ active = current_part()
 sidebar(active)
 header(active)
 with st.container(key="l1-guide", horizontal=True, vertical_alignment="center", gap="small"):
-    if not active:
-        st.page_link(
-            "lectures/lec01/guide.py",
-            label="처음이라면 영상으로 따라 하기　·　5분 20초",
-            icon=":material/play_circle:",
-            width="content",
-        )
+    episode = SERIES[active]
+    label = {
+        cm.OVERVIEW: f"주제별 영상 강의 · {len(SERIES)}편",
+        cm.QUIZ: "사이트 Quiz 풀이",
+    }.get(episode.section, "이 주제 영상 보기")
+    st.page_link(GUIDE, label=label, icon=":material/play_circle:", query_params={"topic": episode.topic})
+    if episode.section == cm.OVERVIEW:
+        st.page_link(GUIDE, label="5분 미리보기", icon=":material/preview:", query_params={"topic": PREVIEW.topic})
+    elif episode.section == cm.QUIZ:
+        st.page_link(GUIDE, label="노트 문제 풀이", icon=":material/playlist_play:", query_params={"topic": "11"})
     lecture_downloads(LEC)
 PARTS[active][-1].render()
 pager(active)

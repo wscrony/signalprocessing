@@ -27,7 +27,7 @@ from tools.notes.layout import (
 )
 
 SITE = "https://sigprocessing.streamlit.app/lecture-01"
-GUIDE = SITE + "/subtitle"
+GUIDE = SITE + "/subtitle?topic=intro"
 
 
 def lab(part):
@@ -45,6 +45,7 @@ def intro(p):
         "Introduction to Signal Processing",
         "ECG에서 한 번의 박동을 찾아봅시다. 선을 더 매끈하게 만들면 박동도 더 잘 보일까요?",
         "VIDEO   00:00",
+        watch=(1,),
     )
     p.fill(145, "Name", 216, "     Date", 134, sz=9.6)
     p.sub(185, "01    Read the waveform", "Synthetic ECG   /   360 Hz")
@@ -79,9 +80,15 @@ def intro(p):
     p.body(660, "M = 7과 M = 41 중 어느 쪽으로 박동을 찾겠어요? 그림에서 근거를 하나 골라 적으세요.")
     p.write(689, 2)
     p.line(L, 735, R, 735)
-    p.text(L, 754, "Video guide  ↗", 9.5, BLUE, True)
+    p.text(L, 754, "Preview  ↗", 9.5, BLUE, True)
     p.link(L, 738, L + 98, 761, GUIDE)
-    p.text(L + 100, 754, "위의 VIDEO는 5분 20초 해설의 재생 시각입니다. 각 쪽 아래 링크로 실험을 엽니다.", 9.2, SUB)
+    p.text(
+        L + 100,
+        754,
+        "VIDEO 옆 시간은 5분 20초 미리보기 기준입니다. Open lab으로 실험을, Watch로 강의를 엽니다.",
+        9.2,
+        SUB,
+    )
     p.text(
         L,
         775,
@@ -98,6 +105,7 @@ def river(p):
         "15분마다 강물의 온도를 기록했습니다. 첫날 오후 3시에 읽은 값은 몇 번 칸에 들어갈까요?",
         "VIDEO   00:42",
         lab("Signal"),
+        watch=(2,),
     )
     p.sub(151, "01    River Temperature", "First 48 hours   /   Synthetic data")
     t, temp = signals.river_temperature()
@@ -135,6 +143,7 @@ def sampling(p):
         "같은 2초를 촘촘히 읽은 뒤 드물게 읽어 봅니다. 두 그림에서 빠른 물결이 어디로 갔는지 찾아보세요.",
         "VIDEO   01:04",
         lab("Signal"),
+        watch=(2,),
     )
     p.eq(133, r"x(t)=\sin(2\pi t)+0.5\sin(6\pi t+0.6)\qquad x[n]=x(nT_s),\quad T_s=1/f_s", 16, 45)
     p.body(200, "앞의 물결은 1초에 한 번, 뒤의 물결은 세 번 반복됩니다. 파란 선은 x(t), 주황색 점은 x[n]입니다.")
@@ -175,6 +184,7 @@ def moving(p):
         "최근 세 값을 묶어 하나의 점으로 만듭니다. 그 점을 어디에 찍고, 어떤 값이 빠져나가는지 따라가세요.",
         "VIDEO   01:39",
         lab("Signal processing"),
+        watch=(3,),
     )
     p.sub(151, "01    Input → Window → Output", "x[n] = 0 for n < 0")
     for row in range(2):
@@ -225,6 +235,7 @@ def noise(p):
         "M을 늘리면 Noise가 줄어듭니다. 동시에 R Peak에 어떤 일이 생기는지 첫 장의 예상과 비교하세요.",
         "VIDEO   02:16",
         lab("① Noise 제거"),
+        watch=(4,),
     )
     p.sub(149, "01    Shift the Window", "Causal vs. Centered")
     p.body(
@@ -278,6 +289,7 @@ def restoration(p):
         "흐려진 글자의 가는 획을 얼마나 키워야 할까요? 같은 위치의 글자와 바탕을 비교하세요.",
         "VIDEO   02:32",
         lab("② Distortion 보정"),
+        watch=(5,),
     )
     p.sub(151, "01    Study the same pixels", "Gaussian Blur   2 px    /    Noise SD   0.002")
     f = signals.eyechart()
@@ -321,6 +333,7 @@ def echo(p):
         "한 번 낸 소리가 0.25 s 뒤에 작게 섞입니다. 어느 칸에서 무엇을 빼야 처음 소리만 남을까요?",
         "LAB   /   DISTORTION",
         lab("② Distortion 보정"),
+        watch=(5,),
     )
     p.sub(151, "01    Time Delay → Sample Delay", "Sampling Rate   8,000 Hz")
     p.body(175, "Echo의 Delay를 250 ms, Gain을 0.6으로 둡니다. 1초에 8,000칸이므로 0.25초는 2,000칸입니다.")
@@ -364,6 +377,7 @@ def radar(p):
         "반사되어 돌아온 Pulse가 몇 칸 늦었는지 세고, 그 숫자를 비행기까지의 거리로 바꿔 봅니다.",
         "VIDEO   03:10",
         lab("③ 정보 추출"),
+        watch=(6,),
     )
     p.sub(150, "01    Round trip → Range", "Propagation Speed   c = 3 × 10⁸ m/s")
     for x, name, tm in [(L + 38, "Transmit", "0 μs"), (C, "Reflect", "200 μs"), (R - 38, "Receive", "400 μs")]:
@@ -419,6 +433,7 @@ def models(p):
         "측정한 점들을 더 가깝게 지나는 선을 그리면, 우리가 찾던 Signal에도 더 가까워질까요?",
         "VIDEO   03:36",
         lab("Model"),
+        watch=(7,),
     )
     p.sub(149, "01    Choose what to keep", "ECG   /   Moving Average")
     p.body(
@@ -478,6 +493,7 @@ def inner(p):
         "화살표 두 개를 비교한 계산을 그대로 써서, 돌아온 Pulse가 어디에 숨어 있는지 찾아봅니다.",
         "VIDEO   04:00",
         lab("수학"),
+        watch=(8,),
     )
     p.sub(150, "01    Coordinates → Inner Product", "x = (3, 1)")
     for i, b in enumerate([2, -1]):
@@ -527,6 +543,7 @@ def calculus(p):
         "차가 얼마나 빨라졌는지 작은 변화를 더해 구합니다. 같은 빠르기를 여러 번 재면 얼마나 정확할까요?",
         "LAB   /   MATH",
         lab("수학"),
+        watch=(8,),
     )
     p.sub(150, "01    Acceleration → Velocity", "Left Endpoint Rule   /   Δt = 2 s")
     p.body(176, "정지한 차가 8초 동안 2.5 m/s²로 빨라집니다. 직사각형 하나는 2초 동안 늘어난 Velocity입니다.")
@@ -575,6 +592,7 @@ def review(p):
         "Noise SD, Time Delay, Gain을 구하는 식을 쓰고 화면의 변화를 예측한 뒤 실험으로 확인하세요.",
         "VIDEO   04:25",
         lab("정리"),
+        watch=(9,),
     )
     p.sub(152, "01    What changes on screen?", "One change at a time")
     p.table(
@@ -699,6 +717,7 @@ def practice(p):
             "Multiple Choice",
             "각 문항에서 답을 하나만 고르고 아래에 근거가 되는 식을 적으세요. Index는 0부터 시작합니다.",
             f"PRACTICE   /   {batch + 1:02d} of 06",
+            watch=(11,),
         )
         for j in range(3):
             n = batch * 3 + j
@@ -718,6 +737,7 @@ def practice(p):
             "Short Answer",
             "단위가 있는 값에는 단위를 적으세요. 계산에 쓴 식과 마지막 답을 구분하고 각 문항의 조건을 확인하세요.",
             f"PRACTICE   /   {batch + 3:02d} of 06",
+            watch=(12,),
         )
         for j in range(3):
             n = batch * 3 + j
@@ -731,6 +751,7 @@ def practice(p):
         "Written Response",
         "선택한 방법의 근거를 식으로 보이고, 결과가 실제 그림에서 어떻게 보일지 설명하세요.",
         "PRACTICE   /   05 of 06",
+        watch=(13,),
     )
     p.sub(151, "13    ECG design constraint", "ADVANCED")
     p.body(
@@ -765,6 +786,7 @@ def practice(p):
         "Written Response",
         "새로운 조건을 읽고 필요한 가정을 직접 정하세요. 결론을 바꿀 수 있는 조건도 한 가지씩 찾아보세요.",
         "PRACTICE   /   06 of 06",
+        watch=(13,),
     )
     p.sub(150, "15    Is the smoothest fit the best?", "UPPER INTERMEDIATE")
     p.body(
@@ -892,6 +914,7 @@ def guided_key(p):
             title,
             "각 항목 번호는 필기 노트의 쪽수입니다. 빈칸의 값과 함께 그 값이 화면의 무엇을 가리키는지 확인하세요.",
             f"GUIDED NOTES   /   {group * 4 + 1:02d} - {group * 4 + 4:02d}",
+            watch=((1, 2, 3), (4, 5, 6), (7, 8, 9))[group],
         )
         for j in range(4):
             k = group * 4 + j
@@ -972,6 +995,7 @@ def practice_key(p):
             title,
             "답이 다르면 먼저 Index, 단위, 적용한 가정을 확인하세요. 그다음 식에 숫자를 대입한 순서를 비교하세요.",
             ["PRACTICE   /   01 - 06", "PRACTICE   /   07 - 12"][group],
+            watch=(11 + group,),
         )
         for j in range(6):
             k = group * 6 + j
@@ -986,6 +1010,7 @@ def practice_key(p):
         "Written Response",
         "식과 계산, 실제 의미를 연결했는지 확인하세요. 다른 방법을 썼다면 아래 조건을 만족하는지 비교하세요.",
         "PRACTICE   /   13 - 16",
+        watch=(13,),
     )
     p.sub(151, "13    ECG design constraint", "Threshold   σ ≈ 0.1347 mV")
     p.eq(

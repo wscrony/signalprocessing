@@ -160,7 +160,7 @@ class Book:
     def link(self, x, y, x2, y2, url):
         self.cv.linkURL(url, (x, H - y2, x2, H - y), relative=0, thickness=0)
 
-    def page(self, title, lead, tag, url=None):
+    def page(self, title, lead, tag, url=None, *, watch=()):
         if self.i:
             self.cv.showPage()
         self.i += 1
@@ -188,6 +188,12 @@ class Book:
         self.text(L, 809, foot, 8.9, BLUE, True)
         self.link(L, 795, L + 94, 818, url or self.site)
         self.text(C, 809, "sigprocessing.streamlit.app", 8.7, SUB, False, "center")
+        x = C + 78
+        for i, episode in enumerate(watch):
+            label = ("Watch " if i == 0 else "") + f"{episode:02d} ↗"
+            end = self.text(x, 809, label, 8.9, BLUE, True, limit=R - 54 - x)
+            self.link(x - 3, 795, end + 3, 818, f"{self.site}/subtitle?topic={episode:02d}")
+            x = end + 8
         self.text(R, 809, f"{self.i:02d}   /   {self.total:02d}", 9, INK, True, "right")
 
     def sub(self, y, title, aside=""):

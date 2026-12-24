@@ -6,6 +6,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from lectures.lec01 import common as cm
+from lectures.lec01.videos import SERIES
 from sp import theme
 
 # section label -> a phrase that only that section's body contains
@@ -47,6 +48,14 @@ def test_lecture1_section_renders(label):
     at.session_state[cm.KEY] = label
     at.switch_page("lectures/lec01/page.py").run()
     assert not at.exception, [e.value for e in at.exception]
+    episode = SERIES[list(SECTIONS).index(label)]
+    assert episode.section == label
+    video_links = [link.proto.query_string for link in at.get("page_link") if link.proto.page == "lecture-01-subtitle"]
+    assert video_links[0] == f"topic={episode.topic}"
+    if label == cm.OVERVIEW:
+        assert "topic=intro" in video_links
+    if label == cm.QUIZ:
+        assert "topic=11" in video_links
     downloads = [item.proto for item in at.get("download_button")]
     assert [item.label for item in downloads] == ["강의 노트 PDF", "정답과 풀이 PDF"]
     assert all(item.url.endswith(".pdf") and item.ignore_rerun for item in downloads)

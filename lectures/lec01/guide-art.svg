@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" color="#5EF3D9" viewBox="0 0 360 280" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <style>g {display:none} g:target {display:block}</style>
+  <g id="ecg" transform="translate(1,35)">
+    <path d="M4 155H37 Q52 155 58 142 Q72 122 83 142 Q89 155 101 155 H114 L123 175 L138 8 L153 204 L170 155 H191 C215 155 217 102 246 102 S275 155 305 155 H331"/>
+    <circle cx="138" cy="8" r="9" fill="currentColor"/><circle cx="138" cy="8" r="23" opacity=".4"/>
+  </g>
+  <g id="sample">
+    <path d="M10 145Q50 55 90 55T170 145T250 235T330 145"/>
+    <path opacity=".4" d="M10 145H330M50 145V77.5M90 145V55M130 145V77.5M210 145V212.5M250 145V235M290 145V212.5"/>
+    <path stroke="white" stroke-dasharray="0 1" stroke-width="13" d="M50 77.5h.1M90 55h.1M130 77.5h.1M210 212.5h.1M250 235h.1M290 212.5h.1"/>
+  </g>
+  <g id="window">
+    <path stroke-width="25" d="M50 207V177M110 207V117M170 207V147M230 207V57M290 207V87"/>
+    <path opacity=".5" stroke="white" d="M20 234H320"/>
+    <rect x="80" y="24" width="180" height="234" rx="15" stroke="white"/>
+    <path d="M80 107H260" stroke-dasharray="10" stroke="white"/>
+  </g>
+  <g id="echo">
+    <path d="M10 140H30L45 105L60 180L75 49L90 231L105 101L120 163L135 140H165"/>
+    <path opacity=".65" d="M165 140H185L200 119L215 164L230 85L245 195L260 117L275 154L290 140H330"/>
+  </g>
+  <g id="radar">
+    <circle cx="178" cy="140" r="115"/><circle cx="178" cy="140" r="75" opacity=".5"/>
+    <circle cx="178" cy="140" r="35" opacity=".25"/>
+    <path opacity=".3" d="M178 14V266M52 140H304"/>
+    <path d="M178 140L260 59"/><circle cx="238" cy="81" r="9" fill="white"/>
+  </g>
+  <g id="curve">
+    <path d="M20 208C80 145 103 86 169 128S266 201 320 48"/>
+    <path stroke="white" stroke-dasharray="0 1" stroke-width="13" d="M30 210h.1M62 148h.1M105 141h.1M130 90h.1M170 145h.1M220 137h.1M235 182h.1M279 138h.1M300 69h.1M320 68h.1"/>
+  </g>
+  <g id="vector">
+    <path opacity=".4" d="M15 210H325M137 22V245"/>
+    <path stroke="white" d="M137 210L85 54M81 80L85 54L104 72"/>
+    <path d="M137 210L293 158M266 154L293 158L275 177M128 183L155 174L164 201"/>
+  </g>
+  <g id="paper">
+    <rect x="87" y="26" width="179" height="221" rx="18"/>
+    <path stroke="white" d="M116 77L125 87L143 65M116 136L125 146L143 124M116 195L125 205L143 183"/>
+    <path d="M168 77H233M168 136H233M168 195H212"/>
+  </g>
+</svg>

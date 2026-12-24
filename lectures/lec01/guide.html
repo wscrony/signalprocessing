@@ -1,9 +1,9 @@
-<section class="guide-panel" aria-label="1강 영상 자막과 목차">
+<section class="guide-panel" data-topic="__NUMBER__" aria-label="1강 영상 자막과 목차">
   <button type="button" class="guide-cover" aria-label="1강 영상 해설 재생" hidden>
-    <span class="guide-kicker">SIGNAL PROCESSING &nbsp; / &nbsp; 01</span>
-    <strong>심전도부터<br>레이더까지</strong>
+    <span class="guide-kicker">SIGNAL PROCESSING &nbsp; / &nbsp; __NUMBER__</span>
+    <strong>__COVER__</strong>
     <span class="guide-play">해설 재생</span>
-    <span class="guide-trace" aria-hidden="true"></span>
+    <span class="guide-trace" style="background-image:url('data:image/svg+xml,__ART__')" aria-hidden="true"></span>
   </button>
   <div class="guide-tabs" role="group" aria-label="보기 방식">
     <button aria-pressed="true" data-view="all">전체 자막</button>
@@ -19,7 +19,7 @@
   const panel = document.currentScript.parentNode.querySelector('.guide-panel');
   if (!panel || panel.dataset.ready) return;
   panel.dataset.ready = "true";
-  const container = panel.closest('.st-key-walkthrough');
+  const container = panel.closest('[class*="st-key-walkthrough-"]');
   const list = panel.querySelector('.guide-list');
   const sentences = Array.from(list.querySelectorAll('.sentence'));
   const chapters = Array.from(list.querySelectorAll('h3 button'));
@@ -44,7 +44,7 @@
     selected = next;
     chapter = heading;
     selected.setAttribute('aria-current','true');
-    chapter.setAttribute('aria-current','true');
+    chapter?.setAttribute('aria-current','true');
     move();
   }
   function jump(seconds) {
@@ -60,28 +60,41 @@
     video = container.querySelector('video');
     tools = container.querySelector('.guide-tools');
     if (!video || !tools) { requestAnimationFrame(bind); return; }
+    // Same-page navigation can reuse the video wrapper and DOM nodes.
+    // Release the last transcript's listeners and remove its unplayed cover.
+    const stage = video.parentNode;
+    stage.guideControls?.abort();
+    stage.guideControls = new AbortController();
+    const {signal} = stage.guideControls;
+    stage.querySelector('.guide-cover')?.remove();
+    if (stage.dataset.topic && stage.dataset.topic !== panel.dataset.topic) {
+      video.pause();
+      video.currentTime = 0;
+    }
+    stage.dataset.topic = panel.dataset.topic;
     video.playsInline = true;
     const cover = panel.querySelector('.guide-cover');
     if (cover && video.paused && !video.currentTime) {
-      video.parentNode.classList.add('guide-stage');
+      stage.classList.add('guide-stage');
       video.after(cover);
       cover.hidden = false;
       cover.onclick = () => jump(0);
-      video.addEventListener('play', () => cover.remove(), {once:true});
-      video.addEventListener('error', () => cover.remove(), {once:true});
+      video.addEventListener('play', () => cover.remove(), {once:true, signal});
+      video.addEventListener('error', () => cover.remove(), {once:true, signal});
     }
     const rate = tools.querySelector('select');
-    video.addEventListener('timeupdate', sync);
-    video.addEventListener('seeked', sync);
+    video.addEventListener('timeupdate', sync, {signal});
+    video.addEventListener('seeked', sync, {signal});
     list.addEventListener('click', e => {
       const button = e.target.closest('button[data-time]');
       if (button) jump(Number(button.dataset.time));
     });
     tools.querySelector('[data-rewind]').onclick = () => jump(video.currentTime-5);
-    tools.querySelector('[data-repeat]').onclick = () => jump(Number(selected.dataset.time));
+    tools.querySelector('[data-repeat]').onclick = () => jump(Number(selected?.dataset.time || 0));
     if (rate) {
       rate.onchange = () => video.playbackRate = Number(rate.value);
-      video.addEventListener('ratechange', () => rate.value = String(video.playbackRate));
+      rate.value = String(video.playbackRate);
+      video.addEventListener('ratechange', () => rate.value = String(video.playbackRate), {signal});
     }
     for (const tab of tabs) tab.onclick = () => {
       for (const t of tabs) t.setAttribute('aria-pressed', String(t === tab));
