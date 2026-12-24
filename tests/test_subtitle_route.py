@@ -33,7 +33,11 @@ def test_video_and_timed_transcript_render(monkeypatch):
     at.switch_page("lectures/lec01/guide.py").run()
     assert not at.exception
     assert len(at.get("video")) == 1
-    assert len(at.get("download_button")) == 1
+    downloads = {item.label: item.proto for item in at.get("download_button")}
+    assert downloads["한국어 자막 받기"].url.endswith(".vtt")
+    assert downloads["강의 노트 PDF"].url.endswith(".pdf")
+    assert downloads["정답과 풀이 PDF"].url.endswith(".pdf")
+    assert all(item.ignore_rerun for item in downloads.values())
     markup = "".join(item.proto.body for item in at.get("html"))
     assert markup.count('class="sentence"') == 63
     assert markup.count("<h3><button") == 11

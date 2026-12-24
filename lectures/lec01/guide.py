@@ -5,6 +5,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from sp import course, ui
+
 HERE = Path(__file__).parent
 MEDIA = HERE.parents[1] / "assets" / "lecture01"
 CAPTIONS = MEDIA / "guide.ko.vtt"
@@ -54,6 +56,7 @@ with st.container(key="walkthrough"):
             '<option value="1.25">1.25×</option><option value="1.5">1.5×</option>'
             "</select></label></div>"
         )
+        ui.lecture_downloads(course.lecture(1))
     with panel:
         html = (HERE / "guide.html").read_text(encoding="utf-8")
         st.html(html.replace("__TRANSCRIPT__", transcript(vtt)), unsafe_allow_javascript=True)

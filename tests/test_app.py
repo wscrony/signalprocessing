@@ -47,6 +47,9 @@ def test_lecture1_section_renders(label):
     at.session_state[cm.KEY] = label
     at.switch_page("lectures/lec01/page.py").run()
     assert not at.exception, [e.value for e in at.exception]
+    downloads = [item.proto for item in at.get("download_button")]
+    assert [item.label for item in downloads] == ["강의 노트 PDF", "정답과 풀이 PDF"]
+    assert all(item.url.endswith(".pdf") and item.ignore_rerun for item in downloads)
     text = "\n".join(m.value for m in at.markdown)
     assert SECTIONS[label] in text
     # only the open tab is rendered: no other section's body is present

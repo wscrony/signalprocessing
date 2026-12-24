@@ -152,14 +152,15 @@ st.html(Path(__file__).with_name("lesson.css"))
 active = current_part()
 sidebar(active)
 header(active)
-if not active:
-    with st.container(key="l1-guide"):
+with st.container(key="l1-guide", horizontal=True, vertical_alignment="center", gap="small"):
+    if not active:
         st.page_link(
             "lectures/lec01/guide.py",
             label="처음이라면 영상으로 따라 하기　·　5분 20초",
             icon=":material/play_circle:",
             width="content",
         )
+    ui.lecture_downloads(LEC)
 PARTS[active][-1].render()
 pager(active)
 ui.footer(

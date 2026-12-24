@@ -80,7 +80,7 @@
   &.chapters .sentence {display:none}
 }
 @container (max-width: 870px) {
-  .st-key-walkthrough [data-testid="stHorizontalBlock"] {flex-direction:column;gap:1.15rem}
+  .st-key-walkthrough [data-testid="stHorizontalBlock"]:has([data-testid="stColumn"]) {flex-direction:column;gap:1.15rem}
   .st-key-walkthrough [data-testid="stColumn"] {width:100%!important;flex:1 1 auto!important}
   .guide-list {height:min(43svh,24rem)}
 }

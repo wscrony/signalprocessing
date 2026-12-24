@@ -93,6 +93,21 @@
 .sp-head .sp-facts a:hover {
   text-decoration: underline;
 }
+.st-key-lecture-downloads [data-testid="stDownloadButton"] button {
+  border-radius: 0.65rem;
+  border-color: var(--sp-rule);
+  color: var(--sp-ink-2);
+  min-height: 2.75rem;
+  padding-inline: 0.6rem;
+}
+.st-key-lecture-downloads [data-testid="stDownloadButton"] button p {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.st-key-lecture-downloads [data-testid="stDownloadButton"] button:hover {
+  border-color: var(--sp-accent);
+  color: var(--sp-accent);
+}
 
 /* ---------- Callouts built from keyed containers ---------- */
 [class*="st-key-keyidea-"] {
