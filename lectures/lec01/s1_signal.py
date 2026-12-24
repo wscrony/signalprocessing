@@ -9,6 +9,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from lectures.lec01 import checkpoint
 from sp import quiz, signals, theme, ui
 
 ORANGE_RGB = np.array([0.957, 0.447, 0.188])
@@ -34,10 +35,10 @@ def _river() -> None:
     days, temp = signals.river_temperature()
     hours = (days * 24).round(2)
     examples = {60: ("A", theme.OUT), 120: ("B", theme.AUX)}
-    st.markdown("**River Temperature**　·　노트 2쪽의 A, B를 선택하거나 번호를 입력하세요.")
+    st.markdown("**River Temperature**　·　A를 읽은 뒤 B를 눌러 노트 2쪽의 시각과 온도를 골라 보세요.")
     with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
         n = st.number_input(
-            "Sample Index n", 0, len(temp) - 1, 120, step=1, key="river_index", width=145, persist_state="session"
+            "Sample Index n", 0, len(temp) - 1, 60, step=1, key="river_index", width=145, persist_state="session"
         )
         with st.container(horizontal=True, width="content", gap="small"):
             for i, (label, _) in examples.items():
@@ -48,22 +49,48 @@ def _river() -> None:
                     args=(i,),
                     type="primary" if i == n else "secondary",
                 )
-    day, minutes = divmod(round(hours[n] * 60), 1440)
-    clock = f"Day {day + 1} · {minutes // 60:02d}:{minutes % 60:02d}"
-    st.html(
-        f'<div class="river-reading" aria-live="polite">'
-        f"<span>{n} × 0.25 h = {hours[n]:g} h</span><span>{clock}</span>"
-        f"<strong>x[{n}] = {temp[n]:.2f} °C</strong></div>"
-    )
+    if n == 120:
+        checkpoint.ask(2)
+    locked = not checkpoint.solved(2)
+    if locked and n == 120:
+        reading = "<span>120 × 0.25 h = ? h</span><span>Day ? · ??:??</span><strong>x[120] = ? °C</strong>"
+    else:
+        day, minutes = divmod(round(hours[n] * 60), 1440)
+        clock = f"Day {day + 1} · {minutes // 60:02d}:{minutes % 60:02d}"
+        reading = (
+            f"<span>{n} × 0.25 h = {hours[n]:g} h</span><span>{clock}</span><strong>x[{n}] = {temp[n]:.2f} °C</strong>"
+        )
+    st.html(f'<div class="river-reading" aria-live="polite">{reading}</div>')
+
+    # Omit the hidden sample from the chart data, including its hover target.
+    indices = np.arange(len(temp))
+    visible = indices[indices != 120] if locked else indices
     fig = theme.figure(height=330, xtitle="Elapsed Time (h)", ytitle="Temperature (°C)", legend=False, hover="closest")
-    theme.line(fig, hours, temp, "River Temperature", theme.SIG, customdata=np.arange(len(temp)))
+    theme.line(fig, hours[visible], temp[visible], "River Temperature", theme.SIG, customdata=visible)
     fig.update_traces(hovertemplate="n = %{customdata} · %{x} h<br>x[%{customdata}] = %{y:.2f} °C<extra></extra>")
     fig.update_xaxes(dtick=24, range=[0, 120])
     fig.update_yaxes(range=[8, 20])
-    fig.add_vline(x=hours[n], line=dict(color=theme.REF, width=1.5, dash="dot"), layer="below")
+    if not locked or n != 120:
+        fig.add_vline(x=hours[n], line=dict(color=theme.REF, width=1.5, dash="dot"), layer="below")
     if n not in examples:
         theme.dots(fig, [hours[n]], [temp[n]], f"x[{n}]", theme.SIG, size=12)
     for i, (label, color) in examples.items():
+        if locked and i == 120:
+            fig.add_annotation(
+                x=1,
+                y=0,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                xanchor="right",
+                yanchor="bottom",
+                text="<b>B　x[120] = ? °C</b>",
+                font=dict(size=14),
+                bgcolor=theme.SURFACE,
+                bordercolor=color,
+                borderpad=4,
+            )
+            continue
         theme.dots(fig, [hours[i]], [temp[i]], label, color, size=14 if n == i else 10)
         fig.add_annotation(
             x=hours[i],
@@ -81,11 +108,14 @@ def _river() -> None:
             standoff=6,
         )
     fig.update_traces(hoverinfo="skip", hovertemplate=None, selector=dict(mode="markers"))
-    theme.show(
-        fig,
-        "gal_river",
-        table=lambda: pd.DataFrame({"n": np.arange(len(temp)), "Time (h)": hours, "x[n] (°C)": temp.round(2)}),
-    )
+
+    def table():
+        data = pd.DataFrame({"n": indices, "Time (h)": hours, "x[n] (°C)": temp.round(2)})
+        if locked:
+            data.loc[120, ["Time (h)", "x[n] (°C)"]] = np.nan
+        return data
+
+    theme.show(fig, "gal_river", table=table)
     st.caption("15분마다 한 번씩 기록합니다. n × 0.25로 시각을 구하고, x[n]에는 그때 기록된 온도를 적으세요.")
     _facts("시간 $t$", "온도 (°C)", "1차원", "$x(t)$ → $x[n]$")
     st.markdown(

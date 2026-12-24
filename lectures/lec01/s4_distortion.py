@@ -99,6 +99,11 @@ def _echo() -> None:
             ]
         )
         ui.data_note("합성 데이터: 음 네 개(C4, E4, G4, C5). Sampling rate 8 kHz. 재생 전에 음량을 확인하세요.")
+        st.markdown(
+            f"**노트 7쪽 · Delay 단위 바꾸기**　현재 {d_ms} ms × {fs:,} Hz ÷ 1,000 = {D:,} samples입니다. "
+            "손으로 계산하는 짧은 예제에서는 따로 $D=2$, $a=0.6$, $y=[1,0,0.6,0,0]$을 씁니다. "
+            "$n<0$의 값은 0입니다. $n=4$에서 두 칸 전의 Estimate와 두 칸 전의 관측값을 각각 써 보세요."
+        )
     ui.try_it(
         [
             "먼저 세 소리를 차례로 들어 보세요. 'D와 a를 정확히 안다'가 켜져 있으면 보정한 소리는 원래 소리와 "
@@ -276,6 +281,13 @@ def _deblur() -> None:
             "합성 image를 계산으로 흐리게 하고 noise를 더했습니다. 계산은 image가 상하좌우로 이어져 있다고 "
             "가정하는 FFT로 합니다."
         )
+        st.markdown(
+            "**노트 6쪽 · 한 Frequency의 Gain**　사진 전체의 Noise SD와 구분해서, "
+            "한 무늬에 $F=0.6$, $H=0.01$, $W=0.002$를 넣습니다. "
+            "Inverse Filter는 $1/H$, Regularized Inverse는 $H/(H^2+\\lambda)$를 곱합니다. "
+            "노트의 $\\lambda=0.001$은 위 조절 막대의 1e-3입니다."
+        )
+        st.caption("Output을 구할 때는 Gain에 관측값 G = HF + W를, 남은 Noise를 구할 때는 W만 곱하세요.")
     ui.try_it(
         [
             "Noise를 **0**으로 두고 **역필터**를 고르세요. 흐림 크기가 2 이하라면 원본과 구별할 수 없을 만큼 돌아옵니다. "

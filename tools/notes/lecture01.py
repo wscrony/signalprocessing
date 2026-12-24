@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image
 from reportlab.lib.utils import ImageReader
 
+from lectures.lec01.guided import CHECKS
 from sp import dsp, signals
 from tools.notes.layout import (
     BLUE,
@@ -40,6 +41,10 @@ def ecg_data():
     return t, s, b, x
 
 
+def options(p, page, y, label, x=L):
+    p.text(x, y, f"{label}    {CHECKS[page].bank()}", 9.7, TEAL, True, limit=R - x)
+
+
 def intro(p):
     p.page(
         "Introduction to Signal Processing",
@@ -49,7 +54,7 @@ def intro(p):
     )
     p.fill(145, "Name", 216, "     Date", 134, sz=9.6)
     p.sub(185, "01    Read the waveform", "Synthetic ECG   /   360 Hz")
-    p.body(207, "M은 한 번에 묶는 Sample 수입니다. 세 그림에서 박동이 뾰족하게 솟는 곳인 R Peak를 찾아 표시하세요.")
+    p.body(207, "M은 한 번에 묶는 Sample 수입니다. 원래 R Peak 시각인 0.45 s의 점선과 각 파형의 교점에 ○를 치세요.")
     t, s, _, x = ecg_data()
     for i, (m, caption, color) in enumerate(
         [(1, "Input", SUB), (7, "Moving Average", BLUE), (41, "Moving Average", TEAL)]
@@ -67,7 +72,7 @@ def intro(p):
     p.body(448, "0.45 s × 360 Hz = 162입니다. 이때 읽은 0.935 mV에는 남기려는 Signal과 Noise가 함께 들어 있습니다.")
     p.box(L, 464, D, 71)
     for i, (a, b) in enumerate(
-        [("Measurement", "x[162] = 0.935"), ("Clean Signal", "s[162] = 0.999"), ("Noise", "w[162] = ?")]
+        [("Measurement   x[162]", "0.935"), ("Clean Signal   s[162]", "0.999"), ("Noise   w[162]", "?")]
     ):
         cx = L + 85 + i * 170
         p.text(cx, 485, a, 9, SUB, True, "center")
@@ -76,8 +81,9 @@ def intro(p):
             p.text(cx + 85, 514, ["=", "+"][i], 16, TEAL, True, "center")
     p.body(559, "x[n] = s[n] + w[n]에서 w[n]만 남겨 보세요. 직접 만든 ECG라서 s[n]을 알고 있습니다.")
     p.fill(591, "w[n] =", 137, "     /     w[162] = 0.935 − 0.999 =", 81, "mV", sz=11)
-    p.sub(637, "03    Make a prediction", "Return to page 05")
-    p.body(660, "M = 7과 M = 41 중 어느 쪽으로 박동을 찾겠어요? 그림에서 근거를 하나 골라 적으세요.")
+    options(p, 1, 614, "w[162] 후보 (mV)")
+    p.sub(643, "03    Make a prediction", "Return to page 05")
+    p.body(666, "M = 7과 M = 41 중 어느 쪽으로 박동을 찾겠어요? 그림에서 근거를 하나 골라 적으세요.")
     p.write(689, 2)
     p.line(L, 735, R, 735)
     p.text(L, 754, "Preview  ↗", 9.5, BLUE, True)
@@ -112,14 +118,23 @@ def river(p):
     p.text(L, 176, "Temperature (°C)", 9, SUB, True)
     u, v = p.axes(L + 29, 192, D - 45, 145, (0, 48), (11, 19), (0, 6, 12, 18, 24, 30, 36, 42, 48), (12, 14, 16, 18))
     p.path([(u(t[i] * 24), v(temp[i])) for i in range(193)])
-    for i, label, clr, offset in [(60, "A", ORANGE, -36), (120, "B", TEAL, 3)]:
+    for i, clr, offset in [(60, ORANGE, -36), (120, TEAL, 3)]:
         xx, yy = u(t[i] * 24), v(temp[i])
         p.line(xx, yy, xx, 337, clr, 1, True)
         left, top = xx + 18, yy + offset
         p.line(xx, yy, left, top + 11, clr, 1)
         p.dot(xx, yy, clr, 4)
         p.box(left, top, 140, 22, WHITE, clr, 4)
-        p.text(left + 70, top + 15, f"{label}   x[{i}] ≈ {temp[i]:.2f} °C", 10.7, clr, True, "center", 130)
+        p.text(
+            left + 70,
+            top + 15,
+            f"A   x[{i}] ≈ {temp[i]:.2f} °C" if i == 60 else "B   x[120] = ? °C",
+            10.7,
+            clr,
+            True,
+            "center",
+            130,
+        )
     p.text(C, 371, "Elapsed Time (h)", 9, SUB, True, "center")
     p.sub(405, "02    Clock time → Sample Index", "A   /   Day 1, 15:00")
     p.body(429, "첫날 00:00을 n = 0으로 둡니다. 1 h에 4번 읽으니 15 h가 지나면 60칸 움직입니다.")
@@ -131,7 +146,8 @@ def river(p):
     p.body(520, "x[60]의 60은 순서를, 17.71은 그때 읽은 온도를 뜻합니다. 처음부터 세어 보면 A는 61번째 점입니다.")
     p.sub(560, "03    Sample Index → Clock time", "B   /   n = 120")
     p.fill(591, "t = n × Tₛ = 120 ×", 78, "h =", 75, "h      /      Day 2,", 65, ": 00")
-    p.body(619, "계산한 시각에서 B의 온도를 찾아 적으세요. 소수 둘째 자리까지 표시된 두 값으로 A − B를 구하세요.")
+    p.body(610, "경과 시간이 맞는 기록을 골라 B를 채우고, 표시된 두 온도로 A − B를 구하세요.", sz=10)
+    options(p, 2, 629, "측정 기록")
     p.fill(652, "x[120] ≈", 90, "°C                 x[60] − x[120] ≈", 90, "°C")
     p.sub(694, "04    Change the question", "Signal   /   Independent Variable")
     p.body(
@@ -169,14 +185,15 @@ def sampling(p):
             p.dot(a, b, ORANGE, 3.4 if idx else 1.75)
     p.text(C, 512, "Time (s)", 9, SUB, True, "center")
     p.sub(541, "01    Sample Index → Amplitude", "4 Hz   /   n = 2")
-    p.body(565, "두 번째 그림에서 0.5 s의 점을 찾으세요. n을 먼저 시각으로 바꾸어야 원래 식에 넣을 수 있습니다.")
+    p.body(565, "4 Hz 그림에서 0.5 s의 점을 찾으세요. sin π = 0, sin(3π + u) = −sin u, sin(0.6) ≈ 0.5646입니다.")
     p.eq(577, r"t_2=\frac{2}{4}=0.5\,\mathrm{s}\qquad x[2]=\sin(\pi)+0.5\sin(3\pi+0.6)\approx-0.282", 16, 48)
     p.sub(654, "02    Time → Sample Index", "Same instant   /   40 Hz")
     p.fill(682, "x(0.5)와 같은 점은 40 Hz에서 x[", 60, "]입니다.  0 ≤ t ≤ 2의 점은 총", 62, "개입니다.", sz=10.6)
+    options(p, 3, 704, "후보   n = 0부터 양 끝 포함")
     p.body(
-        714,
-        "4 Hz에서는 3 Hz가 −1 Hz와 같은 자리에 찍힙니다. 이를 Aliasing이라고 합니다. 두 번째 그림에서",
-        "점들을 이은 선이 놓친 굴곡을 표시하고, 점만 보고 3 Hz를 구별하기 어려운 이유를 적으세요.",
+        724,
+        "4 Hz에서는 3 Hz와 −1 Hz가 겹칩니다. 두 Phase의 차이 2π × (3 − (−1)) × n/4를 간단히 하세요.",
+        "sin은 2π마다 반복됩니다. 같은 초기 Phase에서 Aliasing이 생기는 이유를 쓰고 놓친 굴곡을 표시하세요.",
     )
     p.write(763, 1)
 
@@ -194,7 +211,7 @@ def moving(p):
         y = 177 + row * 114
         n = row + 2
         p.text(L, y + 36, f"n = {n}", 11.5, INK, True)
-        for j, a in enumerate([1, 3, 2, 5, 4]):
+        for j, a in enumerate([1, 3, 2, 5, "?"]):
             x = L + 78 + 46 * j
             p.text(x, y + 2, f"x[{j}]", 8.6, SUB, False, "center")
             active = row <= j <= row + 2
@@ -221,9 +238,10 @@ def moving(p):
     p.body(515, "k는 현재 위치에서 왼쪽으로 몇 칸 가는지 나타냅니다. n = 2에 k = 0, 1, 2를 넣으면 2, 3, 1을 읽습니다.")
     p.fill(545, "n = 0에서는 y[0] = (1 +", 52, "+", 52, ") / 3 =", 68, "입니다.", sz=10.5)
     p.sub(585, "03    Output → Missing Input", "y[4] = 11 / 3")
-    p.body(608, "마지막 Input을 가리고 y[4]에서 되찾아 보세요. 오른쪽에는 n = 3과 4의 Output 두 점을 찍으세요.")
+    p.body(608, "첫 줄은 기호로 쓰고 다음 줄에서 값을 구하세요. 오른쪽에 n = 3과 4의 Output을 찍으세요.")
     p.fill(645, "3 × y[4] = x[2] + x[3] +", 70, sz=10.7)
     p.fill(683, "x[4] = 11 −", 45, "−", 45, "=", 58, sz=10.7)
+    options(p, 4, 705, "x[4] 후보")
     p.write(726, 2, 25, end=L + 253)
     u, v = p.axes(L + 311, 635, 183, 115, (-0.25, 4.25), (0, 4), range(5), range(5))
     for j, a in enumerate([1 / 3, 4 / 3, 2]):
@@ -235,7 +253,7 @@ def moving(p):
 def noise(p):
     p.page(
         "Noise Reduction & Peak Retention",
-        "M을 늘리면 Noise가 줄어듭니다. 동시에 R Peak에 어떤 일이 생기는지 첫 장의 예상과 비교하세요.",
+        "SNR은 전체 파형이 원래와 가까울수록 커집니다. R Peak도 잘 남는지 첫 장의 예상과 비교하세요.",
         "VIDEO   02:16",
         lab("① Noise 제거"),
         watch=(4,),
@@ -244,44 +262,49 @@ def noise(p):
     p.body(
         172,
         "3, 2, 5로 똑같이 10/3을 만들어도 Causal은 끝의 n = 3에, Centered는 가운데 n = 2에 표시합니다.",
-        "ECG는 이미 기록해 두었으므로 n의 양쪽에서 L개씩 가져올 수 있습니다. M = 7이면 L = 3입니다.",
+        "중심 양쪽에서 L = (M − 1) / 2개씩 읽습니다. mV는 소수 셋째 자리로 반올림하세요.",
     )
     p.eq(204, r"y[n]=\frac{1}{2L+1}\sum_{k=-L}^{L}x[n-k]\qquad y[162]=\frac{x[159]+\cdots+x[165]}{7}", 16.5, 61)
     _, s, beats, x = ecg_data()
     p.table(278, [["Index n", *range(159, 166)], ["x[n] (mV)", *[f"{j:.3f}" for j in x[159:166]]]], [1.6] + [1] * 7, 31)
     p.fill(365, "y[162] ≈", 85, "mV       /       M = 41이면 x[", 56, "]부터 x[", 55, "]까지 읽습니다.", sz=10.5)
-    p.sub(407, "02    Measure two effects", "Noise SD   σ = 0.12 mV")
+    p.sub(398, "02    Noise SD", "σ = 0.12 mV    /    √41 ≈ 6.40")
     p.body(
-        430,
-        "서로 독립이고 Mean이 0인 Noise의 Variance가 모두 σ²이면 M개를 더할 때 Mσ²가 됩니다.",
+        419,
+        "독립이면 Var(A + B) = Var(A) + Var(B)입니다. Variance가 σ²인 Noise M개의 합은 분산이 Mσ²입니다.",
         "그 합을 M으로 나누면 Variance는 M²으로 나뉩니다. Standard Deviation (SD)은 그 값의 제곱근입니다.",
     )
     p.eq(
-        461,
+        448,
         r"\mathrm{Var}(\bar{w})=\frac{M\sigma^2}{M^2}=\frac{\sigma^2}{M}\qquad \mathrm{SD}(\bar{w})=\frac{\sigma}{\sqrt{M}}\qquad \mathrm{SD}_7=\frac{0.12}{\sqrt{7}}\approx0.045\,\mathrm{mV}",
         15,
         53,
     )
-    rows = [["M", "Noise SD (mV)", "SNR (dB)", "Peak Retention"]]
-    idx = np.round(beats * signals.ECG_FS).astype(int)
+    p.sub(522, "03    Peak Retention", "Clean Signal   /   7 R Peaks")
+    p.body(
+        543,
+        "각 R Peak의 기준 시각을 중심으로 s[n]을 M개씩 더합니다. 일곱 묶음의 총합 T는 아래 표에 있습니다.",
+        "Mean 높이 H = T ÷ (7 × M)입니다. H를 소수 셋째 자리까지 구하고 H ÷ 0.995 × 100을 정수로 반올림하세요.",
+        sz=10,
+        dy=16,
+    )
+    rows = [["M", "T (mV)", "H (mV)", "Noise SD (mV)", "SNR (dB)", "Peak Retention"]]
+    idx = np.rint(beats * signals.ECG_FS).astype(int)
     for m in [1, 7, 41]:
         y = dsp.moving_average(x, m)
-        keep = dsp.moving_average(s, m)[idx].mean() / s[idx].mean()
+        total = dsp.moving_average(s, m)[idx].sum() * m
         rows.append(
             [
                 str(m),
+                f"{total:.3f}",
+                "6.963 / 7 ≈ 0.995" if m == 1 else None,
                 f"{0.12 / np.sqrt(m):.3f}" if m != 41 else None,
                 f"{dsp.snr_db(s[20:-20], y[20:-20]):.1f}",
-                f"{keep:.0%}" if m == 1 else None,
+                "100%" if m == 1 else None,
             ]
         )
-    p.table(528, rows, [0.6, 1.5, 1, 1.4], 29)
-    p.body(
-        664,
-        "Signal-to-Noise Ratio (SNR)는 전체가 얼마나 원래 모습에 가까운지 봅니다. Peak Retention은",
-        "Clean Signal만 처리해 R Peak들의 Mean 높이가 몇 % 남는지 봅니다. 영상의 두 값을 적어 보세요.",
-        sz=10.3,
-    )
+    p.table(569, rows, [0.5, 0.87, 1.55, 1.35, 0.9, 1.42], 27, 9.4)
+    options(p, 5, 697, "계산 후 검산   M = 7, 41 순서")
     p.body(719, "Peak Retention이 80% 이상인 후보 중 SNR이 가장 큰 M은 무엇인가요? 왜 둘을 함께 봐야 할까요?")
     p.write(744, 2)
 
@@ -324,7 +347,8 @@ def restoration(p):
         16.8,
         58,
     )
-    p.body(662, "H*는 Complex Conjugate이고 여기서는 H와 같습니다. λ가 커지면 작은 |H|에서 Gain이 제한됩니다.")
+    p.body(654, "여기서 H* = H입니다. Gain = H / (H² + λ), Output = Gain × G, 남은 Noise = Gain × W입니다.", sz=10)
+    options(p, 6, 673, "Output, Noise 후보")
     p.fill(694, "Gain ≈", 70, "      /      Output ≈", 70, "      /      남은 Noise ≈", 75, sz=10.5)
     p.body(729, "위 한 무늬의 크기는 0.6보다 훨씬 작아집니다. 그런데도 전체 PSNR은 왜 높아질 수 있을까요?")
     p.write(755, 2, 23)
@@ -369,7 +393,8 @@ def echo(p):
         [1.5] + [1] * 5,
         29,
     )
-    p.body(687, "n = 4에서 이전 Estimate 대신 y[2]를 쓰는 식을 시험해 보세요. 실제 Input에 없던 점이 생깁니다.")
+    p.body(677, "위 표는 이전 Estimate로 채우세요. 아래 식은 그 대신 y[2]를 사용합니다. 두 결과를 비교하세요.")
+    options(p, 7, 696, "y[4] − 0.6 × y[2] 후보")
     p.fill(717, "y[4] − 0.6 × y[2] =", 70, "     /     올바른 식과 결과가 다른 이유", sz=10.5)
     p.write(746, 2)
 
@@ -413,6 +438,7 @@ def radar(p):
     p.math(L + 371, 444, r"\ell=f_s\tau=\frac{2Rf_s}{c}", 17)
     p.body(484, "60 km라면 400 μs ÷ 0.5 μs = 800칸입니다.", "Noise가 없을 때 왼쪽 Peak와 맞습니다.", x=L + 260, sz=10.1)
     p.fill(539, "45 km라면 Lag =", 64, "칸", x=L + 260, sz=10.5)
+    options(p, 8, 563, "Lag 후보", x=L + 260)
     p.body(
         591,
         "실험의 기본 Noise를 켜면 Peak 주변까지 이용한 Estimate는 약 59.97 km입니다. 그림은 Noise를 뺀 경우입니다.",
@@ -442,7 +468,7 @@ def models(p):
     p.body(
         174,
         "ECG에서 x[n] = 0.94 mV이고 주변 일곱 값을 묶은 결과가 0.81 mV라고 합시다. 천천히 변하는 부분을",
-        "남기려면 0.81 mV를 택합니다. 빠른 변화를 보고 싶다면 둘의 차이인 Residual을 택합니다.",
+        "남기려면 0.81 mV를 택합니다. 빠른 변화는 Residual = Measurement − Moving Average로 봅니다.",
     )
     p.fill(224, "Residual =", 65, "−", 65, "=", 67, "mV     /     여기에 R Peak도 남을까요?", sz=10.5)
     p.sub(267, "02    Compare two fits", "Least Squares   /   N = 30,  σ = 0.15")
@@ -477,14 +503,15 @@ def models(p):
         False,
         "center",
     )
-    p.body(543, "Root Mean Squared Error (RMSE)는 두 값의 차이를 제곱하고 Mean을 구한 뒤 제곱근을 취합니다.")
+    p.body(536, "같은 30개 시점에서 측정값과의 차이는 Data RMSE, Clean Signal과의 차이는 True RMSE로 봅니다.", sz=10)
+    options(p, 9, 553, "더 작은 쪽의 p 후보   (Data, True)")
     p.fill(572, "측정한 점에 더 가까운 p =", 56, "     /     Clean Signal에 더 가까운 p =", 58, sz=10.5)
     p.sub(615, "03    Predict the cost of complexity", "Bias & Variance")
     p.eq(630, r"\mathrm{Expected\ MSE}=\mathrm{Bias}^2+\mathrm{Variance}=b_p^2+\frac{\sigma^2(p+1)}{N}", 16.5, 55)
     p.body(
         708,
         "p를 키우면 구부리기 쉬워져 Bias가 줄 수 있지만 Noise까지 따라갈 수 있습니다. 이를 Overfitting이라 합니다.",
-        "독립인 Zero-Mean Noise의 Variance가 같을 때, p = 5와 p = 15의 마지막 항을 각각 계산하세요.",
+        "N = 30, σ = 0.15인 독립적인 Zero-Mean Noise에서 p = 5, 15의 마지막 항을 구하세요.",
         sz=10.4,
     )
     p.fill(762, "p = 5", 118, "     /     p = 15", 118)
@@ -520,7 +547,7 @@ def inner(p):
     p.body(
         455,
         "같은 자리끼리 곱해 더한 값이 0이면 Orthogonal입니다. 두 길이가 모두 0보다 크면 각도는 90°입니다.",
-        "Zero Vector에는 방향이 없으므로 각도를 구할 수 없습니다.",
+        "길이는 각 성분의 제곱합의 제곱근입니다. Zero Vector에는 방향이 없어 각도를 구할 수 없습니다.",
     )
     p.fill(505, "x = (3, 1)과 y = (a, 6)이 Orthogonal이라면 3a +", 56, "= 0 이므로 a =", 62, sz=10.6)
     p.sub(550, "02    Slide a template", "Matched Filter   /   Radar")
@@ -536,8 +563,15 @@ def inner(p):
         [0.7, 1.05, 1.8, 1],
         30,
     )
+    options(p, 10, 727, "Score가 최대인 위치")
     p.fill(745, "가장 큰 Score의 Lag =", 70, "     /     2 MHz에서 이 Lag는", 65, "μs입니다.", sz=10.4)
-    p.text(L, 772, "여기서 r[ℓ : ℓ+3]은 ℓ부터 세 칸만 읽습니다. c[ℓ] = Σ r[n+ℓ] p[n]에서 n은 0, 1, 2입니다.", 9.5, SUB)
+    p.text(
+        L,
+        772,
+        "c[ℓ] = Σ r[n+ℓ] p[n]에서 n은 0, 1, 2입니다. Time Delay = ℓ / fₛ이고 1 MHz는 1 μs당 한 칸입니다.",
+        9.5,
+        SUB,
+    )
 
 
 def calculus(p):
@@ -571,7 +605,7 @@ def calculus(p):
     )
     p.body(
         474,
-        "실제 8초 동안의 Distance는 Velocity가 0에서 20 m/s까지 일정하게 늘어나므로 ½ × 8 × 20 = 80 m입니다.",
+        "d[0] = 0입니다. 일정한 Acceleration으로 8초 동안 이동한 실제 Distance는 ½ × 2.5 × 8² = 80 m입니다.",
         "위 표의 값과 차이가 나는 이유를 적고, Δt를 더 줄이면 그 차이가 어떻게 될지 예상하세요.",
         sz=10.4,
     )
@@ -584,7 +618,8 @@ def calculus(p):
         16.5,
         53,
     )
-    p.body(705, "이 실험을 여러 번 하면 Mean의 약 95%는 120 ± 1.96 × 2.5 m/s 안에 들어옵니다.")
+    p.body(698, "이 실험을 여러 번 하면 Mean의 약 95%는 120 ± 1.96 × 2.5 m/s 안에 들어옵니다.")
+    options(p, 11, 717, "SD를 2.5 m/s의 절반으로 줄일 때")
     p.fill(739, "95% 범위", 78, "~", 78, "m/s      /      SD를 다시 절반으로 줄일 N =", 65, sz=10.4)
     p.text(L, 772, "같은 방향으로 매번 3 m/s씩 치우치는 Bias가 있다면 N을 늘려도 그만큼의 차이는 남습니다.", 9.7, SUB)
 
@@ -592,7 +627,7 @@ def calculus(p):
 def review(p):
     p.page(
         "From a formula back to the lab",
-        "Noise SD, Time Delay, Gain을 구하는 식을 쓰고 화면의 변화를 예측한 뒤 실험으로 확인하세요.",
+        "05, 08, 06쪽 식을 적용하세요. Noise는 독립이고 σ는 같습니다. c와 |H| > 0은 고정합니다.",
         "VIDEO   04:25",
         lab("정리"),
         watch=(9,),
@@ -603,27 +638,28 @@ def review(p):
         [
             ["Control", "Rule", "Prediction"],
             ["Sampling Rate × 2", "Tₛ = 1 / fₛ", "점 사이의 간격이 절반이 된다"],
-            ["Window Length × 9", None, None],
-            ["Range × 2", None, None],
-            ["Regularization ↑", None, None],
+            ["M × 9 → Noise SD", None, None],
+            ["Range × 2 → Delay", None, None],
+            ["λ ↑ → |Gain|", None, None],
         ],
         [1.23, 1.35, 1.68],
         38,
         9.7,
     )
-    p.sub(388, "02    What counts as a good result?", "Signal-to-Noise Ratio")
-    p.body(414, "남기려는 s[n]과 처리한 y[n]의 차이를 Error로 봅니다. 두 신호를 같은 구간에서 비교합니다.")
+    options(p, 12, 379, "M을 9배로 할 때 Noise SD의 배수")
+    p.sub(399, "02    What counts as a good result?", "Signal-to-Noise Ratio")
+    p.body(419, "남기려는 s[n]과 처리한 y[n]의 차이를 Error로 봅니다. 두 신호를 같은 구간에서 비교합니다.")
     p.eq(
         428,
         r"\mathrm{SNR}=10\log_{10}\frac{\sum_n s[n]^2}{\sum_n(y[n]-s[n])^2}\qquad 10\log_{10}\frac{20}{2}=10\,\mathrm{dB}",
         16,
         60,
     )
-    p.body(515, "위 예에서 Signal Energy는 20입니다. Error Energy만 2에서 0.2로 줄이면 어떻게 될까요?")
+    p.body(515, "Signal Energy는 20입니다. Error Energy만 2에서 0.2로 줄이세요. log₁₀(10의 k제곱) = k입니다.")
     p.fill(547, "SNR =", 72, "dB     /     SNR만으로 R Peak를 판단하기 어려운 이유", sz=10.6)
     p.write(578, 2)
     p.sub(647, "03    Image → Movie", "VIDEO   04:44")
-    p.body(672, "한 장의 Image에서는 Row m과 Column n을 고르면 밝기 f[m, n]이 정해집니다. Movie는 어떨까요?")
+    p.body(672, "Row m, Column n, Frame Index k 중에서 고르세요. 한 장의 Image는 f[m, n]으로 씁니다.")
     p.fill(708, "f[m, n,", 57, "]     /     같은 Pixel에서 밝기가 변하는 모습을 보려면", sz=10.5)
     p.fill(743, "고정할 값", 119, "      바꿀 값", 105, sz=10.5)
     p.text(
@@ -646,7 +682,7 @@ CHOICE = [
     (
         "Aliasing",
         "x(t) = cos(2π · 7t)를 10 Hz로 0 ≤ t ≤ 0.5 s에서 기록합니다. t = 0을 포함합니다.",
-        "같은 Sample을 만드는 0 ~ 5 Hz의 Cosine Frequency와 총 Sample 수를 고르세요.",
+        "cos(2πn − θ) = cos θ입니다. 같은 Sample을 만드는 0 ~ 5 Hz의 Frequency와 점의 수를 고르세요.",
         ["3 Hz,  5 samples", "7 Hz,  6 samples", "2 Hz,  5 samples", "3 Hz,  6 samples"],
     ),
     (
@@ -677,7 +713,7 @@ CHOICE = [
 SHORT = [
     (
         "Two clocks",
-        "두 장치 A, B는 매초 8번, 12번씩 읽습니다. 두 장치 모두 t = 0에서 n = 0으로 시작합니다.",
+        "A, B는 일정한 간격으로 매초 8번, 12번씩 읽습니다. 두 장치 모두 t = 0에서 n = 0으로 시작합니다.",
         "A의 x[14]와 같은 시각의 B의 Index와 0 ≤ t < 2 s에서 두 장치가 동시에 읽는 횟수를 구하세요.",
         ["Index", 94, "      Count", 94],
     ),
@@ -695,7 +731,7 @@ SHORT = [
     ),
     (
         "Range & velocity",
-        "Radar의 Peak Lag는 640, Sampling Rate는 2 MHz입니다. Carrier Frequency는 10 GHz입니다.",
+        "Peak Lag는 640, Sampling Rate는 2 MHz, Carrier Frequency는 10 GHz입니다. 접근하면 v > 0입니다.",
         "Doppler Shift가 −6 kHz일 때 거리와 Radial Velocity, 이동 방향을 구하세요. c = 3 × 10⁸ m/s입니다.",
         ["Range", 78, "km      Velocity", 78, "m/s     Direction", 92],
     ),
@@ -708,7 +744,7 @@ SHORT = [
     (
         "Reverse the update",
         "Δt = 0.5 s이고 v[0], v[1], v[2], v[3]은 2, 5, 5, 3 m/s입니다. d[0] = 0입니다.",
-        "각 구간의 Acceleration을 순서대로 적고, Left Endpoint Rule로 d[3]을 구하세요.",
+        "각 구간의 평균 Acceleration을 순서대로 적고, Left Endpoint Rule로 d[3]을 구하세요.",
         ["Acceleration", 142, "m/s²      d[3]", 85, "m"],
     ),
 ]
@@ -760,16 +796,21 @@ def practice(p):
     p.body(
         177,
         "M = 7과 9만 비교합니다. Expected MSE는 Clean Signal이 변해서 생기는 D와 남은 Noise의",
-        "Variance를 더한 D + σ²/M입니다. Noise는 서로 독립이고 Mean이 0입니다.",
+        "Variance를 더한 D + σ²/M입니다. 독립인 Zero-Mean Noise입니다. σ는 근호로 두어도 됩니다.",
     )
     p.table(
         208,
-        [["M", "D (mV²)", "Peak Retention"], ["7", "0.0004125", "84%"], ["9", "0.0009886", "75%"]],
-        [0.6, 1.3, 1.3],
+        [
+            ["M", "D (mV²)", "T (mV)   /   7 R Peaks", "Peak Retention"],
+            ["7", "0.0004125", "40.748", None],
+            ["9", "0.0009886", "47.109", None],
+        ],
+        [0.6, 1.3, 1.6, 1.3],
         26,
     )
     p.body(
-        312,
+        304,
+        "05쪽처럼 H = T ÷ (7 × M)을 소수 셋째 자리까지 구하고 H ÷ 0.995 × 100을 정수로 반올림해 표를 채우세요.",
         "(a) 두 Expected MSE가 같아지는 σ를 구하고 σ = 0.12, 0.20 mV에서 각각 더 나은 M을 고르세요.",
         "(b) Peak Retention이 80% 이상이어야 한다면 σ = 0.20 mV에서 선택이 어떻게 바뀌나요?",
         sz=10.5,
@@ -778,9 +819,9 @@ def practice(p):
     p.sub(503, "14    Image restoration under a gain limit", "ADVANCED")
     p.body(
         530,
-        "H = 0.01이고 Gain = H / (H² + λ), λ ≥ 0입니다. Noise가 최대 20배까지만 커져야 합니다.",
+        "H = 0.01인 무늬에서만 Gain = H / (H² + λ) ≤ 20, λ ≥ 0입니다. Estimate = Gain × (HF + W)입니다.",
         "(a) 가능한 가장 작은 λ를 구하세요. 그때 F = 0.8이고 Noise가 없다면 Estimate는 얼마인가요?",
-        "(b) 바탕과 가는 획에 어떤 차이가 생길지 설명하고, 원본이 있을 때 확인할 수치를 하나 제안하세요.",
+        "(b) 06쪽처럼 Noise가 있다면 λ = 0일 때와 바탕 및 가는 획을 비교하고, 원본이 있을 때 쓸 지표를 제안하세요.",
         sz=10.5,
         dy=19,
     )
@@ -827,7 +868,7 @@ GUIDED = [
     (
         "Measurement & Model",
         r"w[162]=x[162]-s[162]\approx0.935-0.999=-0.064\,\mathrm{mV}",
-        "M은 처리할 때 정하므로 이미 기록한 x[n]과 원래 s[n]은 같습니다. 변하는 것은 Output y[n]입니다.",
+        "M을 바꿔도 이미 기록한 x[n]과 원래 s[n]은 각각 변하지 않습니다. 달라지는 것은 Output y[n]입니다.",
         "M = 7에서는 0.45 s 부근의 뾰족한 R Peak가 보입니다. M = 41에서는 주변과 비슷하게 낮아집니다.",
         "박동마다 생기는 꼭짓점을 찾는 목적이라면 두 후보 중 M = 7을 고릅니다.",
     ),
@@ -835,7 +876,7 @@ GUIDED = [
         "River Temperature",
         r"t=120\times0.25\,\mathrm{h}=30\,\mathrm{h}\qquad x[120]\approx13.49\,^{\circ}\mathrm{C}",
         "24 h를 한 번 빼면 둘째 날 06:00입니다. A와 B의 차이는 약 17.71 − 13.49 = 4.22 °C입니다.",
-        "t = 30 h는 측정 시각입니다. 그때 기록한 온도 x[120]은 그래프의 B에서 읽은 13.49 °C입니다.",
+        "세 기록에서 경과 시간이 30 h인 행을 찾으면 x[120]은 13.49 °C입니다. 30은 시간이므로 단위가 다릅니다.",
         "위치도 달라지면 예를 들어 x[j, n]으로 씁니다. j는 Sensor 번호, n은 Sample Index입니다.",
     ),
     (
@@ -855,8 +896,8 @@ GUIDED = [
     (
         "Noise Reduction",
         r"y[162]\approx0.814\,\mathrm{mV}\qquad L=\frac{41-1}{2}=20\qquad \frac{0.12}{\sqrt{41}}\approx0.019\,\mathrm{mV}",
-        "M = 41이면 162 − 20부터 162 + 20까지, 즉 x[142]부터 x[182]까지 씁니다.",
-        "M = 7, 41의 Peak Retention은 각각 약 84%, 13%입니다. 80% 조건을 통과한 M = 1과 7 중",
+        "x[142]부터 x[182]까지입니다. H는 40.748 ÷ 49 ≈ 0.832, 36.996 ÷ 287 ≈ 0.129 mV입니다.",
+        "0.832와 0.129를 각각 0.995로 나누면 약 84%, 13%입니다. 80% 조건을 통과한 M = 1과 7 중",
         "SNR이 10.6 dB로 더 큰 M = 7을 고릅니다. Noise가 줄어도 Peak가 무너지면 박동을 찾기 어렵습니다.",
     ),
     (
@@ -1026,7 +1067,7 @@ def practice_key(p):
         244,
         "σ = 0.12 mV에서 M = 7, 9의 Expected MSE는 약 0.002470, 0.002589 mV²입니다. M = 7이 낫습니다.",
         "σ = 0.20 mV이면 약 0.006127, 0.005433 mV²로 M = 9가 낫습니다. 하지만 75%는 80%에 못 미칩니다.",
-        "Peak Retention 조건까지 적용하면 두 후보 중 84%를 남기는 M = 7만 가능합니다.",
+        "H는 40.748 ÷ 49 ≈ 0.832, 47.109 ÷ 63 ≈ 0.748입니다. 0.995로 나눠 84%, 75%이므로 M = 7만 남습니다.",
         sz=10.15,
         dy=19,
     )
@@ -1055,7 +1096,7 @@ def practice_key(p):
         sz=10.3,
         dy=19,
     )
-    p.sub(640, "16    Two echoes", "75 m    /    375 m")
+    p.sub(640, "16    Two echoes", "최대 Score    375 m     /     첫 Echo    75 m")
     p.body(
         668,
         "Lag 0부터 5까지 Score는 [−3, 6, −3, 6, −6, 12]입니다. 한 칸은 75 m이므로 Lag 5는 375 m입니다.",

@@ -22,16 +22,40 @@
     <div class="ecg-status" aria-live="polite"><b title="신호 대 잡음비(SNR)의 변화입니다. 6초 기록에서 처리 전보다 값이 클수록 원 신호에 가깝습니다."></b><span></span></div>
   </div>
 </section>
+<style>
+  .ecg-notes {margin-top:.75rem;padding:.8rem 1rem;border:1px solid var(--sp-rule);border-radius:.84rem}
+  .ecg-notes summary {cursor:pointer;font-weight:600;color:var(--ink)}
+  .ecg-notes p {margin:.85rem 0;color:var(--muted);font-size:.95rem;line-height:1.6;word-break:keep-all}
+  .ecg-notes table {width:100%;text-align:center;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  .ecg-notes th,.ecg-notes td {font-size:clamp(.82rem,2.1cqw,.96rem);padding:.26rem .1rem;border:none}
+  .ecg-notes th {background:var(--sp-tint);padding-block:.5rem}
+  .ecg-notes button {color:var(--blue);background:var(--tint);border:1px solid transparent;cursor:pointer;
+                    padding:.38rem .64rem;border-radius:.45rem;font:inherit;font-weight:600}
+  .ecg-notes button:hover,.ecg-notes button[aria-pressed=true] {color:white;background:#245be1}
+  .ecg-notes tr:has([aria-pressed=true]) {background:var(--tint)}
+</style>
+<details class="ecg-notes">
+  <summary>노트 1쪽 · 0.45 s에서 두 전압 찾기</summary>
+  <p>첫 R Peak가 있는 시각을 찾아 왼쪽의 번호를 눌러 보세요. 위 그래프가 그 자리에서 멈춥니다.
+     같은 행에서 Measurement x[n]과 Clean Signal s[n]을 읽고, x[n] = s[n] + w[n]에서 Noise w[n]을 구하세요.</p>
+  <table aria-label="첫 R Peak 주변의 ECG 표본">
+    <thead><tr><th>n</th><th>t (s)</th><th>x[n] (mV)</th><th>s[n] (mV)</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</details>
 <script>
 (() => {
   const root = document.currentScript.parentNode.querySelector('#l1-ecg');
   if (!root || root.dataset.ready) return;
   root.dataset.ready = 'true';
   const get = s => root.querySelector(s);
-  const {samples, start, count, scores} = __DATA__;
+  const {samples, start, count, scores, readings} = __DATA__;
+  const notes = document.currentScript.parentNode.querySelector('.ecg-notes');
   const slider = get('input'), play = get('button'), plot = get('.ecg-plot');
   const sum = [0];
-  for (const value of samples) sum.push(sum[sum.length-1] + value);
+  // Keep sample 0 at the 0 s tick. Reflect the left edge as in dsp.moving_average.
+  const padded = samples.slice(1,start+1).reverse().concat(samples);
+  for (const value of padded) sum.push(sum[sum.length-1] + value);
   const X = i => 1000 * i / (count-1);
   const Y = v => 144 - 103*v;
   const path = data => 'M' + data.map((v,i) => X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
@@ -44,7 +68,7 @@
   const svg=add(plot,'svg',{viewBox:'0 0 1000 200',preserveAspectRatio:'none',width:'100%',height:'100%'});
   const line={'vector-effect':'non-scaling-stroke',fill:'none','stroke-linejoin':'round'};
   add(svg,'path',{...line,d:'M0 144H1000',stroke:'#b0cbfc',opacity:0.24});
-  add(svg,'path',{...line,d:path(samples.slice(start,start+count)),stroke:'#829ddc','stroke-width':1.1,opacity:0.8});
+  add(svg,'path',{...line,d:path(samples.slice(0,count)),stroke:'#829ddc','stroke-width':1.1,opacity:0.8});
   const avg=add(svg,'path',{...line,stroke:'#55f8db','stroke-width':2.5});
   const cursor = get('.ecg-head'), dot = get('.ecg-head i');
   let trace, position = .57, frame, last, running;
@@ -63,7 +87,7 @@
     slider.style.setProperty('--fill',(100*(m-1)/40)+'%');
     const gain = scores[half]-scores[0];
     const best = scores[half] === Math.max(...scores);
-    get('.ecg-status b').textContent = 'SNR '+(gain>0?'+':'')+gain.toFixed(1)+' dB';
+    get('.ecg-status b').textContent = 'ΔSNR '+(gain>0?'+':'')+gain.toFixed(1)+' dB';
     get('.ecg-status span').textContent = m===1 ? '측정값을 그대로 보여 줍니다.' :
       7 > m ? '잔떨림이 줄기 시작합니다.' :
       best ? '이 실험에서 원래 파형에 가장 가깝습니다.' :
@@ -79,6 +103,7 @@
     frame = requestAnimationFrame(tick);
   }
   function setRunning(value) {
+    for (const button of notes.querySelectorAll('[aria-pressed=true]')) button.setAttribute('aria-pressed','false');
     running=value;
     cancelAnimationFrame(frame);
     last=0;
@@ -87,6 +112,21 @@
     play.setAttribute('aria-label',title);
     play.classList.toggle('paused',!value);
     if (running) frame=requestAnimationFrame(tick);
+  }
+  for (const {n,time,measured,clean} of readings) {
+    const row = notes.querySelector('tbody').insertRow();
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = n;
+    button.setAttribute('aria-pressed','false');
+    button.onclick = () => {
+      setRunning(false);
+      position = n / (count-1);
+      button.setAttribute('aria-pressed','true');
+      seek();
+    };
+    row.insertCell().append(button);
+    for (const value of [time,measured,clean]) row.insertCell().textContent = value;
   }
   slider.addEventListener('input', update);
   play.addEventListener('click', () => setRunning(!running));

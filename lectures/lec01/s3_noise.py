@@ -35,17 +35,65 @@ def _model_diagram() -> None:
 # --------------------------------------------------------------------------
 # Main simulator
 # --------------------------------------------------------------------------
+def _reset_ecg() -> None:
+    st.session_state.update(nz_seed=0, nz_sigma=0.12, nz_m=7, nz_true=True, nz_reveal=False)
+
+
+def _ecg_readings(s, x, idx, sigma, seed):
+    """Raw inputs for the centered mean and the ratio of mean R Peak heights."""
+    center = int(idx[0])
+    samples = "\n".join(f"| {n} | {x[n]:.3f} |" for n in range(center - 4, center + 5))
+    totals = {m: sum(s[n - m // 2 : n + m // 2 + 1].sum() for n in idx) for m in (1, 7, 9, 41)}
+    rows = "\n".join(f"| {m} | {total:.3f} | {len(idx)} × {m} |" for m, total in totals.items())
+    with st.expander("노트 5쪽 · 첫 R Peak 주변의 표본과 평균 높이 비교", key="nz_readings"):
+        if sigma != 0.12 or seed != 0:
+            st.caption("현재 측정값은 노트와 다릅니다. 노트와 같은 기록을 보려면 처음 설정으로 돌아가세요.")
+        else:
+            st.caption("노트와 같은 ECG입니다. 위에서 M을 바꿔 가며 같은 기록의 SNR과 Peak Retention을 비교하세요.")
+        st.button("노트 설정으로 복원", key="nz_reset", icon=":material/restart_alt:", on_click=_reset_ecg)
+        a, b = st.columns(2)
+        with a:
+            st.markdown(f"**첫 R Peak · n = {center}**")
+            st.markdown(
+                "중심에서 양옆으로 L = (M − 1) / 2칸씩 읽습니다. M = 7에 필요한 표본을 골라 합을 M으로 나누세요."
+            )
+            st.markdown("| n | x[n] (mV) |\n|--:|--:|\n" + samples)
+        with b:
+            st.markdown("**Clean Signal · 일곱 R Peak의 합계**")
+            st.markdown(
+                "각 박동의 기준 시각을 중심으로 s[n]을 M개씩 모았습니다. 일곱 묶음을 더한 값이 T입니다. "
+                "x[n]은 Noise가 섞인 첫 박동이므로 y[162]를 구할 때만 쓰세요."
+            )
+            st.markdown("| M | T (mV) | Sample 수 |\n|--:|--:|--:|\n" + rows)
+            st.markdown("M = 1의 기준 높이는 6.963 ÷ 7 ≈ 0.995 mV입니다.")
+        st.markdown(
+            "1. **Mean 높이** H = T ÷ (7 × M)을 소수 셋째 자리까지 구하세요.\n"
+            "2. **Peak Retention** = H ÷ 0.995 × 100을 정수로 반올림하세요.\n"
+            "3. **Noise SD** = σ ÷ √M에서 √41 ≈ 6.40을 쓰세요. 노트 5쪽은 M = 7, 41이고 연습문제 13번은 M = 7, 9입니다."
+        )
+        if st.session_state.get("nz_reveal"):
+            for m in (7, 9, 41):
+                height = round(totals[m] / (m * len(idx)), 3)
+                st.markdown(
+                    f"**M = {m}**　{totals[m]:.3f} ÷ {7 * m} ≈ {height:.3f} mV　→　"
+                    f"{height:.3f} ÷ 0.995 × 100 ≈ {100 * height / 0.995:.1f}%　→　**{height / 0.995:.0%}**"
+                )
+
+
 @st.fragment
 def _denoise() -> None:
     seed = st.session_state.setdefault("nz_seed", 0)
+    st.session_state.setdefault("nz_sigma", 0.12)
+    st.session_state.setdefault("nz_m", 7)
+    st.session_state.setdefault("nz_true", True)
     with ui.sim("심전도에서 잡음 줄이기", "denoise"):
         c1, c2, c3 = st.columns([1.3, 1.3, 1], vertical_alignment="bottom")
-        sigma = c1.slider("잡음 크기 σ (mV)", 0.0, 0.40, 0.12, 0.02, key="nz_sigma", persist_state="session")
-        M = c2.slider("평균 창 길이 M (표본 수)", 1, 41, 7, 2, key="nz_m", persist_state="session")
+        sigma = c1.slider("잡음 크기 σ (mV)", 0.0, 0.40, step=0.02, key="nz_sigma", persist_state="session")
+        M = c2.slider("평균 창 길이 M (표본 수)", 1, 41, step=2, key="nz_m", persist_state="session")
         with c3:
             if st.button("잡음 다시 뽑기", key="nz_new", icon=":material/casino:"):
                 st.session_state["nz_seed"] = seed = seed + 1
-            show_true = st.toggle("실제 s[n] 표시", value=True, key="nz_true", persist_state="session")
+            show_true = st.toggle("실제 s[n] 표시", key="nz_true", persist_state="session")
 
         t, s, x, beats = cm.ecg_case(sigma, seed)
         y = dsp.moving_average(x, M)
@@ -57,12 +105,14 @@ def _denoise() -> None:
         if show_true:
             theme.line(fig, t[view], s[view], "원 신호 s[n]", theme.SIG, unit="mV")
         theme.line(fig, t[view], y[view], "결과 y[n]", theme.OUT, unit="mV")
+        fig.update_traces(customdata=np.flatnonzero(view), hovertemplate="n = %{customdata} · %{y:.3f} mV")
         fig.update_yaxes(range=[-0.75, 1.45])
         theme.show(
             fig,
             "nz_plot",
             table=lambda: pd.DataFrame(
                 {
+                    "n": np.flatnonzero(view),
                     "t (s)": t[view].round(4),
                     "x[n]": x[view].round(4),
                     "s[n]": s[view].round(4),
@@ -76,20 +126,24 @@ def _denoise() -> None:
         idx = np.round(beats * cm.ECG_FS).astype(int)
         keep = float(np.mean(dsp.moving_average(s, M)[idx]) / np.mean(s[idx]))
         gain = "변화 없음" if np.isinf(snr_in) else f"{snr_out - snr_in:+.1f} dB".replace("-", "−")
-        ui.metrics(
-            [
-                ("처리 전 SNR", ui.fmt_db(snr_in), "측정값 x[n]의 signal-to-noise ratio"),
-                ("처리 후 SNR", ui.fmt_db(snr_out), "결과 y[n]의 signal-to-noise ratio"),
-                ("SNR 변화", gain, "양수이면 좋아진 것입니다"),
-                (
-                    "봉우리 높이 보존",
-                    f"{100 * keep:.0f}%",
-                    "평균 때문에 뾰족한 R peak가 얼마나 낮아졌는지 (noise와 무관)",
-                ),
-                ("창의 길이", f"{1000 * M / cm.ECG_FS:.0f} ms", f"M = {M} sample, fs = {cm.ECG_FS:.0f} Hz"),
-            ]
-        )
-        st.caption("그림은 처음 3초만 보여 줍니다. SNR은 6초 전체로 계산합니다.")
+        scores = st.container()
+        reveal = st.checkbox("Peak Retention 계산 후 결과 보기", key="nz_reveal")
+        with scores:
+            ui.metrics(
+                [
+                    ("처리 전 SNR", ui.fmt_db(snr_in), "측정값 x[n]의 signal-to-noise ratio"),
+                    ("처리 후 SNR", ui.fmt_db(snr_out), "결과 y[n]의 signal-to-noise ratio"),
+                    ("SNR 변화", gain, "양수이면 좋아진 것입니다"),
+                    (
+                        "Peak Retention",
+                        f"{100 * keep:.0f}%" if reveal else "? %",
+                        "평균 후에도 남은 R Peak 높이의 비율입니다. 아래 노트 표에서 높이를 비교해 보세요.",
+                    ),
+                    ("창의 길이", f"{1000 * M / cm.ECG_FS:.0f} ms", f"M = {M} sample, fs = {cm.ECG_FS:.0f} Hz"),
+                ]
+            )
+        st.caption("그림은 처음 3초입니다. SNR은 6초 기록에서 양 끝 20개씩을 빼고 계산합니다.")
+        _ecg_readings(s, x, idx, sigma, seed)
 
         st.markdown("**최적의 창 길이 찾기** · 잡음이 줄어드는 만큼 왜곡은 얼마나 커질까요?")
         dist, resid, total = dsp.ma_tradeoff(s, sigma, cm.MA_SIZES, cm.ECG_MARGIN)
@@ -124,7 +178,7 @@ def _denoise() -> None:
             "**M = 1**로 내려 보세요. 평균을 내지 않으므로 결과가 측정값과 똑같고 SNR 변화가 0입니다.",
             "M을 **7 근처**까지 올려 보세요. 들쭉날쭉함이 사라지고 처리 후 SNR이 크게 오릅니다.",
             "M을 **41**까지 올려 보세요. Noise는 더 줄지만 R peak가 주저앉아 SNR이 오히려 떨어집니다. "
-            "'봉우리 높이 보존' 값을 함께 보세요.",
+            "노트 표에서 Peak Retention을 계산하고 ‘계산 후 결과 보기’를 눌러 확인하세요.",
             "σ를 0.30으로 키운 뒤 아래 곡선의 최솟값 위치를 보세요. Noise가 클수록 더 긴 평균이 유리합니다.",
             "'잡음 다시 뽑기'를 여러 번 눌러 보세요. 숫자는 조금씩 바뀌지만 경향은 그대로입니다.",
         ],
@@ -152,7 +206,7 @@ def _window_demo() -> None:
         )
         _window_animation(int(M))
         st.caption(
-            "파란 띠가 평균 창입니다. 재생하거나 화살표로 한 칸씩 넘겨 보세요. "
+            "여기서는 ECG와 다른 36개 표본으로 창의 움직임을 연습합니다. 파란 띠를 화살표로 한 칸씩 옮겨 보세요. "
             "주황색 점은 창 안의 표본을 평균 낸 값입니다. 이 그림에서는 창이 온전히 들어가는 구간만 계산합니다."
         )
 

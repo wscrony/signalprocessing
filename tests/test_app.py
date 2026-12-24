@@ -42,25 +42,54 @@ def test_home_renders():
     assert any("강의 목록" in m.value for m in at.markdown)
 
 
-def test_river_readings_match_the_workbook_without_hover():
+def test_river_readings_match_the_workbook_without_hover(monkeypatch):
+    chart = {}
+    show = theme.show
+
+    def capture(fig, key, **kwargs):
+        if key == "gal_river":
+            chart.update(fig=fig, table=kwargs["table"]())
+        return show(fig, key, **kwargs)
+
+    monkeypatch.setattr(theme, "show", capture)
     at = _app().run()
     at.session_state[cm.KEY] = cm.SIGNAL
     at.switch_page("lectures/lec01/page.py").run()
 
-    def check(n, clock, value):
+    def check(n, clock, value, *, unlocked=False):
         assert not at.exception
         assert at.number_input(key="river_index").value == n
         panel = next(item.proto.body for item in at.get("html") if 'class="river-reading"' in item.proto.body)
         assert clock in panel
         assert f"x[{n}] = {value} °C" in panel
+        fig = chart["fig"]
+        assert (120 in fig.data[0].customdata) == unlocked
+        annotation = next(a for a in fig.layout.annotations if "x[120]" in a.text)
+        assert ("13.49" in annotation.text) == unlocked
+        row = chart["table"].loc[120, ["Time (h)", "x[n] (°C)"]]
+        if unlocked:
+            assert row.tolist() == [30, 13.49]
+        else:
+            assert row.isna().all()
+            assert "13.49" not in panel and "06:00" not in panel and "30 h" not in panel
 
-    check(120, "Day 2 · 06:00", "13.49")
-    at.button(key="river_A").click().run()
     check(60, "Day 1 · 15:00", "17.71")
-    at.number_input(key="river_index").set_value(0).run()
-    check(0, "Day 1 · 00:00", "13.24")
     at.button(key="river_B").click().run()
-    check(120, "Day 2 · 06:00", "13.49")
+    check(120, "??:??", "?")
+    assert at.button(key="note_submit_2").disabled
+    at.radio(key="note_choice_2").set_value(0).run()
+    at.button(key="note_submit_2").click().run()
+    check(120, "??:??", "?")
+    at.radio(key="note_choice_2").set_value(2).run()
+    check(120, "??:??", "?")
+    at.button(key="note_submit_2").click().run()
+    check(120, "Day 2 · 06:00", "13.49", unlocked=True)
+    at.button(key="river_A").click().run()
+    check(60, "Day 1 · 15:00", "17.71", unlocked=True)
+    at.number_input(key="river_index").set_value(0).run()
+    check(0, "Day 1 · 00:00", "13.24", unlocked=True)
+    at.number_input(key="river_index").set_value(120).run()
+    check(120, "Day 2 · 06:00", "13.49", unlocked=True)
 
 
 @pytest.mark.parametrize("label", SECTIONS)

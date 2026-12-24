@@ -230,8 +230,8 @@ def _range_sim() -> None:
                 name="닮은 정도 c[ℓ]",
                 mode="lines",
                 line=dict(color=theme.OUT, width=2),
-                customdata=km,
-                hovertemplate="%{y:.1f} (거리 %{customdata:.1f} km에 해당)",
+                customdata=np.column_stack((np.arange(km.size), km)),
+                hovertemplate="Lag %{customdata[0]:.0f} · %{customdata[1]:.2f} km · Score %{y:.1f}",
             ),
             row=2,
             col=1,
@@ -243,15 +243,19 @@ def _range_sim() -> None:
             row=2,
             position="top left" if case["tau_hat"] * US > 400 else "top right",
         )
-        theme.show(fig, "rd_plot")
+        theme.show(
+            fig,
+            "rd_plot",
+            table=lambda: _peak_readings(case),
+        )
 
-        err = case["range_hat"] - r_km * 1000.0
+        err = round(case["range_hat"] - r_km * 1000.0)
         ui.metrics(
             [
                 ("실제 거리", f"{r_km:.1f} km"),
                 ("추정한 지연 τ̂", f"{case['tau_hat'] * US:.1f} µs", "닮은 정도가 최대인 위치"),
                 ("추정한 거리 R̂ = c·τ̂ / 2", f"{case['range_hat'] / 1000:.2f} km"),
-                ("오차", f"{err:+,.0f} m".replace("-", "−")),
+                ("오차", f"{err:+,d} m".replace("-", "−") if err else "0 m"),
             ]
         )
         st.caption(
@@ -262,6 +266,12 @@ def _range_sim() -> None:
             "길이 100 µs의 처프 펄스(시간에 따라 주파수가 변하는 신호)를 지연시킨 뒤 백색 잡음을 더했습니다. "
             "샘플링 주파수는 2 MHz, 전파 속도는 3 × 10⁸ m/s입니다."
         )
+        st.markdown(
+            "**노트 8쪽 · 이론값과 Estimate 구분하기**　45 km의 Lag는 실제 Range를 m로 바꿔 "
+            "$\\ell=2Rf_s/c$로 계산하세요. $f_s=2$ MHz에서 한 칸은 0.5 µs입니다. "
+            "Noise를 0으로 내리고 거리도 맞춘 뒤, 표에서 Score가 가장 큰 행과 비교하세요. "
+            "위의 Estimate는 이웃한 Score까지 이용하므로 두 칸 사이에 놓일 수도 있습니다."
+        )
     ui.try_it(
         [
             "잡음을 **0**으로 내리세요. 위에서 바꾼 거리에 맞춰 반사파와 아래 그래프의 봉우리가 같은 시각에 나타납니다.",
@@ -271,6 +281,19 @@ def _range_sim() -> None:
             "잡음 때문에 다른 봉우리가 더 높아지면 추정 거리가 크게 틀릴 수 있습니다.",
         ],
         key="range",
+    )
+
+
+def _peak_readings(case):
+    """Keep the integer lag candidates separate from the interpolated estimate."""
+    peak = int(np.argmax(case["c"]))
+    lags = np.arange(max(0, peak - 2), min(peak + 3, len(case["c"])))
+    return pd.DataFrame(
+        {
+            "Lag ℓ": lags,
+            "Delay (µs)": (case["lag"][lags] * US).round(1),
+            "Score c[ℓ]": case["c"][lags].round(3),
+        }
     )
 
 
@@ -380,7 +403,10 @@ def _velocity_sim() -> None:
                 ("봉우리의 폭 (분해능)", f"약 {case['resolution']:.1f} m/s", "λ / (2T). 관측 시간이 길수록 좁아집니다"),
             ]
         )
-        st.caption("아래 그래프에서 가장 높은 봉우리의 가로축 값이 추정 속도입니다.")
+        st.caption(
+            "가장 높은 봉우리의 가로축 값이 추정 속도입니다. 노트 8쪽에서는 실제 속도의 크기를 120 m/s로 고정하고 "
+            "방향만 바꿔 보세요. 실제 Doppler Shift의 부호를 예상한 뒤 슬라이더로 확인하세요."
+        )
         ui.data_note(
             f"송신 주파수는 10 GHz(파장 3 cm)입니다. 수신 신호를 {cm.DOPPLER_IF / 1000:.0f} kHz 대역으로 낮춘 뒤 "
             f"{cm.DOPPLER_FS / 1000:.0f} kHz로 샘플링했다고 가정합니다. 실제 레이더는 접근과 후퇴를 구분하려고 "

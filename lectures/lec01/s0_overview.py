@@ -21,7 +21,8 @@ LABS = (
 def _ecg_data() -> str:
     # Score all six seconds as in s3. Send just the visible waveform and
     # margins, so all 21 slider positions work without a server round trip.
-    _, clean, x, _ = cm.ecg_case(0.12, seed=0)
+    t, clean, x, beats = cm.ecg_case(0.12, seed=0)
+    first = round(beats[0] * cm.ECG_FS)
     sl = slice(cm.ECG_MARGIN, -cm.ECG_MARGIN)
     scores = [dsp.snr_db(clean[sl], dsp.moving_average(x, m)[sl]) for m in cm.MA_SIZES]
     start = cm.ECG_MARGIN
@@ -31,6 +32,10 @@ def _ecg_data() -> str:
             samples=x[: count + 2 * start].round(6).tolist(),
             start=start,
             count=count,
+            readings=[
+                dict(n=i, time=f"{t[i]:.4f}", measured=f"{x[i]:.3f}", clean=f"{clean[i]:.3f}")
+                for i in range(first - 2, first + 3)
+            ],
             scores=[round(float(score), 2) for score in scores],
         ),
         separators=(",", ":"),

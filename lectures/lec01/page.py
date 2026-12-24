@@ -18,6 +18,7 @@ from lectures.lec01 import (
     s8_summary,
     s9_quiz,
 )
+from lectures.lec01.checkpoint import checkpoints
 from lectures.lec01.videos import GUIDE, PREVIEW, SERIES
 from sp import course, ui
 from sp.handouts import lecture_downloads
@@ -166,6 +167,7 @@ with st.container(key="l1-guide", horizontal=True, vertical_alignment="center", 
     elif episode.section == cm.QUIZ:
         st.page_link(GUIDE, label="노트 문제 풀이", icon=":material/playlist_play:", query_params={"topic": "11"})
     lecture_downloads(LEC)
+checkpoints(active)
 PARTS[active][-1].render()
 pager(active)
 ui.footer(

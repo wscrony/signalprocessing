@@ -6,11 +6,12 @@
     <span class="guide-trace" style="background-image:url('data:image/svg+xml,__ART__')" aria-hidden="true"></span>
   </button>
   <div class="guide-tabs" role="group" aria-label="보기 방식">
-    <button aria-pressed="true" data-view="all">전체 자막</button>
+    <button aria-pressed="true" data-view="study" title="재생한 부분까지만 자막 표시">학습</button>
+    <button aria-pressed="false" data-view="all">전체 자막</button>
     <button aria-pressed="false" data-view="chapters">목차</button>
     <button class="follow" aria-pressed="true">자동 이동</button>
   </div>
-  <div class="guide-list" tabindex="0" aria-label="누르면 해당 구간을 재생합니다">
+  <div class="guide-list study" tabindex="0" aria-label="누르면 해당 구간을 재생합니다">
     __TRANSCRIPT__
   </div>
 </section>
@@ -99,6 +100,7 @@
     for (const tab of tabs) tab.onclick = () => {
       for (const t of tabs) t.setAttribute('aria-pressed', String(t === tab));
       list.classList.toggle('chapters', tab.dataset.view === 'chapters');
+      list.classList.toggle('study', tab.dataset.view === 'study');
       list.scrollTop = 0;
       move();
     };

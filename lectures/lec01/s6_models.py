@@ -67,14 +67,16 @@ def _wrong_model() -> None:
             ]
         )
         if slow:
-            st.markdown(
-                "천천히 변하는 부분만 남겼더니 실제 ECG에 가까운 파형이 나왔습니다. Model이 현실과 맞았기 때문입니다."
-            )
+            st.markdown("M을 늘리며 바탕의 작은 떨림과 뾰족한 R Peak가 각각 어떻게 달라지는지 보세요.")
         else:
             st.markdown(
-                "빠르게 변하는 부분만 남겼더니 **noise만** 나왔습니다. 계산은 한 줄도 틀리지 않았습니다. "
-                "틀린 것은 '무엇이 signal인가'에 대한 가정입니다. 좋지 않은 model은 좋지 않은 결과를 냅니다."
+                "**Residual**은 측정값에서 Moving Average를 뺀 값입니다. "
+                "위 그래프의 R Peak 시각을 찾아 아래 그래프에도 같은 시각에 큰 변화가 있는지 살펴보세요."
             )
+        st.caption(
+            "노트 9쪽 · 손으로 계산할 때는 별도 예시인 측정값 0.94 mV와 Moving Average 0.81 mV를 사용하세요. "
+            "그래프에서는 M에 따라 Moving Average가 달라집니다."
+        )
         ui.data_note("합성 ECG에 표준편차 0.12 mV의 white noise를 더한 데이터입니다.")
 
 
@@ -83,6 +85,18 @@ def _wrong_model() -> None:
 # --------------------------------------------------------------------------
 def _truth(t):
     return np.exp(-2.0 * t) * np.sin(2.0 * np.pi * 1.5 * t) + 0.3 * t
+
+
+def _fit_readings(t, signal, data):
+    """Use the same sample times and noise realization for both candidate fits."""
+    for order in (5, 15):
+        design = dsp.legendre_design(t, order)
+        fit = design @ dsp.ls_fit(design, data)
+        yield order, dsp.rmse(fit, data), dsp.rmse(fit, signal)
+
+
+def _reset_fit():
+    st.session_state.update(md_seed=0, md_sigma=0.15, md_n=30, md_p=3)
 
 
 @st.fragment
@@ -132,6 +146,16 @@ def _complexity() -> None:
                 ),
             ]
         )
+
+        st.markdown("**노트 9쪽 · 같은 데이터에 두 Degree 맞추기**")
+        rows = [f"| {order} | {data:.3f} | {clean:.3f} |" for order, data, clean in _fit_readings(t, s, y)]
+        st.markdown("| Degree p | Data RMSE | True RMSE |\n|---:|---:|---:|\n" + "\n".join(rows))
+        st.caption(
+            f"현재 {N}개 시각에서 측정값과 비교한 열이 Data RMSE, Clean Signal과 비교한 열이 True RMSE입니다. "
+            "각 열에서 작은 값을 고르세요. Variance는 두 후보에 각각 σ²(p + 1)/N을 적용합니다."
+        )
+        if seed or N != 30 or not np.isclose(sigma, 0.15):
+            st.button("노트 설정으로 복원 · N = 30, σ = 0.15, 처음 Noise", key="md_reset", on_click=_reset_fit)
 
         st.markdown("**차수에 따른 오차: 무엇이 줄고 무엇이 느는가**")
         orders, bias2, var, e_true, e_data = dsp.expected_fit_errors(t, s, sigma, MAX_ORDER)

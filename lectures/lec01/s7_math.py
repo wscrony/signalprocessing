@@ -21,7 +21,7 @@ def _vector_demo() -> None:
             x0 = a1.slider("x[0]", -4.0, 4.0, 3.0, 0.5, key="vec_x0", persist_state="session")
             x1 = a2.slider("x[1]", -4.0, 4.0, 1.0, 0.5, key="vec_x1", persist_state="session")
             y0 = a1.slider("y[0]", -4.0, 4.0, 2.0, 0.5, key="vec_y0", persist_state="session")
-            y1 = a2.slider("y[1]", -4.0, 4.0, 3.0, 0.5, key="vec_y1", persist_state="session")
+            y1 = a2.slider("y[1]", -6.0, 6.0, 3.0, 0.5, key="vec_y1", persist_state="session")
             x, y = np.array([x0, x1]), np.array([y0, y1])
             ip = dsp.inner(x, y)
             nx, ny = float(np.linalg.norm(x)), float(np.linalg.norm(y))
@@ -74,11 +74,16 @@ def _vector_demo() -> None:
                 showgrid=True,
                 dtick=1,
             )
-            fig.update_yaxes(range=[-4.6, 4.6], scaleanchor="x", scaleratio=1, dtick=1)
+            limit = max(4.6, abs(y1) + 0.8)
+            fig.update_yaxes(range=[-limit, limit], scaleanchor="x", scaleratio=1, dtick=1)
             theme.show(fig, "vec_plot")
         st.caption(
             "굵은 선은 x를 y 방향으로 비춘 그림자입니다. 그림자 길이에 ‖y‖를 곱하면 내적의 절댓값이 됩니다. "
             "그림자가 y와 같은 방향이면 내적은 양수, 반대면 음수입니다. x와 y가 직각이면 내적은 0입니다."
+        )
+        st.markdown(
+            "**노트 10쪽 · Orthogonal**　$x=(3,1)$, $y=(a,6)$에서 $3a+1\\times6=0$을 먼저 풀어 보세요. "
+            "y[1]을 6으로 올린 뒤 y[0]에 구한 a를 넣고 각도를 확인하세요."
         )
     ui.try_it(
         [
@@ -174,6 +179,18 @@ def _accel(t, pattern) -> np.ndarray:
     return a
 
 
+def _exact_motion(t, pattern):
+    """Integrate each constant-acceleration interval, including the coast after it."""
+    velocity = np.zeros_like(t, dtype=float)
+    distance = np.zeros_like(t, dtype=float)
+    for start, end, acceleration in pattern:
+        elapsed = np.clip(t - start, 0, end - start)
+        dv = acceleration * elapsed
+        velocity += dv
+        distance += dv * (elapsed / 2 + np.maximum(t - end, 0))
+    return velocity, distance
+
+
 @st.fragment
 def _car_demo() -> None:
     with ui.sim("가속 페달에서 속도와 거리까지: 더해서 쌓기", "car"):
@@ -192,8 +209,7 @@ def _car_demo() -> None:
         T = 30.0
         tf = np.arange(0.0, T + 1e-9, 0.01)
         af = _accel(tf, _DRIVES[name])
-        vf = np.concatenate(([0.0], np.cumsum(af[:-1]) * 0.01))
-        xf = np.concatenate(([0.0], np.cumsum(vf[:-1]) * 0.01))
+        vf, xf = _exact_motion(tf, _DRIVES[name])
 
         ts = np.arange(0.0, T + 1e-9, dt)
         a_s = _accel(ts, _DRIVES[name])
@@ -220,7 +236,7 @@ def _car_demo() -> None:
                 {"t (s)": ts, "가속도": a_s, "속도 (누적 합)": v_s.round(3), "거리 (누적 합)": x_s.round(2)}
             ),
         )
-        exact_at_ts = np.interp(ts, tf, xf)
+        _, exact_at_ts = _exact_motion(ts, _DRIVES[name])
         ui.metrics(
             [
                 ("정확한 이동 거리", f"{xf[-1]:.1f} m"),
@@ -233,7 +249,16 @@ def _car_demo() -> None:
                 ("최고 속도", f"{vf.max() * 3.6:.0f} km/h"),
             ]
         )
-        st.caption("가속 페달을 밟은 깊이가 그대로 가속도가 된다고 단순하게 가정했습니다.")
+        st.caption(
+            "거리 지표는 30초 동안의 주행을 기준으로 하며, 최대 오차는 표의 측정 시각에서 비교합니다. "
+            "가속 페달을 밟은 깊이가 그대로 가속도가 된다고 가정했습니다."
+        )
+        st.markdown(
+            "**노트 11쪽 · 첫 8초만 계산하기**　‘가속, 정속, 제동’에서 Δt = 2 s를 선택하세요. "
+            "처음에는 $v[0]=d[0]=0$이고 첫 8초 동안 $a=2.5$ m/s²입니다. "
+            "각 구간의 **시작** 속도를 사용해 6초와 8초의 두 값을 계산한 다음 표로 확인하세요."
+        )
+        st.latex(r"\begin{aligned}v[n+1]&=v[n]+a[n]\,\Delta t\\d[n+1]&=d[n]+v[n]\,\Delta t\end{aligned}")
     ui.try_it(
         [
             "Δt = **5 s**로 두세요. 누적 합이 계단 모양으로 정확한 값에서 꽤 벗어납니다.",
@@ -253,7 +278,7 @@ def _stats_demo() -> None:
         c1, c2 = st.columns(2)
         sigma = c1.slider("측정 한 번의 오차 σ (m/s)", 2.0, 20.0, 10.0, 1.0, key="st_sigma", persist_state="session")
         N = c2.select_slider(
-            "평균 내는 측정 횟수 N", [1, 4, 16, 64, 256], value=16, key="st_n", persist_state="session"
+            "평균 내는 측정 횟수 N", [1, 4, 8, 16, 32, 64, 256], value=16, key="st_n", persist_state="session"
         )
         truth = 120.0
         rng = np.random.default_rng(8)
@@ -279,8 +304,13 @@ def _stats_demo() -> None:
             ]
         )
         st.caption(
-            "실제 속도가 120 m/s인 표적을 N번 측정해 평균 내는 실험을 4,000번 반복한 결과입니다. "
-            "결과를 '120 m/s'라고만 하지 않고 '120 ± 얼마'라고 말할 수 있게 해 주는 것이 statistics입니다."
+            "독립인 Gaussian Noise를 더해 속도 120 m/s를 N번 측정하고 평균을 내는 실험을 4,000번 반복했습니다. "
+            "색칠한 구간의 중심은 실제 속도입니다."
+        )
+        st.markdown(
+            "**노트 11쪽 · Mean의 95% 범위**　σ = 10 m/s, N = 16으로 맞추고 "
+            "$120\\pm1.96\\,\\sigma/\\sqrt{N}$의 양 끝을 계산하세요. "
+            "그다음 σ는 고정하고 N만 바꿔 이론상 SD가 처음의 절반이 되는 설정을 찾으세요."
         )
     ui.try_it(
         [
@@ -390,6 +420,11 @@ def render() -> None:
     )
     _vector_demo()
     st.markdown(
+        "**노트 10쪽 · Matched Filter**　$p=[1,2,-1]$을 $r=[0,1,2,-1,0]$ 위에서 한 칸씩 옮겨 보세요. "
+        "Lag 0, 1, 2에서 r의 연속된 세 값을 p와 같은 자리끼리 곱해 더합니다. 가장 큰 Score가 나온 Lag를 골라 "
+        "$\\tau=\\ell/f_s$에 넣으세요. 여기서 $f_s=2$ MHz입니다."
+    )
+    st.markdown(
         "Sample이 64개가 되어도 식은 똑같습니다. 화살표를 그릴 수 없을 뿐입니다. 이번에는 두 sinusoid를 "
         "곱해서 더하는 과정을 그대로 따라가 봅니다."
     )
@@ -432,11 +467,12 @@ def render() -> None:
     )
     ui.formula(
         r"\bar{x} = \frac{1}{N}\sum_{i=1}^{N} x_i, \qquad \operatorname{std}(\bar{x}) = \frac{\sigma}{\sqrt{N}},"
-        r"\qquad \text{95\% 구간: } \bar{x} \pm 1.96\,\frac{\sigma}{\sqrt{N}}",
+        r"\qquad \text{95\% 범위: } \mu \pm 1.96\,\frac{\sigma}{\sqrt{N}}",
         key="stats",
         symbols={
             "x_i": "$i$번째 측정값. 실제 값에 표준편차 $\\sigma$인 독립 noise가 더해진 것",
             r"\bar{x}": "$N$번 측정의 평균. 이것을 추정값으로 쓴다",
+            r"\mu": "실제 속도. 아래 실험에서는 120 m/s",
             r"\sigma/\sqrt{N}": "추정값이 흔들리는 정도",
         },
     )

@@ -49,6 +49,18 @@ def render() -> None:
         "model과 statistics였습니다. 이 구조는 앞으로도 계속 나옵니다."
     )
 
+    ui.heading("노트 12쪽 · 한 조건씩 바꿔 보기")
+    st.markdown(
+        "바뀌는 값과 고정하는 값을 먼저 구분하세요. 위의 식에서 바뀌는 값만 대입해 결과를 예측해 보세요.\n\n"
+        "| 바꾸는 값 | 고정하는 조건 | 비교할 값 |\n|---|---|---|\n"
+        "| Window Length $M$ × 9 | 독립인 Noise, 같은 $\\sigma$ | 평균을 낸 Noise의 SD |\n"
+        "| Range $R$ × 2 | 전파 속도 $c$ | 왕복 Time Delay $\\tau$ |\n"
+        "| Regularization $\\lambda$ ↑ | 같은 Frequency에서 $H\\ne 0$ | Gain의 크기 |\n\n"
+        "**SNR**　같은 구간에서 Signal Energy를 20으로 고정하고, Error Energy가 2일 때와 0.2일 때를 "
+        "비교하세요. R Peak가 작아져도 전체 Error Energy가 줄 수 있을지 생각해 보세요.\n\n"
+        "**Movie**　같은 Pixel의 밝기를 시간에 따라 보려면 Row $m$, Column $n$, Frame Index $k$ 중 무엇을 바꿀까요?"
+    )
+
     ui.heading("용어 정리")
     st.markdown(
         "| 용어 | 뜻 |\n|---|---|\n"

@@ -81,6 +81,10 @@ def _moving_average_steps(x: np.ndarray, ma: np.ndarray) -> None:
   .sp-ma .equation b { color: var(--output); }
   .sp-ma .equation span { color: var(--input); }
   .sp-ma .note { margin-top: .8rem; font-size: .875rem; color: var(--sp-ink-2); }
+  .sp-ma .mask {display:flex;align-items:center;gap:.55rem;margin-top:.8rem;cursor:pointer;
+    font-size:.91rem;font-weight:600;color:var(--input)}
+  .sp-ma .mask input {width:1.05rem;height:1.05rem;accent-color:var(--input)}
+  .sp-ma .bars .unknown i {height:2rem !important;visibility:hidden}
   @container (max-width: 430px) {
     .sp-ma .controls strong { width: 100%; padding-bottom: .3rem; }
     .sp-ma .controls button { flex: 1; padding: 0 .3rem; }
@@ -105,7 +109,9 @@ def _moving_average_steps(x: np.ndarray, ma: np.ndarray) -> None:
   <output class="equation" aria-live="polite" aria-atomic="true">
     <b></b> = <span></span> ÷ 3 = <b></b>
   </output>
+  <label class="mask"><input type="checkbox" checked>노트 4쪽 · x[4] 가리고 거꾸로 풀기</label>
   <div class="note">입력은 n = 0부터 시작합니다. n = −2와 −1에는 0을 넣고, 처음부터 세 값의 합을 3으로 나눕니다.</div>
+  <div class="note reverse" hidden>세 수의 합은 3 × y[4]입니다. 마지막 창의 왼쪽 두 값을 찾아 그 합에서 빼 보세요.</div>
 </div>
 <script>
 (() => {
@@ -119,11 +125,19 @@ def _moving_average_steps(x: np.ndarray, ma: np.ndarray) -> None:
   const back = root.querySelector("[data-back]");
   const play = root.querySelector("[data-play]");
   const next = root.querySelector("[data-next]");
+  const mask = root.querySelector(".mask input");
+  const finalBar = bars[bars.length - 1];
+  const finalValue = finalBar.textContent;
   const last = outputs.length - 1;
   let n = 0, timer = null;
 
   function draw() {
     root.style.setProperty("--offset", n * 100 / 3 + "%");
+    finalBar.classList.toggle("unknown", mask.checked);
+    finalBar.firstChild.nodeValue = mask.checked ? "?" : finalValue;
+    const reverse = mask.checked && n === last;
+    root.querySelector(".note").hidden = reverse;
+    root.querySelector(".reverse").hidden = !reverse;
     bars.forEach((bar, i) => {
       bar.classList.toggle("chosen", i >= n && i <= n + 2);
       indices[i].classList.toggle("current", i === n + 2);
@@ -158,6 +172,7 @@ def _moving_average_steps(x: np.ndarray, ma: np.ndarray) -> None:
   }
   back.onclick = () => { stop(); step(-1); };
   next.onclick = () => { stop(); step(1); };
+  mask.onchange = () => { stop(); n = last; draw(); };
   play.onclick = () => { timer ? stop() : start(); draw(); };
   draw();
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
