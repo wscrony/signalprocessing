@@ -1,0 +1,97 @@
+<section class="guide-panel" aria-label="1강 영상 자막과 목차">
+  <button type="button" class="guide-cover" aria-label="1강 영상 해설 재생" hidden>
+    <span class="guide-kicker">SIGNAL PROCESSING &nbsp; / &nbsp; 01</span>
+    <strong>심전도부터<br>레이더까지</strong>
+    <span class="guide-play">해설 재생</span>
+    <span class="guide-trace" aria-hidden="true"></span>
+  </button>
+  <div class="guide-tabs" role="group" aria-label="보기 방식">
+    <button aria-pressed="true" data-view="all">전체 자막</button>
+    <button aria-pressed="false" data-view="chapters">목차</button>
+    <button class="follow" aria-pressed="true">자동 이동</button>
+  </div>
+  <div class="guide-list" tabindex="0" aria-label="누르면 해당 구간을 재생합니다">
+    __TRANSCRIPT__
+  </div>
+</section>
+<script>
+(() => {
+  const panel = document.currentScript.parentNode.querySelector('.guide-panel');
+  if (!panel || panel.dataset.ready) return;
+  panel.dataset.ready = "true";
+  const container = panel.closest('.st-key-walkthrough');
+  const list = panel.querySelector('.guide-list');
+  const sentences = Array.from(list.querySelectorAll('.sentence'));
+  const chapters = Array.from(list.querySelectorAll('h3 button'));
+  const follow = panel.querySelector('.follow');
+  const tabs = panel.querySelectorAll('[data-view]');
+  let selected, chapter, video, tools;
+  const following = () => follow.getAttribute('aria-pressed') === 'true';
+  function move() {
+    const el = list.classList.contains('chapters') ? chapter : selected;
+    if (!el || !following()) return;
+    const y = el.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    if (y < 0 || y + el.offsetHeight > list.clientHeight - 12) {
+      list.scrollTop += y - list.clientHeight * .3;
+    }
+  }
+  function sync() {
+    const match = elements => elements.findLast(el => Number(el.dataset.time) <= video.currentTime + .01);
+    const next = match(sentences), heading = match(chapters);
+    if (!next || next === selected) return;
+    selected?.removeAttribute('aria-current');
+    chapter?.removeAttribute('aria-current');
+    selected = next;
+    chapter = heading;
+    selected.setAttribute('aria-current','true');
+    chapter.setAttribute('aria-current','true');
+    move();
+  }
+  function jump(seconds) {
+    if (!video) return;
+    video.currentTime = Math.max(0, seconds);
+    sync();
+    video.play().catch(() => {});
+    const rect = video.getBoundingClientRect();
+    if (rect.bottom < 120 || rect.top > innerHeight) video.scrollIntoView({block:'center'});
+  }
+  function bind() {
+    if (!container?.isConnected || !panel.isConnected) return;
+    video = container.querySelector('video');
+    tools = container.querySelector('.guide-tools');
+    if (!video || !tools) { requestAnimationFrame(bind); return; }
+    video.playsInline = true;
+    const cover = panel.querySelector('.guide-cover');
+    if (cover && video.paused && !video.currentTime) {
+      video.parentNode.classList.add('guide-stage');
+      video.after(cover);
+      cover.hidden = false;
+      cover.onclick = () => jump(0);
+      video.addEventListener('play', () => cover.remove(), {once:true});
+      video.addEventListener('error', () => cover.remove(), {once:true});
+    }
+    const rate = tools.querySelector('select');
+    video.addEventListener('timeupdate', sync);
+    video.addEventListener('seeked', sync);
+    list.addEventListener('click', e => {
+      const button = e.target.closest('button[data-time]');
+      if (button) jump(Number(button.dataset.time));
+    });
+    tools.querySelector('[data-rewind]').onclick = () => jump(video.currentTime-5);
+    tools.querySelector('[data-repeat]').onclick = () => jump(Number(selected.dataset.time));
+    if (rate) {
+      rate.onchange = () => video.playbackRate = Number(rate.value);
+      video.addEventListener('ratechange', () => rate.value = String(video.playbackRate));
+    }
+    for (const tab of tabs) tab.onclick = () => {
+      for (const t of tabs) t.setAttribute('aria-pressed', String(t === tab));
+      list.classList.toggle('chapters', tab.dataset.view === 'chapters');
+      list.scrollTop = 0;
+      move();
+    };
+    follow.onclick = () => { follow.setAttribute('aria-pressed', String(!following())); move(); };
+    sync();
+  }
+  bind();
+})();
+</script>

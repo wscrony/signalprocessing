@@ -1,29 +1,56 @@
 """Entry point: page frame and navigation for the Signal Processing study site."""
 
 import streamlit as st
+from starlette.requests import Request
+from starlette.responses import RedirectResponse
+from starlette.routing import Route
 
 from sp import course, ui
 
-st.set_page_config(
-    page_icon="assets/logo.svg",
-    layout="wide",
-    menu_items={
-        "About": "Signal processing을 개념, 수식, 예제, simulator로 공부하는 학습 사이트입니다. "
-        f"소스 코드: {course.REPO_URL}",
-        "Report a bug": f"{course.REPO_URL}/issues",
-    },
-)
-ui.inject_css()
-st.logo("assets/logo.svg", size="large")
+GUIDE_PATH = "lecture-01-subtitle"
 
-pages = {
-    "": [st.Page("lectures/home.py", title="Signal Processing", icon=":material/home:", default=True)],
-    "Introduction and Background": [
-        st.Page(
-            lec.page, title=f"{lec.number}강 {lec.short or lec.title}", url_path=lec.url_path, icon=":material/article:"
-        )
-        for lec in course.LECTURES
-        if lec.ready
-    ],
-}
-st.navigation(pages).run()
+
+async def guide_redirect(request: Request) -> RedirectResponse:
+    # A relative Location keeps Community Cloud's iframe prefix intact.
+    query = f"?{request.url.query}" if request.url.query else ""
+    return RedirectResponse(f"../{GUIDE_PATH}{query}")
+
+
+def main() -> None:
+    st.set_page_config(
+        page_icon="assets/logo.svg",
+        layout="wide",
+        menu_items={
+            "About": "Signal processing을 개념, 수식, 예제, simulator로 공부하는 학습 사이트입니다. "
+            f"소스 코드: {course.REPO_URL}",
+            "Report a bug": f"{course.REPO_URL}/issues",
+        },
+    )
+    ui.inject_css()
+    st.logo("assets/logo.svg", size="large")
+
+    pages = {
+        "": [
+            st.Page("lectures/home.py", title="Signal Processing", icon=":material/home:", default=True),
+            st.Page("lectures/lec01/guide.py", title="1강 영상 해설", url_path=GUIDE_PATH, visibility="hidden"),
+        ],
+        "Introduction and Background": [
+            st.Page(
+                lec.page,
+                title=f"{lec.number}강 {lec.short or lec.title}",
+                url_path=lec.url_path,
+                icon=":material/article:",
+            )
+            for lec in course.LECTURES
+            if lec.ready
+        ],
+    }
+    st.navigation(pages).run()
+
+
+if __name__ == "__main__":
+    main()
+else:
+    # The CLI discovers the ASGI app on import. The script itself is executed
+    # as __main__ on each rerun, just as it is by Streamlit's AppTest.
+    app = st.App(__file__, routes=[Route("/lecture-01/subtitle", guide_redirect)])
