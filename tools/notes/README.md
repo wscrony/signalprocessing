@@ -1,6 +1,6 @@
 # Lecture PDFs
 
-Streamlit serves the checked-in A4 files in `output/pdf/`. The renderer and fonts are build-time dependencies only. For a new lecture, name the files `lecture-NN-notes.pdf` and `lecture-NN-solutions.pdf` and call `ui.lecture_downloads(lecture)` on its lesson and video pages.
+Streamlit serves the checked-in A4 files in `output/pdf/`. The renderer and fonts are build-time dependencies only. For a new lecture, name the files `lecture-NN-notes.pdf` and `lecture-NN-solutions.pdf` and call `sp.handouts.lecture_downloads(lecture)` on its lesson and video pages.
 
 ## Rebuild lecture 01
 

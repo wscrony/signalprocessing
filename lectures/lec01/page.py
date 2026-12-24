@@ -19,6 +19,7 @@ from lectures.lec01 import (
     s9_quiz,
 )
 from sp import course, ui
+from sp.handouts import lecture_downloads
 
 LEC = course.lecture(1)
 # Stable URL value, navigation label, material icon, page title, section.
@@ -160,7 +161,7 @@ with st.container(key="l1-guide", horizontal=True, vertical_alignment="center", 
             icon=":material/play_circle:",
             width="content",
         )
-    ui.lecture_downloads(LEC)
+    lecture_downloads(LEC)
 PARTS[active][-1].render()
 pager(active)
 ui.footer(
