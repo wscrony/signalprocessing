@@ -15,7 +15,7 @@ from sp import dsp, quiz, theme, ui
 @st.fragment
 def _vector_demo() -> None:
     with ui.sim("표본 두 개를 화살표 하나로 그리기", "vector"):
-        c1, c2 = st.columns([1, 1.5], vertical_alignment="center")
+        c1, c2 = ui.split([1, 1.5], key="vectors", wide=True, vertical_alignment="center")
         with c1:
             a1, a2 = st.columns(2)
             x0 = a1.slider("x[0]", -4.0, 4.0, 3.0, 0.5, key="vec_x0", persist_state="session")

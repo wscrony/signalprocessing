@@ -5,7 +5,7 @@ Signal processing을 **개념, 수식, 예제, simulator, quiz**로 공부하는
 [Introduction and Background](https://www.youtube.com/playlist?list=PLGI7M8vwfrFPtrWL_o6CluZYkshj-hqUr)를 따르고,
 설명과 예제, simulator는 같은 주제를 직접 실험하며 공부할 수 있도록 새로 구성했습니다.
 
-배포 주소(배포 후): <https://signalprocessing.streamlit.app>
+배포 주소: <https://sigprocessing.streamlit.app>
 
 ## 지금 들어 있는 것
 
@@ -28,15 +28,18 @@ streamlit run streamlit_app.py
 
 Python 3.12 또는 3.13에서 확인했습니다 (Streamlit 1.69는 Python 3.11 이상이 필요합니다).
 
-## Streamlit Community Cloud에 배포
+## 배포
+
+Streamlit Community Cloud에 `sigprocessing`이라는 이름으로 올라가 있습니다.
+`main` branch에 push하면 자동으로 다시 배포됩니다. 따로 할 일은 없습니다.
+
+같은 저장소를 다른 이름으로 새로 올릴 때의 설정은 다음과 같습니다.
 
 1. <https://share.streamlit.io>에 GitHub 계정으로 로그인하고 **Create app**을 누른 뒤 "Yup, I have an app"을 고릅니다.
 2. Repository `wscrony/signalprocessing`, Branch `main`, Main file path `streamlit_app.py`를 넣습니다.
-3. App URL에 `signalprocessing`을 넣습니다 (`signalprocessing.streamlit.app`이 됩니다).
+3. App URL에 원하는 이름을 넣습니다 (`<이름>.streamlit.app`이 됩니다).
 4. Advanced settings의 Python version은 기본값(3.12)을 그대로 두거나 3.13을 고릅니다.
 5. **Deploy**를 누릅니다.
-
-배포한 뒤에는 `main` branch에 push할 때마다 자동으로 다시 배포됩니다.
 
 ## 구조
 
@@ -77,6 +80,8 @@ Section 안에서 쓰는 조각들:
 | `ui.sim(title, key)` | simulator panel. 안의 함수는 `@st.fragment`로 만들어 그 부분만 다시 계산 |
 | `ui.try_it([...], key)` | simulator에서 해 볼 실험 안내 |
 | `ui.example(title)` | 접을 수 있는 예제 |
+| `ui.metrics([...])` | 숫자 read-out 한 줄. 좁아지면 5개가 3 + 2로, 4개가 2 + 2로 다시 놓임 |
+| `ui.split(spec, key)` | 글이나 control 옆에 그림을 놓는 column. 글 쪽이 너무 좁아지면 위아래로 쌓임 |
 | `theme.figure`, `theme.line`, `theme.stems`, `theme.show` | chart |
 | `quiz.ask(q)`, `quiz.quiz(questions, key)` | 확인 문제, quiz |
 
@@ -90,6 +95,14 @@ Section 안에서 쓰는 조각들:
   이 placeholder는 Streamlit 내부 규칙이라 `requirements.txt`에서 Streamlit version을 고정했고,
   `tests/test_app.py`가 규칙이 바뀌면 알려 줍니다.
 - **Widget 값은 section을 옮겨도 남습니다** (`persist_state="session"`).
+- **Layout은 화면 폭이 아니라 자기가 받은 폭에 맞춰 바뀝니다.** Streamlit은 column을 640px 아래에서만 쌓고,
+  sidebar가 열려 있으면 본문이 400~560px까지 좁아지는 구간(tablet, 작은 laptop, 반으로 나눈 창)이 생깁니다.
+  그래서 `sp/style.css` 끝의 규칙이 column에 들어 있는 것(chart, 식, slider, button)에 따라 최소 폭을 주고,
+  모자라면 줄을 바꿉니다. Container query 대신 `min(X, calc((기준 - 100%) * 999))`로 폭을 판정하므로
+  chart의 전체 화면 보기를 막지 않습니다. 새 강의에서는 `st.columns`를 그대로 써도 이 규칙이 적용되고,
+  숫자 줄과 글 옆의 그림은 위 표의 `ui.metrics`, `ui.split`을 쓰면 됩니다.
+- **한글은 단어 중간에서 줄이 바뀌지 않습니다.** Streamlit이 문단에 직접 `word-break: break-word`를 주기 때문에
+  `sp/style.css`에서 문단을 지정해 `keep-all`로 바꿉니다.
 
 ## 검사
 

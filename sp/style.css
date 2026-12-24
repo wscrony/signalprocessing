@@ -8,6 +8,7 @@
   --sp-rule: #d9dee5;
   --sp-rule-strong: #b3bac4;
   --sp-tint: #f3f5f8;
+  --sp-bg: #ffffff;
   --sp-blue: #257de0;
   --sp-orange: #f47230;
   --sp-aqua: #00b894;
@@ -20,6 +21,7 @@
     --sp-rule: light-dark(#d9dee5, #3a3d41);
     --sp-rule-strong: light-dark(#b3bac4, #575b61);
     --sp-tint: light-dark(#f3f5f8, #242628);
+    --sp-bg: light-dark(#ffffff, #191919);
     --sp-blue: light-dark(#257de0, #338ced);
     --sp-orange: light-dark(#f47230, #e76624);
     --sp-aqua: light-dark(#00b894, #00a888);
@@ -31,9 +33,20 @@
 [data-testid="stMainBlockContainer"] {
   max-width: 76rem;
 }
-[data-testid="stMarkdownContainer"],
+/* Korean breaks between words, never inside one.  Streamlit sets
+   word-break: break-word on the paragraphs themselves, so they are named
+   here; inheriting from the container is not enough. */
+div[data-testid="stMarkdownContainer"],
+div[data-testid="stMarkdownContainer"] :is(p, li, td, th, dd, dt, blockquote),
+div[data-testid="stCaptionContainer"],
+div[data-testid="stCaptionContainer"] :is(p, li),
 .sp-html {
   word-break: keep-all;
+  overflow-wrap: break-word;
+}
+/* A table has to fit its column even on a phone, so its cells may shrink
+   below their longest word and then break anywhere. */
+div[data-testid="stMarkdownContainer"] :is(td, th) {
   overflow-wrap: anywhere;
 }
 [data-testid="stMarkdownContainer"] p,
@@ -118,6 +131,7 @@
   border-left: 1px solid var(--sp-rule-strong);
   padding: 0.1rem 0 0.4rem 1.1rem;
   margin-left: 0.4rem;
+  width: calc(100% - 0.4rem);
   gap: 0.4rem;
 }
 [class*="st-key-sim-"] {
@@ -163,8 +177,33 @@
 }
 
 /* ---------- Diagrams (inline SVG) ---------- */
-.sp-diagram {
+.sp-diagram-wrap {
+  position: relative;
   margin: 0.2rem 0;
+}
+.sp-diagram {
+  overflow-x: auto;
+}
+/* On a narrow screen a diagram keeps a readable size and scrolls sideways.
+   This marks the right edge whenever the drawing is wider than its frame
+   (--sp-minw is the drawing's minimum width; see the note on width switches
+   at the end of this file). */
+.sp-diagram-wrap::after {
+  content: "\203A";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: clamp(0px, calc((var(--sp-minw, 0px) - 100%) * 999), 2.5rem);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  background: linear-gradient(to right, transparent, var(--sp-bg) 70%);
+  color: var(--sp-ink-2);
+  font-size: 1.6rem;
+  line-height: 1;
+  pointer-events: none;
 }
 .sp-diagram svg {
   display: block;
@@ -244,7 +283,7 @@
   padding: 0.4rem 0 0.2rem;
 }
 .sp-hero h1 {
-  font-size: clamp(1.9rem, 1.1rem + 2.4vw, 2.75rem);
+  font-size: clamp(1.9rem, 1.1rem + 2.4vw, 2.5rem);
   line-height: 1.2;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -332,6 +371,128 @@
   }
 }
 
-.sp-diagram {
-  overflow-x: auto;
+
+/* ---------- Layout that adapts to the width it gets ----------
+   Streamlit stacks columns only below 640px and jumps the side padding from
+   1rem to 5rem at 864px.  With the 300px sidebar open, that leaves a reading
+   column of just 400 to 560px between tablet and small-laptop widths, where
+   five numbers in a row or a formula beside a chart no longer fit.  The rules
+   below let each column group re-flow by the width it actually has.
+
+   Columns sit in a wrapping flex row, so giving a column a minimum width is
+   enough to make the row wrap when it gets too narrow.  Where a row should
+   change all at once (five read-outs become 3 + 2), the minimum is switched
+   by the row's own width:
+
+       min(X, calc((BP - 100%) * 999))
+
+   100% is the row width, so the product is hugely positive when the row is
+   narrower than BP (the result is X) and hugely negative when it is wider
+   (the result clamps to 0).  It works like a container query but needs no
+   containment, so charts can still go full screen.
+*/
+
+/* Side padding: grow smoothly instead of jumping to 5rem at 864px. */
+@media (min-width: 864px) and (max-width: 1360px) {
+  [data-testid="stMain"] [data-testid="stMainBlockContainer"] {
+    padding-left: clamp(2rem, calc(2rem + (100vw - 1264px) * 0.5), 5rem);
+    padding-right: clamp(2rem, calc(2rem + (100vw - 1264px) * 0.5), 5rem);
+  }
+}
+
+/* What a column holds decides how narrow it may get (largest need last). */
+@media (min-width: 641px) {
+  [data-testid="stMain"] [data-testid="stColumn"]:has(.stSlider) {
+    min-width: min(100%, 9rem);
+  }
+  [data-testid="stMain"] [data-testid="stColumn"]:has(.stButton, .stCheckbox) {
+    min-width: min(100%, 9.5rem);
+  }
+  [data-testid="stMain"] [data-testid="stColumn"]:has(.stNumberInput, .stSelectbox, .stRadio, .stButtonGroup) {
+    min-width: min(100%, 10.5rem);
+  }
+  [data-testid="stMain"] [data-testid="stColumn"]:has(.katex-display) {
+    min-width: min(100%, 16rem);
+  }
+  [data-testid="stMain"] [data-testid="stColumn"]:has(.stPlotlyChart) {
+    min-width: min(100%, 18rem);
+  }
+}
+
+/* Text or controls beside a figure (ui.split): the text side keeps a readable width. */
+[data-testid="stMain"] [class*="st-key-split-"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:not(:has(.stPlotlyChart)) {
+  min-width: min(100%, 15rem);
+}
+[data-testid="stMain"] [class*="st-key-splitwide-"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:not(:has(.stPlotlyChart)) {
+  min-width: min(100%, 20rem);
+}
+
+/* Home: headline and simulator sit side by side only when both have room. */
+[data-testid="stMain"] .st-key-hero > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+  min-width: min(100%, 21rem);
+}
+[data-testid="stMain"] .st-key-hero > div > [data-testid="stHorizontalBlock"] {
+  row-gap: 2.5rem;
+}
+
+/* Read-out rows (ui.metrics): never squeeze a number; re-flow into equal cells.
+   Cells in a row share one height, with the label at the top and the number
+   at the bottom, so the numbers line up even when one label takes two lines.
+   Phones keep Streamlit's own stacking. */
+[data-testid="stMain"] [class*="st-key-metrics-"] > div > [data-testid="stHorizontalBlock"] {
+  align-items: stretch;
+}
+[data-testid="stMain"] [class*="st-key-metrics-"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] > [data-testid="stVerticalBlock"],
+[data-testid="stMain"] [class*="st-key-metrics-"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] [data-testid="stElementContainer"],
+[data-testid="stMain"] [class*="st-key-metrics-"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] [data-testid="stMetric"],
+[data-testid="stMain"] [class*="st-key-metrics-"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] [data-testid="stMetric"] > div {
+  height: 100%;
+}
+[data-testid="stMain"] [class*="st-key-metrics-"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] [data-testid="stMetric"] > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+@media (min-width: 641px) {
+  [data-testid="stMain"] [class*="st-key-metrics-"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    --sp-two: calc((100% - 1rem) / 2);
+    --sp-three: calc((100% - 2rem) / 3);
+    --sp-cell: var(--sp-two);
+    --sp-bp: 0rem;
+    min-width: min(var(--sp-cell), calc((var(--sp-bp) - 100%) * 999));
+    max-width: max(var(--sp-cell), calc((100% - var(--sp-bp)) * 999));
+  }
+  [data-testid="stMain"] [class*="st-key-metrics-n3-"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    --sp-bp: 27rem;
+  }
+  [data-testid="stMain"] [class*="st-key-metrics-n4-"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    --sp-bp: 40rem;
+  }
+  [data-testid="stMain"] [class*="st-key-metrics-n5-"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    --sp-bp: 47rem;
+    --sp-cell: max(var(--sp-three), min(var(--sp-two), calc((27rem - 100%) * 999)));
+  }
+  [data-testid="stMain"] [class*="st-key-metrics-n6-"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    --sp-bp: 54rem;
+    --sp-cell: max(var(--sp-three), min(var(--sp-two), calc((27rem - 100%) * 999)));
+  }
+}
+
+/* Korean labels break between words, never inside one. */
+[data-testid="stMain"] :is(label, button, [data-testid="stWidgetLabel"]) p {
+  word-break: keep-all;
+}
+
+/* Labels wrap onto a second line instead of ending in "…". */
+[data-testid="stMain"] :is(.stCheckbox, [data-testid="stMetricLabel"], [data-testid="stMetricValue"]) .stMarkdownEllipsis,
+[data-testid="stMain"] :is(.stCheckbox, [data-testid="stMetricLabel"], [data-testid="stMetricValue"]) .stMarkdownEllipsis p {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* Segmented controls wrap their options instead of hiding them off to the side. */
+[data-testid="stMain"] .stButtonGroup [role="radiogroup"] {
+  flex-wrap: wrap;
+  row-gap: 0.35rem;
 }

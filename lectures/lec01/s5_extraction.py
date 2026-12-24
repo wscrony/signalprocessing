@@ -292,7 +292,7 @@ def _slide_animation() -> None:
 # --------------------------------------------------------------------------
 @st.fragment
 def _doppler_picture() -> None:
-    c1, c2 = st.columns([1, 2.6], vertical_alignment="center")
+    c1, c2 = ui.split([1, 2.6], key="doppler", vertical_alignment="center")
     ratio = c1.slider(
         "주파수 변화율 (2v/c, 과장한 값)",
         -0.30,

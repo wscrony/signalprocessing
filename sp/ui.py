@@ -6,6 +6,7 @@ only has to supply its content.
 
 from __future__ import annotations
 
+import hashlib
 import html
 from contextlib import contextmanager
 from pathlib import Path
@@ -196,12 +197,37 @@ def data_note(text: str) -> None:
     st.caption(f":material/info: {text}")
 
 
-def metrics(items: Sequence[tuple], columns: int | None = None) -> None:
-    """A row of read-outs.  Each item is (label, value) or (label, value, help)."""
-    cols = st.columns(columns or len(items))
-    for col, item in zip(cols, items):
-        label, value, *rest = item
-        col.metric(label, value, help=rest[0] if rest else None)
+def _slug(*parts: str) -> str:
+    """Short stable id for a container key, derived from its content."""
+    return hashlib.md5("|".join(parts).encode()).hexdigest()[:8]
+
+
+def metrics(items: Sequence[tuple], columns: int | None = None, key: str | None = None) -> None:
+    """A row of read-outs.  Each item is (label, value) or (label, value, help).
+
+    The row re-flows on narrow screens (5 across becomes 3 + 2, 4 becomes
+    2 + 2, ...) instead of squeezing the numbers; the stylesheet does this for
+    containers whose key starts with ``metrics-n<count>-``.  The key comes
+    from the labels; pass ``key`` when two rows on one page share their labels.
+    """
+    n = columns or len(items)
+    ident = key or _slug(*(str(item[0]) for item in items))
+    with st.container(key=f"metrics-n{min(n, 6)}-{ident}"):
+        cols = st.columns(n)
+        for col, item in zip(cols, items):
+            label, value, *rest = item
+            col.metric(label, value, help=rest[0] if rest else None)
+
+
+def split(spec: Sequence[float], key: str, wide: bool = False, **kwargs) -> list:
+    """Columns where a text or control block sits beside a figure.
+
+    Same arguments as ``st.columns``.  The text side keeps a readable width
+    (15rem, or 20rem with ``wide=True`` for a block that holds its own pair
+    of controls); when the row gets too narrow for that, the columns stack.
+    """
+    with st.container(key=f"{'splitwide' if wide else 'split'}-{key}"):
+        return st.columns(spec, **kwargs)
 
 
 def fmt_db(value: float) -> str:
@@ -211,6 +237,15 @@ def fmt_db(value: float) -> str:
     if value == float("-inf"):
         return "−∞ dB"
     return f"{value:.1f} dB".replace("-", "−")
+
+
+_SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def sci(value: float, digits: int = 1) -> str:
+    """Format a number as plain text in scientific notation, e.g. ``1.9 × 10⁸``."""
+    mantissa, exponent = f"{value:.{digits}e}".split("e")
+    return f"{mantissa.replace('-', '−')} × 10{str(int(exponent)).translate(_SUPERSCRIPT)}"
 
 
 def num(value: float, fmt: str = ",.0f") -> str:

@@ -18,12 +18,15 @@ def render(body: str, width: int, height: int, label: str, max_width: int | None
     # It must stay on one line: a blank line would end the HTML block.
     limit = max_width or width
     # On narrow screens the drawing keeps most of its size and scrolls sideways,
-    # instead of shrinking until the labels are unreadable.
+    # instead of shrinking until the labels are unreadable.  The stylesheet uses
+    # --sp-minw to mark the right edge while part of the drawing is out of view.
+    min_width = min(int(0.78 * width), limit)
     markup = (
-        f'<div class="sp-diagram sp-html" role="img" aria-label="{html.escape(label)}">'
+        f'<div class="sp-diagram-wrap" style="--sp-minw:{min_width}px">'
+        f'<div class="sp-diagram sp-html" role="img" aria-label="{html.escape(label)}" tabindex="0">'
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
-        f'style="width:100%;max-width:{limit}px;min-width:{min(int(0.78 * width), limit)}px;height:auto">'
-        f"{body}</svg></div>"
+        f'style="width:100%;max-width:{limit}px;min-width:{min_width}px;height:auto">'
+        f"{body}</svg></div></div>"
     )
     st.markdown(markup.replace("\n", " "), unsafe_allow_html=True)
 

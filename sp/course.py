@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 PLAYLIST_URL = "https://www.youtube.com/playlist?list=PLGI7M8vwfrFPtrWL_o6CluZYkshj-hqUr"
 REPO_URL = "https://github.com/wscrony/signalprocessing"
+SITE_URL = "https://sigprocessing.streamlit.app"
 
 
 @dataclass(frozen=True)

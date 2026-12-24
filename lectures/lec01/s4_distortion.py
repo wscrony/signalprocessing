@@ -316,7 +316,7 @@ def _gain_demo() -> None:
         fig.update_yaxes(type="log", range=[-6, 9], dtick=3, exponentformat="power", zeroline=False)
         theme.show(fig, "db_gain_plot")
     with c1:
-        st.metric("역필터의 최대 배율", f"{inv.max():.1e}".replace("e+0", "e+").replace("e+", " × 10^"))
+        st.metric("역필터의 최대 배율", ui.sci(inv.max()))
         st.metric("정규화 역필터의 최대 배율", f"{reg.max():.1f}")
 
 

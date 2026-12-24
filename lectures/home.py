@@ -56,7 +56,8 @@ def _syllabus() -> str:
     )
 
 
-left, right = st.columns([1, 1.05], gap="large", vertical_alignment="center")
+with st.container(key="hero"):
+    left, right = st.columns([1, 1.05], gap="large", vertical_alignment="center")
 with left:
     st.html(
         '<div class="sp-hero sp-html">'
@@ -65,10 +66,9 @@ with left:
         "확인하는 학습 사이트입니다. 강의 영상을 한 번 보는 것으로는 남지 않던 것들이, 손으로 움직여 보면 남습니다.</p>"
         "</div>"
     )
-    if st.button(
-        f"{FIRST.number}강 {FIRST.title} 시작하기", type="primary", icon=":material/play_arrow:", key="home_start"
-    ):
+    if st.button(f"{FIRST.number}강 시작하기", type="primary", icon=":material/play_arrow:", key="home_start"):
         st.switch_page(FIRST.page)
+    st.caption(FIRST.title)
 with right:
     _hero_demo()
 
