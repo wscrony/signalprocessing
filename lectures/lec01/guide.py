@@ -9,36 +9,10 @@ import streamlit as st
 from lectures.lec01 import common as cm
 from lectures.lec01.videos import GUIDE, PREVIEW, SERIES, Episode
 from sp import course
+from sp.captions import transcript
 from sp.handouts import lecture_downloads
 
 HERE = Path(__file__).parent
-
-
-def seconds(stamp: str) -> float:
-    h, m, s = stamp.split(":")
-    return int(h) * 3600 + int(m) * 60 + float(s)
-
-
-def transcript(vtt: str) -> tuple[str, str]:
-    """Use the last cue's end time so only the chosen MP4 has to be loaded."""
-    parts = []
-    chapter = ""
-    end = 0
-    for block in vtt.strip().split("\n\n")[1:]:
-        header, _, body = block.partition("\n")
-        if header.startswith("NOTE "):
-            chapter = escape(header[5:])
-            continue
-        start, _, finish = header.partition(" --> ")
-        at = seconds(start)
-        end = round(seconds(finish))
-        clock = start[3:8]
-        if chapter:
-            parts.append(f'<h3><button data-time="{at}"><time>{clock}</time>{chapter}</button></h3>')
-            chapter = ""
-        sentence = escape(" ".join(body.splitlines()))
-        parts.append(f'<button class="sentence" data-time="{at}"><time>{clock}</time><span>{sentence}</span></button>')
-    return "\n".join(parts), f"{end // 60}:{end % 60:02d}"
 
 
 def episode_link(ep: Episode, label: str, icon: str, *, forward: bool = False) -> None:

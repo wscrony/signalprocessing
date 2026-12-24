@@ -1,0 +1,10 @@
+/* Marigold cover, matching the simulator and the video. */
+.st-key-walkthrough-fourier .guide-stage .guide-cover {
+  background:#ffc21a;color:#1b1730;
+  &::before {display:none}
+  .guide-kicker {color:#1b1730;letter-spacing:0}
+  .guide-trace {filter:none;width:40%;aspect-ratio:1;right:3%;top:12%}
+  .guide-play {background:#1b1730;color:#fff}
+  .guide-play::before {border-left-color:#ffc21a}
+  &:hover .guide-play {background:#3a3360}
+}

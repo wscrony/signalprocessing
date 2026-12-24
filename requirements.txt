@@ -1,5 +1,5 @@
 # Tested with Python 3.12 / 3.13.
-# Web app and redirects for the video lessons.
+# Web app and redirects for the video lessons and the Fourier simulator.
 streamlit==1.69.0
 starlette>=0.46,<2
 

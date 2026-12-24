@@ -13,6 +13,7 @@ Signal processing을 **개념, 수식, 예제, simulator, quiz**로 공부하는
 |---|---|
 | Home | 사이트 소개, 바로 만져 보는 ECG simulator, 강의 목록 |
 | 1강 Introduction to Signal Processing | 10개 section: 큰 그림, Signal, Signal processing, ① Noise 제거, ② Distortion 보정, ③ 정보 추출, Model, 수학, 정리, Quiz |
+| 특별 시뮬레이터: 퓨리에 변환 (`/fourier`) | 신호를 원에 감는 simulator와 수학 유도 14개 section. [영상 해설](https://sigprocessing.streamlit.app/fourier-subtitle)은 `/fourier/subtitle`에서도 열립니다 |
 
 1강의 simulator: signal gallery(온도, 소리, ECG, sunspot, image, movie), sampling, system 맛보기,
 ECG noise 제거와 M의 trade-off, moving average 창 animation, σ²/M 확인, echo 넣고 지우기(소리 재생),
@@ -61,6 +62,7 @@ sp/                     모든 강의가 함께 쓰는 library
 lectures/
   home.py               Home
   lec01/                1강: page.py와 section별 module (s0 ~ s9), common.py
+  fourier/              퓨리에 변환 simulator (simulator.html)와 영상 해설 페이지
 assets/, data/          test image, logo, sunspot data
 tools/make_assets.py    assets를 다시 만드는 script
 tests/                  계산, quiz 정답, 모든 page 렌더링 검사
@@ -111,4 +113,6 @@ pytest
 
 - Sunspot: 연평균 sunspot number 1700~2008, NOAA National Geophysical Data Center (public domain).
 - ECG, 온도, 소리, image, movie, radar signal은 모두 이 저장소의 code가 만든 합성 데이터입니다.
+- 퓨리에 변환 simulator와 영상의 예제는 3Blue1Brown의 [But what is the Fourier Transform?](https://www.youtube.com/watch?v=spUNpyF58BY)을 바탕으로 그림과 설명을 새로 만든 것입니다.
+- 퓨리에 변환 영상의 내레이션은 Supertonic 3 음성 합성 model로 만들었습니다.
 - 글꼴: IBM Plex Sans KR, IBM Plex Mono (SIL Open Font License), Google Fonts에서 불러옵니다.

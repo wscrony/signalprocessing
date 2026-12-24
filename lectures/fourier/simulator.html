@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>퓨리에 변환 시뮬레이터</title>
+<meta name="claude:search" content="An interactive Korean-language simulator and lesson on the Fourier transform. The reader winds signals around a circle, tracks the centre of mass, sweeps the winding frequency, edits a sound in the frequency domain, and follows step-by-step derivations beside each animated figure. Marigold, white and violet poster-like look. Also known as a winding machine, frequency analysis explainer, signal processing visualizer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* 색 = 주파수. 2 Hz 빨강, 3 Hz 파랑, 섞으면 보라. 노랑은 언제나 무게중심(답), 청록은 회전. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17132b);--ink:light-dark(#1b1730,#f3effd);--mut:light-dark(#5b566e,#b7b0d0);--line:light-dark(#d8d4e2,#40395f);--tint:light-dark(#fff2c9,#221c3e);--field:light-dark(#ffc21a,#4a3600);
+--red:light-dark(#d62a1e,#ff8172);--blue:light-dark(#1d4bd1,#86a8ff);--mix:light-dark(#7a2a9c,#d696f5);--rot:light-dark(#00756a,#4bd3bd);--sun:#ffb700;--sunt:light-dark(#8a5500,#ffcd4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.7 "IBM Plex Sans KR","Noto Sans KR","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+h1,h2{font-family:Hahmlet,"Noto Serif KR","Noto Serif CJK KR",serif;font-weight:700;line-height:1.22;letter-spacing:-.02em;margin:0;text-wrap:balance}h1{font-size:clamp(31px,4.6vw,50px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:18px;font-weight:600;margin:0 0 6px}
+p{margin:0 0 12px;max-width:40em}a{color:inherit;text-underline-offset:4px}canvas{display:block;width:100%;touch-action:pan-y}
+.band{padding-block:clamp(40px,5.5vw,80px);padding-inline:max(5vw,16px)}.in{max-width:1240px;margin:auto}.tint{background:var(--tint)}.night{color-scheme:dark;background:#2a1f57;color:var(--ink);--line:#574a8c}
+.head{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px 48px;align-items:end;margin-bottom:28px}.head p:last-child{margin:0}.vid{font-size:15px;color:var(--mut);white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 40px}.ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end;margin:18px 0}
+button{font:500 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);border-radius:4px;background:transparent;color:var(--ink);cursor:pointer}button[aria-pressed=true],button.go{background:var(--ink);color:var(--bg)}.night button[aria-pressed=true],.night button.go{color:#2a1f57}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}.seg{display:flex;flex-wrap:wrap}.seg button{border-radius:0;margin-left:-1.5px}.seg button:first-child{border-radius:4px 0 0 4px;margin-left:0}.seg button:last-child{border-radius:0 4px 4px 0}
+.rg{flex:1 1 210px;max-width:380px;font-size:15px;display:grid;grid-template-columns:1fr auto}.rg output{font-weight:600;font-variant-numeric:tabular-nums}.rg input{grid-column:1/-1}
+input[type=range]{appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer}input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--ink);border-radius:2px}input[type=range]::-moz-range-track{height:4px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--sun);border:3px solid var(--ink)}input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--sun);border:3px solid var(--ink)}
+.tex{overflow-x:auto;overflow-y:hidden;padding:4px 0}.tex .katex-display{margin:0;text-align:left}.tex .katex-display>.katex{text-align:left}.katex{font-size:1.12em}.k-rot{color:var(--rot)}.k-sig{color:var(--blue)}.k-sum{color:var(--sunt)}.k-red{color:var(--red)}.k-mix{color:var(--mix)}
+.dv{list-style:none;margin:30px 0 0;padding:0;border-top:2px solid var(--ink)}.dv li{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:6px 36px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.dv p{margin:0;font-size:16px}
+.say{font-size:19px;line-height:1.6;font-weight:500;font-variant-numeric:tabular-nums;margin:14px 0 0;max-width:none}
+@media(max-width:760px){.katex{font-size:1em}.head,.two,.dv li{grid-template-columns:minmax(0,1fr)}.head{align-items:start}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+
+<style>
+.hero{background:var(--field);padding-top:clamp(24px,3vw,44px);padding-bottom:clamp(28px,4vw,56px)}.hero .head{margin-bottom:20px}
+.lab{background:var(--bg);padding:clamp(12px,2vw,26px)}#hs{height:150px}.lab .pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px}#hw,#hf{height:clamp(270px,31vw,390px)}#hf{cursor:ew-resize}#hs{cursor:crosshair}.lab .ctl{margin:12px 0 0}
+@media(max-width:560px){.lab .pair{grid-template-columns:minmax(0,1fr);gap:8px}#hw{height:290px}#hf{height:230px}}
+</style>
+<header class="band hero"><div class="in">
+<div class="head"><h1>신호를 원에 감으면 숨은 주파수가 드러난다</h1>
+<p>퓨리에 변환은 “감는 속도”를 하나 고를 때마다 감긴 도형의 무게중심을 재는 기계입니다. 신호 속에 실제로 있는 주파수로 감을 때만 무게중심이 원점에서 크게 벗어납니다.</p></div>
+<div class="lab">
+<canvas id="hs" role="img" aria-label="시간에 따른 신호 그래프"></canvas>
+<div class="pair"><canvas id="hw" role="img" aria-label="원에 감긴 신호와 무게중심"></canvas><canvas id="hf" role="img" aria-label="감는 주파수에 따른 무게중심 그래프. 끌어서 주파수를 바꿀 수 있습니다"></canvas></div>
+<div class="ctl"><div class="seg" id="hsig" role="group" aria-label="신호 고르기"><button data-v="3" aria-pressed="true">3 Hz</button><button data-v="2" aria-pressed="false">2 Hz</button><button data-v="23" aria-pressed="false">2 Hz + 3 Hz</button><button data-v="c" aria-pressed="false">직접 만들기</button></div>
+<button class="go" id="hplayf">주파수 훑기</button><button class="go" id="hplayt">감는 과정 보기</button><div class="seg" id="hoff" role="group" aria-label="신호의 중심"><button data-v="1" aria-pressed="true">0 위로 올린 신호</button><button data-v="0" aria-pressed="false">0 중심 신호</button></div></div>
+<div class="ctl" id="hcus" hidden><label class="rg">성분 1 주파수<output id="u1-o"></output><input type="range" id="u1" min="0.5" max="5.5" step="0.1" value="1.4"></label><label class="rg">성분 2 주파수<output id="u2-o"></output><input type="range" id="u2" min="0.5" max="5.5" step="0.1" value="4.2"></label><label class="rg">성분 2 크기<output id="u3-o"></output><input type="range" id="u3" min="0" max="1.5" step="0.05" value="0.6"></label></div>
+<div class="ctl"><label class="rg">감는 주파수 f<output id="hfr-o"></output><input type="range" id="hfr" min="0" max="6" step="0.01" value="3"></label><label class="rg">신호를 보는 시간 T<output id="hT-o"></output><input type="range" id="hT" min="1" max="9" step="0.1" value="4.5"></label>
+<div class="seg" id="hview" role="group" aria-label="세로축 고르기"><button data-v="re" aria-pressed="true">x좌표</button><button data-v="im" aria-pressed="false">y좌표</button><button data-v="abs" aria-pressed="false">원점까지 거리</button></div>
+<div class="seg" id="hdiv" role="group" aria-label="평균과 적분"><button data-v="1" aria-pressed="true">무게중심 (÷T)</button><button data-v="0" aria-pressed="false">퓨리에 변환 (×T)</button></div></div>
+<p class="say" id="hsay" aria-live="off"></p>
+</div></div></header>
+
+<style>.nav{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}.nav div{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:auto}.nav a{flex:none;padding:12px 13px;text-decoration:none;font-size:15px}.nav a:hover{background:var(--sun);color:#1b1730}</style>
+<nav class="nav" aria-label="목차"><div><a href="#formula">공식</a><a href="#mix">섞인 소리</a><a href="#why">왜 쏠리나</a><a href="#offset">0의 봉우리</a><a href="#linear">선형성</a><a href="#edit">소리 편집</a><a href="#euler">오일러 공식</a><a href="#sum">평균과 적분</a><a href="#time">시간 길이</a><a href="#phase">위상</a><a href="#limit">무한 구간</a><a href="#inverse">역변환</a><a href="#dft">컴퓨터 계산</a><a href="#quiz">확인 문제</a></div></nav>
+
+<style>.big{font-size:clamp(19px,3.3vw,36px);margin:4px 0 26px}.big .tex{padding:10px 0}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}.three canvas{height:clamp(220px,25vw,310px)}.three .tex{font-size:19px;min-height:48px}.three p{font-size:16px;margin:0}
+@media(max-width:640px){.three{grid-template-columns:minmax(0,1fr)}.three canvas{height:250px}}</style>
+<section class="band" id="formula"><div class="in">
+<div class="head"><h2>공식은 돌리고, 감고, 더하는 세 동작이다</h2><p>안쪽부터 읽으면 됩니다. 아래 세 그림은 같은 순간을 함께 보여 줍니다. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=1051s">영상 17:31</a></p></div>
+<div class="big tex">\hat g(f)=\sm{\int_{t_1}^{t_2}}\;\sg{g(t)}\;\rot{e^{-2\pi i f t}}\;\sm{dt}</div>
+<div class="three">
+<div><canvas id="a1" role="img" aria-label="시계 방향으로 도는 단위 벡터"></canvas><div class="tex">\rot{e^{-2\pi i f t}}</div><h3>돌린다</h3><p>길이 1인 바늘이 시계 방향으로 1초에 f바퀴 돕니다. 여기에는 신호가 아직 없습니다.</p></div>
+<div><canvas id="a2" role="img" aria-label="신호가 곱해져 감긴 그래프"></canvas><div class="tex">\sg{g(t)}\,\rot{e^{-2\pi i f t}}</div><h3>감는다</h3><p>바늘 길이를 그 순간의 신호 값으로 바꿉니다. 바늘 끝이 그리는 자취가 감긴 그래프입니다.</p></div>
+<div><canvas id="a3" role="img" aria-label="무게중심을 향한 합 벡터"></canvas><div class="tex">\sm{\int}\sg{g(t)}\,\rot{e^{-2\pi i f t}}\sm{dt}</div><h3>더한다</h3><p>자취의 모든 점을 더합니다. 시간 길이로 나누면 노란 무게중심이고, 나누지 않은 값이 퓨리에 변환입니다.</p></div>
+</div>
+<div class="ctl"><button class="go" id="ap">재생</button><label class="rg">감는 주파수 f<output id="af-o"></output><input type="range" id="af" min="0.2" max="5" step="0.05" value="0.5"></label></div>
+<ol class="dv">
+<li><div class="tex">f\;\longmapsto\;\hat g(f)\in\mathbb C</div><p>입력은 시간이 아니라 <b>주파수</b>이고, 출력은 복소수 하나입니다. 2차원 평면의 점이니 크기와 방향을 함께 담습니다.</p></li>
+<li><div class="tex">|\hat g(f)|=\text{얼마나 많이 들어 있나},\quad \arg\hat g(f)=\text{언제 시작했나}</div><p>크기는 그 주파수의 세기, 각도는 파동의 출발 위치(위상)입니다.</p></li>
+</ol></div></section>
+
+<style>#mw{height:430px}#mf{height:430px}.notes button{border-width:2px}.notes button i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;background:var(--c)}@media(max-width:760px){#mw{height:380px}#mf{height:240px}}</style>
+<section class="band tint" id="mix"><div class="in">
+<div class="head"><h2>풀어야 할 문제는, 이미 섞여 버린 소리다</h2><p>마이크는 음을 따로 듣지 못합니다. 매 순간의 공기압을 모두 더한 값 하나만 기록합니다. 섞인 물감에서 원래 색을 되찾는 일과 같습니다. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=50s">영상 0:50</a></p></div>
+<div class="ctl notes" id="mn"><button data-i="0" aria-pressed="true" style="--c:var(--red)"><i></i>레 D 294 Hz</button><button data-i="1" aria-pressed="false" style="--c:var(--rot)"><i></i>파 F 349 Hz</button><button data-i="2" aria-pressed="true" style="--c:var(--blue)"><i></i>라 A 440 Hz</button><button data-i="3" aria-pressed="false" style="--c:var(--sun)"><i></i>도 C 523 Hz</button><button class="go" id="mp">재생</button><button id="ms">소리 듣기</button></div>
+<div class="two"><canvas id="mw" role="img" aria-label="각 음의 파형과 합"></canvas><canvas id="mf" role="img" aria-label="합친 소리의 퓨리에 변환"></canvas></div>
+<p class="say">왼쪽 맨 아래 보라색 선만 보고 음을 맞히기는 어렵습니다. 오른쪽에서는 음마다 봉우리가 하나씩 섭니다.</p>
+<p style="color:var(--mut);font-size:15px;margin-top:8px">A 440과 D 294는 영상의 값입니다. F와 C는 영상에 수치가 없어 표준 음높이(349.2, 523.3 Hz)를 썼습니다. 변환은 0.1초 구간으로 계산했습니다.</p>
+</div></section>
+
+<style>.snaps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:26px}.snaps button{padding:6px;border-color:var(--line);display:block}.snaps canvas{height:clamp(120px,14vw,180px);pointer-events:none}.snaps button[aria-pressed=true]{background:var(--tint);color:var(--ink);border-color:var(--ink)}#cp{height:330px}@media(max-width:760px){.snaps{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+<section class="band" id="why"><div class="in">
+<div class="head"><h2>속도가 맞으면 마루는 오른쪽, 골은 왼쪽에만 쌓인다</h2><p>3 Hz 신호를 여섯 속도로 감았습니다. f = 3에서만 한 바퀴와 한 주기가 정확히 겹쳐, 큰 값이 늘 같은 방향에 놓입니다. 그림을 누르면 아래 곱 그래프가 바뀝니다. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=281s">영상 4:41</a></p></div>
+<div class="snaps" id="sn"></div>
+<canvas id="cp" role="img" aria-label="신호와 회전의 곱, 양의 넓이와 음의 넓이"></canvas>
+<div class="ctl"><button class="go" id="cpl">재생</button><label class="rg">감는 주파수 f<output id="cf-o"></output><input type="range" id="cf" min="0.2" max="6" step="0.01" value="2.6"></label></div>
+<p class="say" id="csay"></p>
+<ol class="dv">
+<li><div class="tex">\cos(2\pi f_0t)=\tfrac12\left(e^{2\pi i f_0t}+e^{-2\pi i f_0t}\right)</div><p>코사인은 서로 반대로 도는 바늘 두 개의 평균입니다.</p></li>
+<li><div class="tex">\sm{c(f)}=\frac1T\int_0^T\!\sg{\cos(2\pi f_0t)}\,\rot{e^{-2\pi ift}}dt=\frac1{2T}\int_0^T\!\left(e^{2\pi i(f_0-f)t}+e^{-2\pi i(f_0+f)t}\right)dt</div><p>감기를 곱하면 두 바늘의 속도가 f만큼 바뀝니다. 하나는 f<sub>0</sub>−f로 느려집니다.</p></li>
+<li><div class="tex">\frac1T\int_0^T e^{2\pi iut}dt=\begin{cases}1&u=0\\[2pt]\dfrac{e^{2\pi iuT}-1}{2\pi iuT}&u\ne0\end{cases}\qquad\left|\,\cdot\,\right|\le\frac1{\pi|u|T}</div><p>멈춘 바늘의 평균은 1, 도는 바늘의 평균은 0에 가깝습니다. 오래 볼수록 1/T로 더 작아집니다.</p></li>
+<li><div class="tex">\sm{c(f_0)}=\tfrac12+\underbrace{(\text{도는 바늘})}_{\approx0},\qquad \sm{c(f)}\approx0\;\;(f\ne f_0)</div><p>f = f<sub>0</sub>일 때 바늘 하나가 멈춥니다. 봉우리 높이가 진폭의 절반인 이유도 여기 있습니다.</p></li>
+</ol></div></section>
+
+<style>#o1,#o2{height:280px}</style>
+<section class="band tint" id="offset"><div class="in">
+<div class="head"><h2>0 근처의 봉우리는 신호의 평균값이 만든 것이다</h2><p>영상의 첫 신호는 0과 2 사이를 오갑니다. f = 0이면 전혀 감지 않으므로 무게중심은 평균값 1에 놓입니다. 신호를 0 중심으로 내리면 이 봉우리만 사라집니다. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=427s">영상 7:07</a></p></div>
+<div class="two"><canvas id="o1" role="img" aria-label="평균값이 다른 신호"></canvas><canvas id="o2" role="img" aria-label="평균값 성분과 진동 성분으로 나눈 변환"></canvas></div>
+<div class="ctl"><button class="go" id="op">재생</button><label class="rg">신호의 평균값 c<output id="oc-o"></output><input type="range" id="oc" min="0" max="1" step="0.01" value="1"></label></div>
+<ol class="dv"><li><div class="tex">\frac1T\int_0^T\big(\sm{c}+\sg{\cos 2\pi f_0t}\big)\rot{e^{-2\pi ift}}dt=\sm{c}\,e^{-\pi ifT}\frac{\sin\pi fT}{\pi fT}+(\text{3 Hz 봉우리})</div><p>상수도 “0 Hz로 진동하는 신호”입니다. 봉우리 높이는 c이고 f = 1/T, 2/T, …에서 정확히 0이 됩니다.</p></li></ol>
+</div></section>
+
+<style>.rows{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) minmax(0,3fr);gap:6px 22px}.rows h3{grid-column:1/-1;margin:10px 0 0;padding-top:12px;border-top:1px solid var(--line)}.rows h3:nth-of-type(3){border-top:3px solid var(--ink)}.rows canvas{height:190px}@media(max-width:640px){.rows{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.rows canvas{height:160px}.rows canvas.s{grid-column:1/-1;height:120px}}</style>
+<section class="band" id="linear"><div class="in">
+<div class="head"><h2>섞은 뒤 변환해도, 따로 변환해 더한 것과 같다</h2><p>감긴 도형은 엉망으로 보여도 변환은 두 봉우리를 그대로 나눠 놓습니다. 이 성질 덕분에 순수한 음 하나만 이해하면 어떤 합도 이해됩니다. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=523s">영상 8:43</a></p></div>
+<div class="rows" id="lr"></div>
+<div class="ctl"><button class="go" id="lp">재생</button><label class="rg">감는 주파수 f<output id="lf-o"></output><input type="range" id="lf" min="0" max="6" step="0.01" value="2"></label></div>
+<p class="say" id="lsay"></p>
+<ol class="dv"><li><div class="tex">\int(\kr{g_1}+\sg{g_2})\,\rot{e^{-2\pi ift}}dt=\int \kr{g_1}\,\rot{e^{-2\pi ift}}dt+\int \sg{g_2}\,\rot{e^{-2\pi ift}}dt</div><p>곱셈의 분배법칙과 적분의 덧셈만 썼습니다. 회전 인자가 신호와 무관하기 때문에 가능합니다.</p></li>
+<li><div class="tex">\widehat{a\,\kr{g_1}+b\,\sg{g_2}}=a\,\kr{\hat g_1}+b\,\sg{\hat g_2}</div><p>세기를 키우면 봉우리도 같은 비율로 커집니다. 무게중심의 위치도 벡터로 더해집니다.</p></li></ol>
+</div></section>
+
+<style>#e1{height:300px;cursor:ew-resize}#e2{height:260px}</style>
+<section class="band tint" id="edit"><div class="in">
+<div class="head"><h2>봉우리 하나를 누르면 그 소리만 사라진다</h2><p>녹음에 거슬리는 2600 Hz 고음이 끼어 있습니다. 시간 그래프에서는 어디를 고쳐야 할지 모르지만, 주파수 그래프에서는 봉우리 하나만 낮추면 됩니다. 붉은 띠를 끌어 보세요. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=665s">영상 11:05</a></p></div>
+<canvas id="e1" role="img" aria-label="녹음의 주파수 그래프와 지울 구간"></canvas>
+<div class="ctl"><button class="go" id="ep">고음 지우기</button><label class="rg">띠의 중심<output id="ec-o"></output><input type="range" id="ec" min="100" max="3300" step="10" value="2600"></label><label class="rg">띠의 폭<output id="eb-o"></output><input type="range" id="eb" min="40" max="1200" step="20" value="200"></label><label class="rg">띠 안에서 남길 비율<output id="ek-o"></output><input type="range" id="ek" min="0" max="1" step="0.01" value="0"></label></div>
+<canvas id="e2" role="img" aria-label="편집 전후 파형"></canvas>
+<div class="ctl"><button id="es1">원래 녹음 듣기</button><button id="es2">편집한 녹음 듣기</button></div>
+<ol class="dv"><li><div class="tex">g(t)\;\xrightarrow{\;\mathcal F\;}\;\hat g(f)\;\xrightarrow{\;\times H(f)\;}\;H(f)\,\hat g(f)\;\xrightarrow{\;\mathcal F^{-1}\;}\;g_{\text{편집}}(t)</div><p>H(f)는 띠 안에서 “남길 비율”, 밖에서 1입니다. 위 그래프는 실제로 8192점 FFT와 역변환을 계산한 결과입니다.</p></li>
+<li><div class="tex">H\cdot\hat g\;\longleftrightarrow\;(h*g)(t)=\int h(s)\,g(t-s)\,ds</div><p>주파수 쪽의 곱셈은 시간 쪽의 합성곱입니다. 이것이 필터의 정의이기도 합니다.</p></li></ol>
+<p style="color:var(--mut);font-size:15px;margin-top:14px">녹음은 220 Hz 음과 배음, 잡음을 합성한 예시 소리입니다.</p>
+</div></section>
+
+<style>#g1{height:400px}#g2{height:400px}#g3{height:360px}@media(max-width:760px){#g1,#g3{height:320px}#g2{height:300px}}</style>
+<section class="band night" id="euler"><div class="in">
+<div class="head"><h2>지수함수 하나가 회전을 통째로 표현한다</h2><p>평면의 점을 복소수로 보면 “감기”는 곱셈 한 번입니다. 열쇠는 오일러 공식으로, e<sup>iθ</sup>는 단위원을 오른쪽 끝에서 반시계로 θ만큼 걸어간 점입니다. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=752s">영상 12:32</a></p></div>
+<div class="two"><canvas id="g1" role="img" aria-label="단위원 위의 점과 코사인, 사인 그림자"></canvas><canvas id="g2" role="img" aria-label="시간축을 따라 펼친 나선과 두 그림자"></canvas></div>
+<div class="ctl"><button class="go" id="gp">재생</button><label class="rg">회전 주파수 f<output id="gf-o"></output><input type="range" id="gf" min="0.1" max="1" step="0.05" value="0.1"></label><div class="seg" id="gd" role="group" aria-label="회전 방향"><button data-v="-1" aria-pressed="false">시계 방향 (퓨리에 관례)</button><button data-v="1" aria-pressed="true">반시계 방향</button></div></div>
+<p class="say" id="gsay"></p>
+<ol class="dv">
+<li><div class="tex">e^{2\pi it}\;\to\;e^{2\pi ift}\;\to\;\rot{e^{-2\pi ift}}</div><p>한 바퀴는 2π입니다. 그래서 t초에 t바퀴, f를 곱해 ft바퀴, 음수 부호로 시계 방향이 됩니다. f = 1/10이면 한 바퀴에 10초가 걸립니다.</p></li>
+<li><div class="tex">e^{i\theta}=\sum_{n=0}^{\infty}\frac{(i\theta)^n}{n!}=1+i\theta-\frac{\theta^2}{2!}-\frac{i\theta^3}{3!}+\cdots</div><p>i를 한 번 곱할 때마다 90° 꺾입니다. 아래 그림은 각 항을 화살표로 이어 붙인 것입니다.</p></li>
+</ol>
+<canvas id="g3" role="img" aria-label="테일러 급수의 항을 이어 붙인 화살표 사슬" style="margin-top:22px"></canvas>
+<div class="ctl"><button class="go" id="tp">항 더하기</button><label class="rg">각도 θ<output id="tt-o"></output><input type="range" id="tt" min="0.2" max="3.14" step="0.01" value="2.4"></label><label class="rg">더한 항의 수<output id="tn-o"></output><input type="range" id="tn" min="1" max="14" step="1" value="6"></label></div>
+<ol class="dv"><li><div class="tex">\underbrace{1-\tfrac{\theta^2}{2!}+\tfrac{\theta^4}{4!}-\cdots}_{\cos\theta}+i\,\underbrace{\left(\theta-\tfrac{\theta^3}{3!}+\cdots\right)}_{\sin\theta}=\cos\theta+i\sin\theta</div><p>가로 화살표만 모으면 코사인, 세로만 모으면 사인입니다. 그래서 사슬의 끝은 늘 단위원 위로 갑니다.</p></li></ol>
+</div></section>
+
+<style>#n1,#n2{height:340px}</style>
+<section class="band" id="sum"><div class="in">
+<div class="head"><h2>무게중심은 점을 많이 찍어 평균 낸 값의 극한이다</h2><p>감긴 그래프에서 N개의 점을 뽑아 좌표를 평균 냅니다. N을 늘리면 평균은 적분으로 수렴합니다. 점이 너무 적으면 전혀 다른 곳을 가리킵니다. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=852s">영상 14:12</a></p></div>
+<div class="two"><canvas id="n1" role="img" aria-label="감긴 그래프에서 뽑은 점들"></canvas><canvas id="n2" role="img" aria-label="점 개수에 따른 평균의 수렴"></canvas></div>
+<div class="ctl"><button class="go" id="np">점 늘리기</button><label class="rg">점의 수 N<output id="nn-o"></output><input type="range" id="nn" min="3" max="160" step="1" value="24"></label><label class="rg">감는 주파수 f<output id="nf-o"></output><input type="range" id="nf" min="0.2" max="5" step="0.05" value="3"></label></div>
+<p class="say" id="nsay"></p>
+<ol class="dv">
+<li><div class="tex">\frac1N\sum_{k=1}^{N}\sg{g(t_k)}\,\rot{e^{-2\pi ift_k}}</div><p>점 N개의 평균입니다. 점마다 무게가 같다고 봅니다.</p></li>
+<li><div class="tex">\Delta t=\tfrac{T}{N}\;\Rightarrow\;\frac1N=\frac{\Delta t}{T}\;\Rightarrow\;\frac1T\sum_{k}\sg{g(t_k)}\rot{e^{-2\pi ift_k}}\,\Delta t</div><p>1/N을 Δt/T로 바꾸면 직사각형 넓이의 합, 곧 리만 합이 됩니다.</p></li>
+<li><div class="tex">\xrightarrow{N\to\infty}\;\frac1{t_2-t_1}\int_{t_1}^{t_2}\sg{g(t)}\,\rot{e^{-2\pi ift}}\,dt</div><p>이것이 무게중심입니다. 앞의 1/(t<sub>2</sub>−t<sub>1</sub>)을 지우면 진짜 퓨리에 변환입니다.</p></li>
+</ol></div></section>
+
+<style>.tri{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);gap:22px}.tri canvas{height:320px}@media(max-width:860px){.tri{grid-template-columns:repeat(2,minmax(0,1fr))}.tri canvas{height:260px}.tri canvas:last-child{grid-column:1/-1}}</style>
+<section class="band tint" id="time"><div class="in">
+<div class="head"><h2>오래 버틴 주파수일수록 크게 자란다</h2><p>평균은 시간 길이를 지워 버립니다. 나누지 않으면 2 Hz 신호를 3초 보면 무게중심의 3배, 6초 보면 6배가 됩니다. 다른 주파수는 제자리에서 맴돌며 상쇄됩니다. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=951s">영상 15:51</a></p></div>
+<div class="tri"><canvas id="d1" role="img" aria-label="감긴 2 Hz 신호와 무게중심"></canvas><canvas id="d2" role="img" aria-label="적분이 쌓이며 걸어가는 경로"></canvas><canvas id="d3" role="img" aria-label="시간 길이에 따라 자라는 퓨리에 변환"></canvas></div>
+<div class="ctl"><button class="go" id="dp">시간 늘리기</button><label class="rg">시간 길이 T<output id="dT-o"></output><input type="range" id="dT" min="0.5" max="12" step="0.05" value="6"></label><label class="rg">감는 주파수 f<output id="df-o"></output><input type="range" id="df" min="1" max="3" step="0.01" value="2"></label></div>
+<p class="say" id="dsay"></p>
+<ol class="dv">
+<li><div class="tex">\hat g(f)=T\cdot\sm{c(f)}\approx\frac T2\,e^{-\pi i(f-f_0)T}\,\frac{\sin\pi(f-f_0)T}{\pi(f-f_0)T}</div><p>코사인을 T초 동안 본 결과입니다. 반대 방향으로 도는 항은 작아서 뺐습니다.</p></li>
+<li><div class="tex">\text{높이}=\frac T2,\qquad \text{첫 영점}=f_0\pm\frac1T</div><p>T를 두 배로 하면 봉우리는 두 배 높고 절반으로 좁아집니다. 0.1 Hz 차이를 가르려면 10초쯤 봐야 합니다.</p></li>
+</ol></div></section>
+
+<style>#p1,#p2{height:350px}</style>
+<section class="band" id="phase"><div class="in">
+<div class="head"><h2>x좌표는 절반일 뿐, 나머지는 방향에 들어 있다</h2><p>영상은 이해를 위해 x좌표만 그렸지만 실제 출력은 복소수입니다. 신호의 출발 위치를 밀면 감긴 도형이 통째로 돌고, 무게중심은 거리를 지킨 채 방향만 바꿉니다. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=1051s">영상 17:31</a></p></div>
+<div class="two"><canvas id="p1" role="img" aria-label="위상에 따라 도는 감긴 그래프"></canvas><canvas id="p2" role="img" aria-label="실수부, 허수부, 크기"></canvas></div>
+<div class="ctl"><button class="go" id="pp">재생</button><label class="rg">위상 φ<output id="ph-o"></output><input type="range" id="ph" min="0" max="360" step="1" value="50"></label></div>
+<p class="say" id="psay"></p>
+<ol class="dv">
+<li><div class="tex">\sg{\cos(2\pi f_0t+\varphi)}\;\Rightarrow\;\sm{c(f_0)}\approx\tfrac12e^{i\varphi}</div><p>실수부는 ½cos φ, 허수부는 ½sin φ, 크기는 φ와 무관하게 ½입니다. φ = 90°면 x좌표만으로는 봉우리를 놓칩니다.</p></li>
+<li><div class="tex">\widehat{g(t-\tau)}(f)=e^{-2\pi if\tau}\,\hat g(f)</div><p>치환 s = t−τ 한 번이면 나옵니다. 시간 이동은 크기를 바꾸지 않고 각도만 돌립니다. 여기서 적분 구간은 실수 전체입니다.</p></li>
+</ol></div></section>
+
+<style>#l1,#l2{height:300px}</style>
+<section class="band tint" id="limit"><div class="in">
+<div class="head"><h2>이론에서는 시간 구간을 무한히 늘린다</h2><p>값이 관측 시간 T에 좌우되지 않도록 적분을 −∞에서 ∞까지 합니다. 잦아드는 신호라면 값이 깔끔하게 정해집니다. 짧은 신호일수록 봉우리가 퍼지는 것도 보입니다. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=1116s">영상 18:36</a></p></div>
+<div class="two"><canvas id="l1" role="img" aria-label="잦아드는 3 Hz 신호"></canvas><canvas id="l2" role="img" aria-label="그 퓨리에 변환"></canvas></div>
+<div class="ctl"><button class="go" id="lmp">재생</button><label class="rg">신호의 길이 s<output id="ls-o"></output><input type="range" id="ls" min="0.2" max="3" step="0.01" value="0.8"></label></div>
+<p class="say" id="limsay"></p>
+<ol class="dv">
+<li><div class="tex">\hat g(f)=\int_{-\infty}^{\infty}g(t)\,e^{-2\pi ift}dt</div><p>∫|g| dt가 유한하면 모든 f에서 수렴합니다.</p></li>
+<li><div class="tex">\sg{e^{-\pi t^2/s^2}\cos 2\pi f_0t}\;\longleftrightarrow\;\sm{\tfrac s2\left(e^{-\pi s^2(f-f_0)^2}+e^{-\pi s^2(f+f_0)^2}\right)}</div><p>위 그림의 공식입니다. 폭이 시간에서 s면 주파수에서는 1/s입니다. 다음 영상의 주제인 불확정성 원리의 뿌리입니다.</p></li>
+<li><div class="tex">\cos 2\pi f_0t\;\longleftrightarrow\;\tfrac12\big[\delta(f-f_0)+\delta(f+f_0)\big]</div><p>끝없이 이어지는 코사인은 적분이 수렴하지 않습니다. 봉우리가 폭 0, 넓이 ½인 디랙 델타가 된다고 약속합니다.</p></li>
+</ol></div></section>
+
+<style>#v1{height:380px}@media(max-width:760px){#v1{height:300px}}</style>
+<section class="band" id="inverse"><div class="in">
+<div class="head"><h2>거꾸로 감으면 원래 신호가 다시 나온다</h2><p>변환이 “주파수마다 화살표 하나”라면, 역변환은 그 화살표들을 각자의 속도로 돌리며 이어 붙이는 일입니다. 영상은 이 부분을 다음 편으로 미뤘고, 여기서는 사각파로 보여 줍니다.</p></div>
+<canvas id="v1" role="img" aria-label="회전하는 화살표 사슬이 그리는 사각파"></canvas>
+<div class="ctl"><button class="go" id="vp">재생</button><label class="rg">쓰는 화살표 수<output id="vn-o"></output><input type="range" id="vn" min="1" max="30" step="1" value="4"></label></div>
+<ol class="dv">
+<li><div class="tex">g(t)=\int_{-\infty}^{\infty}\hat g(f)\,e^{+2\pi ift}\,df</div><p>부호만 반대입니다. 감을 때 시계 방향이었으니 풀 때는 반시계 방향입니다.</p></li>
+<li><div class="tex">\int_{-F}^{F}\!\hat g(f)e^{2\pi ift}df=\int g(s)\left[\int_{-F}^{F}\!e^{2\pi if(t-s)}df\right]ds=\int g(s)\,\frac{\sin 2\pi F(t-s)}{\pi(t-s)}\,ds</div><p>정의를 넣고 적분 순서를 바꿉니다. 대괄호 안은 s = t에서만 뾰족하고 넓이가 1인 함수입니다.</p></li>
+<li><div class="tex">\xrightarrow{F\to\infty}\;g(t)</div><p>F가 커지면 s = t 한 점의 값만 남습니다. g가 매끄럽고 충분히 빨리 잦아들면 정확히 성립합니다.</p></li>
+<li><div class="tex">\mathcal F\{\mathcal F\{g\}\}(t)=g(-t)</div><p>영상에서 “변환을 두 번 하면 거의 원래대로”라고 한 말의 정확한 뜻입니다. 시간이 뒤집혀 나옵니다.</p></li>
+<li><div class="tex">\text{사각파}=\frac4\pi\left(\sin\omega t+\frac{\sin3\omega t}3+\frac{\sin5\omega t}5+\cdots\right)</div><p>주기 신호는 띄엄띄엄한 주파수만 가지므로 적분이 합이 됩니다. +n과 −n 화살표 한 쌍을 화살표 하나의 세로 높이로 그렸습니다. 모서리의 튐은 도약 크기의 약 9%로 남습니다(깁스 현상).</p></li>
+</ol></div></section>
+
+<style>.code{position:relative}.code pre{margin:0;padding:20px;background:#1b1730;color:#f3effd;overflow-x:auto;font:14.5px/1.65 ui-monospace,Menlo,Consolas,monospace}.code button{margin-bottom:10px}.bars{display:grid;gap:10px;margin-top:8px}.bars div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;align-items:center;font-size:15px}.bars i{display:block;height:26px;background:var(--red)}.bars i.b{background:var(--blue)}</style>
+<section class="band tint" id="dft"><div class="in">
+<div class="head"><h2>컴퓨터는 적분 대신 점들의 평균으로 계산한다</h2><p>“점 N개의 평균” 식을 f = k/T에서만 계산하면 그대로 이산 퓨리에 변환(DFT)입니다. FFT는 같은 값을 훨씬 적은 곱셈으로 얻는 방법입니다.</p></div>
+<div class="two"><div class="code"><button id="copy">코드 복사</button><pre><code id="py">import numpy as np
+
+T, N = 6.0, 600                 # 6초, 600점
+t = np.arange(N) * T / N
+g = np.cos(2*np.pi*2*t) + np.cos(2*np.pi*3*t)
+
+def fourier(f):                 # 정의 그대로
+    return np.sum(g * np.exp(-2j*np.pi*f*t)) * T / N
+
+print(abs(fourier(3.0)))        # 3.0  = T/2
+print(abs(fourier(2.5)))        # 0.0
+
+G = np.fft.rfft(g) * T / N      # FFT로 한꺼번에
+f = np.fft.rfftfreq(N, T / N)   # f_k = k / T
+print(f[abs(G) > 1])            # [2. 3.]</code></pre></div>
+<div><h3>8192점일 때 곱셈 횟수</h3><div class="bars"><div><span>정의대로</span><span><i style="width:100%"></i>N² ≈ 6711만</span></div><div><span>FFT</span><span><i class="b" style="width:max(3px,.08%)"></i>½N log₂N ≈ 5만 3천</span></div></div>
+<p style="margin-top:18px">표본을 1초에 F<sub>s</sub>번 뽑으면 f와 f + F<sub>s</sub>는 구별되지 않습니다. 그래서 신호의 최고 주파수보다 두 배 넘게 자주 뽑아야 합니다(나이퀴스트 조건).</p></div></div>
+<ol class="dv"><li><div class="tex">X[k]=\sum_{n=0}^{N-1}g(t_n)\,e^{-2\pi ikn/N},\qquad \hat g\!\left(\tfrac kT\right)\approx\frac TN\,X[k]</div><p>t<sub>n</sub> = nT/N과 f = k/T를 넣으면 지수의 T가 약분됩니다. 라이브러리 출력에 T/N을 곱하면 이 페이지의 값과 같습니다.</p></li></ol>
+</div></section>
+
+<style>.quiz{background:var(--field)}.q{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 40px;padding:18px 0;border-top:1.5px solid var(--ink)}.q p{margin:0;font-weight:500}.q div{display:flex;flex-wrap:wrap;gap:8px}.q .a{grid-column:1/-1;font-weight:400;max-width:none}@media(max-width:760px){.q{grid-template-columns:minmax(0,1fr)}}footer{font-size:15px;margin-top:28px;border-top:1.5px solid var(--ink);padding-top:16px}</style>
+<section class="band quiz" id="quiz"><div class="in"><h2 style="margin-bottom:24px">답을 고르기 전에 머릿속에서 먼저 감아 보기</h2><div id="qz"></div>
+<footer>3Blue1Brown의 <a href="https://www.youtube.com/watch?v=spUNpyF58BY">But what is the Fourier Transform?</a>과 그 <a href="https://www.3blue1brown.com/lessons/fourier-transforms">글 버전</a>에 나오는 예제를 바탕으로 그림과 설명을 새로 만들었습니다. 역변환, 위상, 무한 구간의 가우스 예, DFT 부분은 영상 밖의 보충입니다.</footer></div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),TAU=2*Math.PI,cos=Math.cos,sin=Math.sin,PI=Math.PI,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* 수식 */
+if(self.katex)document.querySelectorAll('.tex').forEach(e=>katex.render(e.textContent,e,{displayMode:true,throwOnError:false,strict:false,trust:true,macros:{'\\rot':'\\htmlClass{k-rot}{#1}','\\sg':'\\htmlClass{k-sig}{#1}','\\sm':'\\htmlClass{k-sum}{#1}','\\kr':'\\htmlClass{k-red}{#1}'}}));
+
+/* 신호 = c + Σ a cos(2πft+p). 변환은 닫힌 식으로 정확히 계산 */
+const val=(s,t)=>s.p.reduce((v,q)=>v+q.a*cos(TAU*q.f*t+(q.p||0)),s.c||0);
+const E=(u,T)=>{const z=PI*u*T,m=Math.abs(z)<1e-9?T:T*sin(z)/z;return[m*cos(z),-m*sin(z)]};
+const FT=(s,f,T)=>{const o=E(f,T);let r=(s.c||0)*o[0],i=(s.c||0)*o[1];for(const q of s.p){const c=cos(q.p||0)*q.a/2,d=sin(q.p||0)*q.a/2,A=E(f-q.f,T),B=E(f+q.f,T);r+=c*A[0]-d*A[1]+c*B[0]+d*B[1];i+=c*A[1]+d*A[0]+c*B[1]-d*B[0]}return[r,i]};
+const pick=(z,m)=>m=='re'?z[0]:m=='im'?z[1]:Math.hypot(...z);
+const amp=s=>(s.c||0)+s.p.reduce((v,q)=>v+q.a,0);
+self.__ft={val,FT};
+
+/* 캔버스 틀 */
+const figs=[],KEYS=['bg','ink','mut','line','red','blue','mix','rot','sun','sunt','tint'];
+const colors=el=>{const p=document.createElement('span');p.hidden=true;el.parentNode.appendChild(p);const k={};for(const n of KEYS){p.style.color=`var(--${n})`;k[n]=getComputedStyle(p).color}p.remove();return k};
+const fig=(id,draw)=>{const c=typeof id=='string'?$(id):id,o={c,draw,vis:false,dirty:true,k:null};figs.push(o);ro.observe(c);io.observe(c);return o};
+const ro=new ResizeObserver(es=>es.forEach(e=>{const o=figs.find(o=>o.c==e.target);if(o)o.dirty=true}));
+const io=new IntersectionObserver(es=>es.forEach(e=>{const o=figs.find(o=>o.c==e.target);if(o)o.vis=e.isIntersecting}),{rootMargin:'120px'});
+const redo=(...a)=>a.forEach(o=>o.dirty=true),all=()=>figs.forEach(o=>{o.k=null;o.dirty=true});
+const mo=new MutationObserver(all);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',all);document.fonts?.ready.then(all);
+const players=[];
+const player=(btn,o,step,start,stop)=>{const b=$(btn),name=b.textContent,p={on:false,o,step,play(v){if(v&&!p.on)start?.();p.on=v;b.textContent=v?'멈추기':name;if(!v)stop?.()}};b.onclick=()=>p.play(!p.on);players.push(p);return p};
+let last=0;const loop=ts=>{const dt=Math.min(.05,(ts-last)/1000||0);last=ts;for(const p of players)if(p.on&&p.o.vis)p.step(dt);
+ for(const o of figs)if(o.vis&&o.dirty){const w=o.c.clientWidth,h=o.c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!w)continue;o.dirty=false;if(o.c.width!=Math.round(w*d)||o.c.height!=Math.round(h*d)){o.c.width=Math.round(w*d);o.c.height=Math.round(h*d)}o.k??=colors(o.c);const g=o.c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.lineJoin=g.lineCap='round';g.font='13px "IBM Plex Sans KR","Noto Sans KR","Noto Sans CJK KR",sans-serif';o.draw(g,w,h,o.k)}
+ requestAnimationFrame(loop)};
+const range=(id,fmt,fn)=>{const e=$(id),o=$(id+'-o'),r={get v(){return+e.value},set(v){e.value=v;up()},e},up=()=>{o.textContent=fmt(+e.value);fn&&fn()};o.textContent=fmt(+e.value);e.addEventListener('input',()=>{r.user?.();up()});return r};
+const seg=(id,fn)=>{const b=[...$(id).children];b.forEach(x=>x.onclick=()=>{b.forEach(y=>y.setAttribute('aria-pressed',y==x));fn(x.dataset.v)})};
+const hz=v=>v.toFixed(2)+' Hz',n2=v=>{const s=v.toFixed(2);return(s=='-0.00'?'0.00':s).replace('-','−')};
+
+/* 그리기 도구 */
+const text=(g,s,x,y,c,a='left',b='alphabetic')=>{g.fillStyle=c;g.textAlign=a;g.textBaseline=b;g.fillText(s,x,y)};
+const seg2=(g,x,y,X,Y,c,w=1,d=[])=>{g.strokeStyle=c;g.lineWidth=w;g.setLineDash(d);g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();g.setLineDash([])};
+const curve=(g,n,fn,c,w=2,d=[])=>{g.strokeStyle=c;g.lineWidth=w;g.setLineDash(d);g.beginPath();for(let i=0;i<=n;i++){const p=fn(i/n);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.stroke();g.setLineDash([])};
+const dot=(g,x,y,r,c,s,w=2.5)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=c;g.fill();if(s){g.strokeStyle=s;g.lineWidth=w;g.stroke()}};
+const arrow=(g,x,y,X,Y,c,w=3)=>{const a=Math.atan2(Y-y,X-x),L=Math.hypot(X-x,Y-y),h=Math.min(11,L*.5);if(L<1)return;seg2(g,x,y,X-h*.6*cos(a),Y-h*.6*sin(a),c,w);g.fillStyle=c;g.beginPath();g.moveTo(X,Y);g.lineTo(X-h*cos(a-.42),Y-h*sin(a-.42));g.lineTo(X-h*cos(a+.42),Y-h*sin(a+.42));g.fill()};
+const axes=(g,w,h,k,{x:[x0,x1],y:[y0,y1],xt=[],yt=[],title='',fx=String,fy=String,xn='',top=30,bot=26,l=36,r=14})=>{const X=v=>l+(v-x0)/(x1-x0)*(w-l-r),Y=v=>h-bot-(v-y0)/(y1-y0)*(h-top-bot);
+ for(const v of yt){seg2(g,l,Y(v),w-r,Y(v),v==0?k.mut:k.line,v==0?1.3:1);text(g,fy(v),l-7,Y(v),k.mut,'right','middle')}
+ if(!yt.includes(0)&&y0<=0&&y1>=0)seg2(g,l,Y(0),w-r,Y(0),k.mut,1.3);
+ xt.forEach((v,i)=>i==xt.length-2&&xn&&X(xt[i+1])-X(v)<34||text(g,fx(v)+(i==xt.length-1?xn:''),Math.min(X(v),w-r),h-6,k.mut,i==xt.length-1?'right':'center'));text(g,title,l,15,k.ink);return{X,Y,l,r,top,bot}};
+const plane=(g,w,h,k,R,lim,title)=>{const cx=w/2,cy=h/2+(title?8:0),S=R/lim;seg2(g,cx-R-8,cy,cx+R+8,cy,k.line,1.3);seg2(g,cx,cy-R-6,cx,cy+R+6,k.line,1.3);g.strokeStyle=k.line;g.lineWidth=1;g.beginPath();g.arc(cx,cy,S,0,TAU);g.stroke();if(title)text(g,title,6,15,k.ink);return{P:z=>[cx+S*z[0],cy-S*z[1]],S,cx,cy}};
+const wpt=(s,f,t)=>{const v=val(s,t),a=TAU*f*t;return[v*cos(a),-v*sin(a)]};
+const wind=(g,m,s,f,T,c,w=1.8)=>{const mf=Math.max(f,...s.p.map(q=>q.f)),n=Math.ceil(Math.max(60,T*mf*96));curve(g,n,u=>m.P(wpt(s,f,u*T)),c,w)};
+const com=(g,m,k,z,r=8)=>{const p=m.P(z);seg2(g,m.cx,m.cy,p[0],p[1],k.ink,3);dot(g,p[0],p[1],r,k.sun,k.ink)};
+const ints=(a,b,s=1)=>{const o=[];for(let v=a;v<=b+1e-9;v+=s)o.push(+v.toFixed(4));return o};
+
+/* 메인 기계 */
+{const H={s:null,key:'3',col:'blue',tau:null,view:'re',div:1,off:1};
+const f=range('hfr',hz,()=>hero()),T=range('hT',v=>v.toFixed(1)+' s',()=>{H.tau=null;hero()}),us=['u1','u2','u3'].map((i,n)=>range(i,n<2?v=>v.toFixed(1)+' Hz':v=>v.toFixed(2),()=>{build();hero()}));
+const build=()=>{const p=H.key=='3'?[{f:3,a:1}]:H.key=='2'?[{f:2,a:1}]:H.key=='23'?[{f:2,a:1},{f:3,a:1}]:[{f:us[0].v,a:1},{f:us[1].v,a:us[2].v}];H.col={3:'blue',2:'red',23:'mix',c:'mix'}[H.key];H.s={c:H.off?p.reduce((v,q)=>v+q.a,0):0,p}};build();
+const A=fig('hs',(g,w,h,k)=>{const M=amp(H.s),t1=T.v,a=axes(g,w,h,k,{x:[0,t1],y:[H.off?-.05*M:-M,M],xt:ints(0,t1),xn:' 초',yt:H.off?[0,M/2,M]:[-M,0,M],fy:v=>+v.toFixed(1)+'',title:'신호 g(t)',top:26});
+ if(f.v>.01)for(let i=1;i/f.v<=t1;i++)seg2(g,a.X(i/f.v),a.top,a.X(i/f.v),h-a.bot,k.rot,1.3,[4,4]);
+ const n=Math.ceil(w*1.2);curve(g,n,u=>[a.X(u*t1),a.Y(val(H.s,u*t1))],k[H.col],H.tau==null?2.4:1.2);
+ if(H.tau!=null){const e=H.tau;curve(g,n,u=>[a.X(u*e),a.Y(val(H.s,u*e))],k[H.col],3);arrow(g,a.X(e),a.Y(0),a.X(e),a.Y(val(H.s,e)),k.ink,3)}
+ if(f.v>.01)text(g,'청록 점선 간격 = 한 바퀴',w-a.r,15,k.rot,'right')});
+const B=fig('hw',(g,w,h,k)=>{const M=amp(H.s),m=plane(g,w,h,k,Math.min(w/2-14,h/2-22),M,'원에 감은 모습'),e=H.tau??T.v;wind(g,m,H.s,f.v,e,k[H.col],H.s.p.length>1?1.4:2);if(H.tau!=null){const p=m.P(wpt(H.s,f.v,e));arrow(g,m.cx,m.cy,p[0],p[1],k.ink,2.5)}const z=e>.01?FT(H.s,f.v,e).map(v=>v/e):[0,0];com(g,m,k,z,9);const p=m.P(z);text(g,'무게중심',p[0]+(p[0]>w-90?-14:14),p[1]-14,k.ink,p[0]>w-90?'right':'left')});
+let geo;const Cc=fig('hf',(g,w,h,k)=>{const M=amp(H.s),q=H.div?1:T.v,hi=Math.max(...[H.s.c,...H.s.p.map(p=>p.a/2)])*1.18*q,lo=H.view=='abs'?0:H.view=='re'?-hi*.28:-hi*.85,st=hi>4?2:hi>2?1:hi>1?.5:.25,name={re:'x좌표',im:'y좌표',abs:'원점까지 거리'}[H.view];
+ const a=geo=axes(g,w,h,k,{x:[0,6],y:[lo,hi],xt:ints(0,6),xn:' Hz',yt:ints(Math.ceil(lo/st)*st,hi,st),fy:v=>n2(v),l:44,title:H.div?'감는 주파수별 무게중심의 '+name:'퓨리에 변환의 '+{re:'실수부',im:'허수부',abs:'크기'}[H.view]}),d=H.div?T.v:1,F=v=>pick(FT(H.s,v,T.v),H.view)/d;
+ const n=Math.ceil(w*1.2);curve(g,n,u=>[a.X(6*u),a.Y(F(6*u))],k[H.col],1.1);if(f.v>0)curve(g,n,u=>[a.X(f.v*u),a.Y(F(f.v*u))],k[H.col],3.2);
+ const x=a.X(f.v),y=a.Y(F(f.v));seg2(g,x,a.top,x,h-a.bot,k.ink,1.3);dot(g,x,y,9,k.sun,k.ink)});
+let auto=!calm;
+const hero=()=>{redo(A,B,Cc);const z=FT(H.s,f.v,T.v).map(v=>v/T.v),r=Math.hypot(...z),hit=H.s.p.find(q=>q.a>0&&Math.abs(q.f-f.v)<.03);
+ $('hsay').textContent=`f = ${f.v.toFixed(2)} Hz로 감으면 무게중심은 (${n2(z[0])}, ${n2(z[1])})`+(H.div?'':`, ${T.v.toFixed(1)}초를 곱한 ĝ(f)는 (${n2(z[0]*T.v)}, ${n2(z[1]*T.v)})`)+'. '+(hit?`신호 속 ${+hit.f.toFixed(2)} Hz와 맞아 한쪽으로 쏠렸습니다.`:H.off&&f.v<.12?'거의 감지 않아 평균값 근처에 있습니다.':r<.12*amp(H.s)?'고르게 퍼져 원점 근처에서 상쇄됩니다.':'맞는 주파수에 가까워지는 중입니다.')};
+const pf=player('hplayf',A,dt=>{let v=f.v+dt*.45;if(auto&&v>=3){v=3;f.set(v);pf.play(false);return}if(v>6){v=6;f.set(v);pf.play(false);return}acc=v;f.set(v)},()=>{pt.play(false);H.tau=null;if(f.v>=5.99||auto)f.set(0)},()=>{auto=false});
+let acc=0;pf.step=dt=>{acc=Math.max(acc,f.v)+dt*.45;const end=auto?3:6;if(acc>=end){f.set(end);pf.play(false);acc=0}else f.set(acc)};
+const pt=player('hplayt',A,dt=>{H.tau+=dt*.6;if(H.tau>=T.v){H.tau=null;pt.play(false)}hero()},()=>{pf.play(false);H.tau??=0});
+f.user=()=>{pf.play(false);acc=0};T.user=()=>pt.play(false);
+seg('hsig',v=>{H.key=v;$('hcus').hidden=v!='c';build();hero()});seg('hview',v=>{H.view=v;hero()});seg('hdiv',v=>{H.div=+v;hero()});
+seg('hoff',v=>{H.off=+v;build();hero()});
+const drag=(c,fn)=>{let on=0;const mv=e=>{const r=c.getBoundingClientRect();fn(e.clientX-r.left)};c.addEventListener('pointerdown',e=>{on=1;c.setPointerCapture(e.pointerId);mv(e)});c.addEventListener('pointermove',e=>on&&mv(e));for(const t of['pointerup','pointercancel'])c.addEventListener(t,()=>on=0)};self.__drag=drag;
+drag($('hf'),x=>{pf.play(false);acc=0;f.set(Math.max(0,Math.min(6,(x-geo.l)/($('hf').clientWidth-geo.l-geo.r)*6)))});
+drag($('hs'),x=>{pf.play(false);pt.play(false);const w=$('hs').clientWidth;H.tau=Math.max(.01,Math.min(T.v,(x-36)/(w-50)*T.v));hero()});
+hero();if(auto)pf.play(true)}
+
+/* 공식 세 조각 */
+{const s={c:1,p:[{f:3,a:1}]};let t=1.35;const f=range('af',hz,()=>redo(a,b,c));
+const R=(w,h)=>Math.min(w/2-14,h/2-12);
+const a=fig('a1',(g,w,h,k)=>{const m=plane(g,w,h,k,R(w,h),1.35),e=TAU*f.v*t,p=m.P([cos(e),-sin(e)]);const sp=Math.min(e,TAU*.8);curve(g,60,u=>m.P([cos(e-sp*u),-sin(e-sp*u)]),k.rot,4);arrow(g,m.cx,m.cy,...p,k.rot,4);text(g,(f.v*t).toFixed(2)+'바퀴',8,18,k.rot);text(g,'t = '+t.toFixed(2)+'초',w-8,18,k.mut,'right')});
+const b=fig('a2',(g,w,h,k)=>{const m=plane(g,w,h,k,R(w,h),2);wind(g,m,s,f.v,t,k.blue,2.2);const p=m.P(wpt(s,f.v,t));arrow(g,m.cx,m.cy,...p,k.rot,3);dot(g,...p,5,k.blue);text(g,'바늘 길이 g(t) = '+val(s,t).toFixed(2),8,18,k.blue)});
+const c=fig('a3',(g,w,h,k)=>{const m=plane(g,w,h,k,R(w,h),2);g.globalAlpha=.35;wind(g,m,s,f.v,t,k.blue,1.6);g.globalAlpha=1;const z=FT(s,f.v,Math.max(t,.01));com(g,m,k,z.map(v=>v/Math.max(t,.01)),9);text(g,`합 = (${n2(z[0])}, ${n2(z[1])})`,8,18,k.sunt)});
+player('ap',a,dt=>{t+=dt*.5;if(t>4.5)t=0;redo(a,b,c)})}
+
+/* 소리 */
+let ac,node;const ctx=()=>{ac??=new(self.AudioContext||self.webkitAudioContext)();ac.resume?.();return ac};
+const stopSnd=()=>{if(node){try{node.stop()}catch{}node.src?.();node=null}};
+const sound=(btn,data,rate)=>{const b=$(btn),nm=b.textContent;b.onclick=()=>{if(node?.id==btn){stopSnd();return}stopSnd();try{const c=ctx(),d=data(),bf=c.createBuffer(1,d.length,rate);bf.getChannelData(0).set(d);const n=c.createBufferSource();n.buffer=bf;n.connect(c.destination);n.id=btn;n.src=()=>b.textContent=nm;n.onended=()=>{b.textContent=nm;if(node==n)node=null};n.start();node=n;b.textContent='소리 멈추기'}catch{b.textContent='이 브라우저에서 소리를 낼 수 없습니다'}}};
+{const N=[{f:293.66,c:'red',n:'D'},{f:349.23,c:'rot',n:'F'},{f:440,c:'blue',n:'A'},{f:523.25,c:'sun',n:'C'}],on=[1,0,1,0];let t=.0068;const W=.025;
+const S=()=>({c:0,p:N.filter((_,i)=>on[i]).map(q=>({f:q.f,a:1}))});
+const a=fig('mw',(g,w,h,k)=>{const rows=N.filter((_,i)=>on[i]),s=S(),big=h*.42,rh=(h-big-22)/Math.max(rows.length,1),X=u=>30+u/W*(w-40);
+ rows.forEach((q,i)=>{const y=rh*(i+.5),A=Math.min(rh*.36,34);seg2(g,30,y,w-10,y,k.line);curve(g,w,u=>[X(u*W),y-A*cos(TAU*q.f*u*W)],k[q.c],2.4);text(g,q.n,8,y,k.ink,'left','middle');dot(g,X(t),y-A*cos(TAU*q.f*t),5.5,k[q.c],k.ink,2)});
+ const y=h-22-big/2,A=big*.44/Math.max(rows.length,1);seg2(g,30,y,w-10,y,k.mut);curve(g,w*1.5,u=>[X(u*W),y-A*val(s,u*W)],k.mix,3);text(g,'합',4,y,k.ink,'left','middle');seg2(g,X(t),4,X(t),h-22,k.ink,1.2);dot(g,X(t),y-A*val(s,t),8,k.mix,k.ink);
+ text(g,'0',30,h-4,k.mut);text(g,'25 밀리초',w-10,h-4,k.mut,'right')});
+const b=fig('mf',(g,w,h,k)=>{const s=S(),T=.1,x=axes(g,w,h,k,{x:[200,600],y:[0,.62],xt:[200,300,400,500,600],xn:' Hz',yt:[0,.25,.5],fy:v=>v.toFixed(2),title:'합친 소리의 변환 크기 (÷T)',l:44,top:44}),F=f=>pick(FT(s,f,T),'abs')/T;
+ g.beginPath();g.moveTo(x.X(200),x.Y(0));for(let i=0;i<=w;i++){const f=200+400*i/w;g.lineTo(x.X(f),x.Y(F(f)))}g.lineTo(x.X(600),x.Y(0));g.fillStyle=k.mix;g.globalAlpha=.16;g.fill();g.globalAlpha=1;curve(g,w*1.2,u=>[x.X(200+400*u),x.Y(F(200+400*u))],k.mix,2.6);
+ N.forEach((q,i)=>on[i]&&(dot(g,x.X(q.f),x.Y(F(q.f)),6,k[q.c],k.ink,2),text(g,`${q.n} ${Math.round(q.f)}`,x.X(q.f),x.Y(F(q.f))-14,k.ink,'center')))});
+[...$('mn').querySelectorAll('[data-i]')].forEach(e=>e.onclick=()=>{const i=+e.dataset.i;on[i]^=1;if(!on.some(Boolean))on[i]=1;e.setAttribute('aria-pressed',!!on[i]);stopSnd();redo(a,b)});
+player('mp',a,dt=>{t=(t+dt*.0025)%W;redo(a)});
+sound('ms',()=>{const r=44100,L=r*2.2,d=new Float32Array(L),s=S();for(let i=0;i<L;i++)d[i]=.14*val(s,i/r)*Math.min(1,i/900,(L-i)/9000);return d},44100)}
+
+/* 왜 쏠리나 */
+{const s={c:1,p:[{f:3,a:1}]},s0={c:0,p:[{f:3,a:1}]},T=4.5,fs=[.2,1.5,2,3,4,5];
+$('sn').innerHTML=fs.map(v=>`<button data-v="${v}" aria-pressed="false" aria-label="f = ${v}로 감기"><canvas></canvas>f = ${v}</button>`).join('');
+[...$('sn').children].forEach((b,i)=>{fig(b.firstChild,(g,w,h,k)=>{const m=plane(g,w,h,k,Math.min(w,h)/2-6,2);wind(g,m,s,fs[i],T,k.blue,1.5);com(g,m,k,FT(s,fs[i],T).map(v=>v/T),6)});b.onclick=()=>{p.play(false);f.set(fs[i])}});
+const a=fig('cp',(g,w,h,k)=>{const TT=3,x=axes(g,w,h,k,{x:[0,TT],y:[-1.05,1.05],xt:[0,1,2,3],xn:' 초',yt:[-1,0,1],title:'',top:w<560?46:34}),P=t=>cos(TAU*3*t)*cos(TAU*f.v*t);
+ for(const[c,sg]of[[k.blue,1],[k.red,-1]]){g.beginPath();g.moveTo(x.X(0),x.Y(0));const n=w*1.5|0;for(let i=0;i<=n;i++){const t=TT*i/n;g.lineTo(x.X(t),x.Y(sg>0?Math.max(0,P(t)):Math.min(0,P(t))))}g.lineTo(x.X(TT),x.Y(0));g.fillStyle=c;g.globalAlpha=.75;g.fill();g.globalAlpha=1}
+ curve(g,w,u=>[x.X(TT*u),x.Y(cos(TAU*(3-f.v)*TT*u)/2)],k.ink,2,[6,5]);
+ text(g,w<560?'신호 × 회전의 가로 성분':'신호 × 회전의 가로 성분 = cos(2π·3t) · cos(2πft)',x.l,15,k.ink);text(g,'점선: 느린 바늘 ½cos 2π(3−f)t',w-14,w<560?31:15,k.ink,'right')});
+const f=range('cf',hz,()=>up()),up=()=>{redo(a);const z=FT(s0,f.v,3)[0]/3;[...$('sn').children].forEach((b,i)=>b.setAttribute('aria-pressed',Math.abs(fs[i]-f.v)<.005));
+ $('csay').textContent=`3초 평균 = ${n2(z)}. `+(Math.abs(f.v-3)<.005?'곱이 cos²이 되어 음의 넓이가 하나도 없습니다.':Math.abs(z)<.08?'파란 넓이와 붉은 넓이가 거의 지워졌습니다.':'아직 한쪽 넓이가 남습니다.')};
+const p=player('cpl',a,dt=>f.set(f.v>=5.99?.2:f.v+Math.max(.01,dt*.35)));f.user=()=>p.play(false);up()}
+
+/* 평균값 */
+{const T=4.5,c=range('oc',v=>v.toFixed(2),()=>redo(a,b)),S=()=>({c:c.v,p:[{f:3,a:1}]});
+const a=fig('o1',(g,w,h,k)=>{const x=axes(g,w,h,k,{x:[0,3],y:[-1.1,2.1],xt:[0,1,2,3],xn:' 초',yt:[-1,0,1,2],title:'신호 g(t)'}),s=S();curve(g,w,u=>[x.X(3*u),x.Y(val(s,3*u))],k.blue,2.6);seg2(g,x.l,x.Y(c.v),w-x.r,x.Y(c.v),k.sunt,3);text(g,'굵은 가로선 = 평균 '+c.v.toFixed(2),w-x.r,15,k.sunt,'right')});
+const b=fig('o2',(g,w,h,k)=>{const x=axes(g,w,h,k,{x:[0,6],y:[-.32,1.1],xt:ints(0,6),xn:' Hz',yt:[0,.5,1],title:'무게중심의 x좌표',l:40}),d={c:c.v,p:[]},o={c:0,p:[{f:3,a:1}]},n=w*1.2;
+ g.beginPath();g.moveTo(x.X(0),x.Y(0));for(let i=0;i<=n;i++)g.lineTo(x.X(6*i/n),x.Y(FT(d,6*i/n,T)[0]/T));g.lineTo(x.X(6),x.Y(0));g.fillStyle=k.sun;g.globalAlpha=.8;g.fill();g.globalAlpha=1;curve(g,n,u=>[x.X(6*u),x.Y(FT(o,6*u,T)[0]/T)],k.blue,2.6);
+ if(c.v>.25)text(g,'평균값이 만든 봉우리',x.X(.35),x.Y(c.v*.86),k.ink);text(g,'3 Hz',x.X(3),x.Y(.5)-10,k.blue,'center')});
+let d=-1;const p=player('op',a,dt=>{let v=c.v+d*Math.max(.01,dt*.4);if(v<=0||v>=1){d*=-1;v=Math.max(0,Math.min(1,v))}c.set(v)});c.user=()=>p.play(false)}
+
+/* 선형성 */
+{const T=4.5,L=[{n:'2 Hz 신호',c:'red',s:{c:0,p:[{f:2,a:1}]}},{n:'더하기, 3 Hz 신호',c:'blue',s:{c:0,p:[{f:3,a:1}]}},{n:'두 신호의 합',c:'mix',s:{c:0,p:[{f:2,a:1},{f:3,a:1}]}}],F=[];
+$('lr').innerHTML=L.map(r=>`<h3>${r.n}</h3><canvas class="s"></canvas><canvas></canvas><canvas></canvas>`).join('');const cs=[...$('lr').querySelectorAll('canvas')];
+const f=range('lf',hz,()=>up());
+L.forEach((r,i)=>{F.push(fig(cs[3*i],(g,w,h,k)=>{const x=axes(g,w,h,k,{x:[0,3],y:[-2.1,2.1],xt:[0,1,2,3],xn:' 초',yt:[-2,0,2],top:10});curve(g,w,u=>[x.X(3*u),x.Y(val(r.s,3*u))],k[r.c],2.4)}),
+ fig(cs[3*i+1],(g,w,h,k)=>{const m=plane(g,w,h,k,Math.min(w,h)/2-9,2);wind(g,m,r.s,f.v,T,k[r.c],1.4);com(g,m,k,FT(r.s,f.v,T).map(v=>v/T),7)}),
+ fig(cs[3*i+2],(g,w,h,k)=>{const x=axes(g,w,h,k,{x:[0,6],y:[-.2,.62],xt:ints(0,6),xn:' Hz',yt:[0,.5],top:10,l:32}),G=v=>FT(r.s,v,T)[0]/T;curve(g,w*1.2,u=>[x.X(6*u),x.Y(G(6*u))],k[r.c],2.4);seg2(g,x.X(f.v),x.top,x.X(f.v),h-x.bot,k.ink,1.2);dot(g,x.X(f.v),x.Y(G(f.v)),7,k.sun,k.ink)}))});
+const up=()=>{redo(...F);const v=L.map(r=>FT(r.s,f.v,T)[0]/T);$('lsay').textContent=`f = ${f.v.toFixed(2)}에서 x좌표: ${n2(v[0])} + ${n2(v[1])} = ${n2(v[2])}`};
+const p=player('lp',{get vis(){return F.some(o=>o.vis)}},dt=>f.set(f.v>=5.99?0:f.v+Math.max(.01,dt*.4)));f.user=()=>p.play(false);up()}
+
+/* 소리 편집: 진짜 FFT */
+{const N=8192,fs=8192,fft=(re,im,sg)=>{for(let i=1,j=0;i<N;i++){let b=N>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}for(let l=2;l<=N;l<<=1){const H=l>>1;for(let q=0;q<H;q++){const c=cos(TAU*q/l),s=sg*sin(TAU*q/l);for(let i=q;i<N;i+=l){const j=i+H,x=re[j]*c-im[j]*s,y=re[j]*s+im[j]*c;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}}}};
+const src=new Float64Array(N);let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647-.5;for(let i=0;i<N;i++){const t=i/fs,e=.35+.65*sin(PI*2.5*t)**2;src[i]=e*[1,.62,.45,.3,.16].reduce((v,a,n)=>v+a*sin(TAU*220*(n+1)*t+n*n),0)+.16*rnd()+.55*sin(TAU*2600*t)}
+const Re=src.slice(),Im=new Float64Array(N);fft(Re,Im,-1);const mag=new Float64Array(N/2);for(let i=0;i<N/2;i++)mag[i]=2*Math.hypot(Re[i],Im[i])/N;let out=src.slice();
+const c=range('ec',v=>v+' Hz',()=>go()),b=range('eb',v=>v+' Hz',()=>go()),q=range('ek',v=>Math.round(v*100)+'%',()=>go()),inb=f=>Math.abs(f-c.v)<=b.v/2;
+const go=()=>{const r=new Float64Array(N),m=new Float64Array(N);for(let i=0;i<N;i++){const f=i<=N/2?i:N-i,u=inb(f)?q.v:1;r[i]=Re[i]*u;m[i]=Im[i]*u}fft(r,m,1);out=r.map(v=>v/N);redo(a,w2)};
+const X1=3400;const a=fig('e1',(g,w,h,k)=>{const x=axes(g,w,h,k,{x:[0,X1],y:[0,.74],xt:w<560?[0,1000,2000,3000]:ints(0,3000,500),xn:' Hz',yt:[0,.25,.5],fy:v=>v.toFixed(2),title:'녹음의 퓨리에 변환 크기',l:44}),l=Math.max(x.l,x.X(c.v-b.v/2)),r=Math.min(w-x.r,x.X(c.v+b.v/2));g.fillStyle=k.red;g.globalAlpha=.17;g.fillRect(l,x.top,r-l,h-x.top-x.bot);g.globalAlpha=1;seg2(g,l,x.top,l,h-x.bot,k.red,2);seg2(g,r,x.top,r,h-x.bot,k.red,2);
+ const B=(i)=>{let m=0;const p=X1/(w-x.l-x.r);for(let f=Math.floor(i*p);f<=Math.ceil((i+1)*p);f++)m=Math.max(m,mag[f]||0);return m};for(let i=0;i<w-x.l-x.r;i++){const v=B(i),f=(i+.5)*X1/(w-x.l-x.r),z=inb(f)?v*q.v:v;if(z<v)seg2(g,x.l+i,x.Y(z),x.l+i,x.Y(v),k.red,1.6);seg2(g,x.l+i,x.Y(0),x.l+i,x.Y(z),k.mix,1.8)}
+ text(g,'거슬리는 고음',x.X(2600),x.Y(.55)-10,k.ink,'center')});
+const w2=fig('e2',(g,w,h,k)=>{const n0=1500,n=260,x=axes(g,w,h,k,{x:[0,n/fs*1000],y:[-2.4,2.4],xt:[0,10,20,30],xn:' 밀리초',yt:[0],title:'편집 전',top:26}),P=(d,c,l)=>curve(g,n,u=>[x.X(u*n/fs*1000),x.Y(d[n0+Math.round(u*n)])],c,l);P(src,k.mut,1.2);P(out,k.blue,3);text(g,'편집 후',x.l+58,15,k.blue)});
+player('ep',a,dt=>{q.set(q.v-dt*.7);if(q.v<=0)players.find(p=>p.o==a).play(false)},()=>{c.set(2600);b.set(200);q.set(1)});
+self.__drag($('e1'),x=>{const w=$('e1').clientWidth;c.set(Math.max(100,Math.min(3300,Math.round((x-44)/(w-58)*X1/10)*10)));if(q.v>.98)q.set(0)});go();
+const loud=d=>()=>{const L=N*2,o=new Float32Array(L);for(let i=0;i<L;i++)o[i]=.16*d()[i%N]*Math.min(1,i/200,(L-i)/900);return o};sound('es1',loud(()=>src),fs);sound('es2',loud(()=>out),fs)}
+
+/* 오일러 */
+{let t=3.2,d=1;const f=range('gf',v=>v.toFixed(2)+' Hz',()=>up()),th=()=>d*TAU*f.v*t;
+const a=fig('g1',(g,w,h,k)=>{const m=plane(g,w,h,k,Math.min(w/2-20,h/2-24),1.2),e=th(),p=m.P([cos(e),sin(e)]),x=m.P([cos(e),0]),y=m.P([0,sin(e)]);g.strokeStyle=k.ink;g.lineWidth=1.5;g.beginPath();g.arc(m.cx,m.cy,m.S,0,TAU);g.stroke();const sp=Math.abs(e)>TAU?Math.sign(e)*(Math.abs(e)%TAU):e;curve(g,80,u=>m.P([cos(sp*u),sin(sp*u)]),k.sun,6);seg2(g,...p,...x,k.line,1.5,[4,4]);seg2(g,...p,...y,k.line,1.5,[4,4]);seg2(g,m.cx,m.cy,...x,k.blue,6);seg2(g,m.cx,m.cy,...y,k.red,6);arrow(g,m.cx,m.cy,...p,k.rot,4);dot(g,...p,7,k.rot,k.ink);text(g,'실수축',w-4,m.cy-8,k.mut,'right');text(g,'허수축',m.cx+8,14,k.mut);text(g,'cos θ = '+n2(cos(e)),6,h-26,k.blue);text(g,'sin θ = '+n2(sin(e)),6,h-6,k.red)});
+const b=fig('g2',(g,w,h,k)=>{const T=10,u=Math.min(h*.2,70),x0=u*.95+10,y0=h*.42,L=w-x0-u*.7-14,P=(s,r,i)=>[x0+s/T*L+r*u*.55,y0+r*u*.42-i*u+s/T*h*.08],W=(s)=>{const e=d*TAU*f.v*s;return[cos(e),sin(e)]},n=400;const fl=-2.05;
+ const face=(c,q)=>{g.beginPath();q.forEach((v,i)=>g[i?'lineTo':'moveTo'](...P(...v)));g.closePath();g.fillStyle=c;g.globalAlpha=.13;g.fill();g.globalAlpha=1};face(k.red,[[0,-1.7,fl],[T,-1.7,fl],[T,-1.7,1.15],[0,-1.7,1.15]]);face(k.blue,[[0,-1.7,fl],[T,-1.7,fl],[T,1.2,fl],[0,1.2,fl]]);seg2(g,...P(0,0,0),...P(T,0,0),k.mut,1.3);g.globalAlpha=.85;curve(g,n,q=>P(q*T,W(q*T)[0],fl),k.blue,1.6);curve(g,n,q=>P(q*T,-1.7,W(q*T)[1]),k.red,1.6);g.globalAlpha=1;curve(g,n,q=>P(q*T,...W(q*T)),k.rot,1.4);const tt=t%T;curve(g,n,q=>P(q*tt,...W(q*tt)),k.rot,4);const z=W(tt),p=P(tt,...z);arrow(g,...P(tt,0,0),...p,k.ink,3);seg2(g,...p,...P(tt,z[0],fl),k.line,1.3,[4,4]);dot(g,...P(tt,z[0],fl),5,k.blue);dot(g,...P(tt,-1.7,z[1]),5,k.red);text(g,'바닥 그림자 = cos',8,h-8,k.blue);text(g,'시간 10초',w-6,h-8,k.mut,'right');text(g,'뒷벽 그림자 = sin',8,15,k.red)});
+const up=()=>{redo(a,b);$('gsay').textContent=`t = ${t.toFixed(1)}초, 지금까지 ${(f.v*t).toFixed(2)}바퀴. 한 바퀴에 ${(1/f.v).toFixed(1)}초 걸립니다.`};
+player('gp',a,dt=>{t=(t+dt)%10;up()});seg('gd',v=>{d=+v;up()});up();
+const tt=range('tt',v=>v.toFixed(2)+' rad',()=>redo(c)),tn=range('tn',v=>v+'개',()=>redo(c));
+const c=fig('g3',(g,w,h,k)=>{const D=[[1,0],[0,1],[-1,0],[0,-1]],pt=[[0,0]];let q=1;for(let n=0;n<14;n++){if(n)q*=tt.v/n;const l=pt[n];pt.push([l[0]+D[n%4][0]*q,l[1]+D[n%4][1]*q])}const xs=pt.map(p=>p[0]).concat(1,-1),ys=pt.map(p=>p[1]).concat(1,-1),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),S=Math.min((w-60)/(x1-x0),(h-76)/(y1-y0)),ox=w/2-S*(x0+x1)/2,oy=h/2+20+S*(y0+y1)/2,P=p=>[ox+S*p[0],oy-S*p[1]];
+ const o=P([0,0]);seg2(g,16,o[1],w-16,o[1],k.line);seg2(g,o[0],8,o[0],h-8,k.line);g.strokeStyle=k.mut;g.lineWidth=1.5;g.beginPath();g.arc(...o,S,0,TAU);g.stroke();const T=P([cos(tt.v),sin(tt.v)]);dot(g,...T,9,k.sun,k.ink);
+ for(let n=0;n<tn.v;n++)arrow(g,...P(pt[n]),...P(pt[n+1]),n%2?k.red:k.blue,3.5);const l=pt[tn.v];text(g,`현재 합: ${n2(l[0])} ${l[1]<0?'−':'+'} ${Math.abs(l[1]).toFixed(2)}i`,8,18,k.ink);text(g,`목표 e^(iθ): ${n2(cos(tt.v))} ${sin(tt.v)<0?'−':'+'} ${Math.abs(sin(tt.v)).toFixed(2)}i`,8,38,k.sunt)});
+let ac2=0;const p=player('tp',c,dt=>{ac2+=dt;if(ac2>.7){ac2=0;tn.v>=14?p.play(false):tn.set(tn.v+1)}},()=>{tn.set(1);ac2=0});tn.user=()=>p.play(false)}
+
+/* 평균 → 적분 */
+{const s={c:1,p:[{f:3,a:1}]},T=4.5,A=(N,f)=>{let x=0,y=0;for(let i=0;i<N;i++){const z=wpt(s,f,i*T/N);x+=z[0];y+=z[1]}return[x/N,y/N]};
+const N=range('nn',v=>v+'개',()=>up()),f=range('nf',hz,()=>up());
+const a=fig('n1',(g,w,h,k)=>{const m=plane(g,w,h,k,Math.min(w/2-14,h/2-20),2,'감긴 그래프 위의 점들');g.globalAlpha=.3;wind(g,m,s,f.v,T,k.blue,1.5);g.globalAlpha=1;for(let i=0;i<N.v;i++)dot(g,...m.P(wpt(s,f.v,i*T/N.v)),4,k.blue);const e=m.P(FT(s,f.v,T).map(v=>v/T));com(g,m,k,A(N.v,f.v),9);seg2(g,e[0]-7,e[1]-7,e[0]+7,e[1]+7,k.red,3);seg2(g,e[0]-7,e[1]+7,e[0]+7,e[1]-7,k.red,3)});
+const b=fig('n2',(g,w,h,k)=>{const x=axes(g,w,h,k,{x:[3,160],y:[-1.1,2.1],xt:[3,40,80,120,160],xn:'개',yt:[-1,0,1,2],title:'점의 수에 따른 평균의 x좌표'}),L=FT(s,f.v,T)[0]/T;curve(g,157,u=>{const n=3+Math.round(u*157);return[x.X(n),x.Y(A(n,f.v)[0])]},k.blue,2);seg2(g,x.l,x.Y(L),w-x.r,x.Y(L),k.red,2,[7,5]);text(g,'적분값 '+n2(L),w-x.r,x.Y(L)-10,k.red,'right');dot(g,x.X(N.v),x.Y(A(N.v,f.v)[0]),8,k.sun,k.ink)});
+const up=()=>{redo(a,b);const z=A(N.v,f.v),e=FT(s,f.v,T).map(v=>v/T),d=Math.hypot(z[0]-e[0],z[1]-e[1]);$('nsay').textContent=`점 ${N.v}개 평균 (${n2(z[0])}, ${n2(z[1])}), 적분값 (${n2(e[0])}, ${n2(e[1])}), 차이 ${d.toFixed(3)}`};
+let q=0;const p=player('np',a,dt=>{q+=dt*14;if(q>=1){N.set(Math.min(160,N.v+Math.floor(q)));q%=1;if(N.v>=160)p.play(false)}},()=>N.set(3));N.user=()=>p.play(false);up()}
+
+/* 시간 길이 */
+{const s={c:0,p:[{f:2,a:1}]},T=range('dT',v=>v.toFixed(1)+' s',()=>up()),f=range('df',hz,()=>up());
+const a=fig('d1',(g,w,h,k)=>{const m=plane(g,w,h,k,Math.min(w/2-10,h/2-22),1.1,'감긴 그래프와 무게중심');wind(g,m,s,f.v,T.v,k.red,1.5);com(g,m,k,FT(s,f.v,T.v).map(v=>v/T.v),9)});
+const b=fig('d2',(g,w,h,k)=>{text(g,'적분이 쌓이는 길',6,15,k.ink);const S=Math.min((w-24)/6.6,(h-40)/6.6),ox=12+S*.5,oy=h/2+8,P=z=>[ox+S*z[0],oy-S*z[1]];seg2(g,6,oy,w-6,oy,k.line,1.3);seg2(g,ox,26,ox,h-4,k.line,1.3);for(let i=1;i<=6;i++){seg2(g,ox+S*i,oy-4,ox+S*i,oy+4,k.mut);text(g,i,ox+S*i,oy+20,k.mut,'center')}curve(g,Math.ceil(T.v*60),u=>P(FT(s,f.v,Math.max(1e-6,u*T.v))),k.red,2);const z=FT(s,f.v,T.v);arrow(g,ox,oy,...P(z),k.ink,3);dot(g,...P(z),8,k.sun,k.ink)});
+const c=fig('d3',(g,w,h,k)=>{const x=axes(g,w,h,k,{x:[1,3],y:[-1.5,6.4],xt:[1,1.5,2,2.5,3],xn:' Hz',yt:[0,2,4,6],title:'퓨리에 변환의 실수부 (÷T 없음)'}),n=w*1.3,C=(t,c,l,d)=>curve(g,n,u=>[x.X(1+2*u),x.Y(FT(s,1+2*u,t)[0])],c,l,d);C(3,k.mut,1.4,[3,4]);C(6,k.mut,1.4,[8,4]);C(T.v,k.red,3);text(g,'T=3',x.X(2.2),x.Y(1.5)-4,k.mut);text(g,'T=6',x.X(2.1),x.Y(3)-4,k.mut);dot(g,x.X(f.v),x.Y(FT(s,f.v,T.v)[0]),8,k.sun,k.ink)});
+const up=()=>{redo(a,b,c);const z=FT(s,f.v,T.v),r=Math.hypot(...z);$('dsay').textContent=`무게중심까지 거리 ${(r/T.v).toFixed(2)} × ${T.v.toFixed(1)}초 = 퓨리에 변환의 크기 ${r.toFixed(2)}`};
+const p=player('dp',a,dt=>{T.set(T.v+Math.max(.05,dt*1.2));if(T.v>=12)p.play(false)},()=>T.set(.5));T.user=()=>p.play(false);up()}
+
+/* 위상 */
+{const T=4.5,ph=range('ph',v=>v+'°',()=>up()),S=()=>({c:0,p:[{f:3,a:1,p:ph.v*PI/180}]});
+const a=fig('p1',(g,w,h,k)=>{const m=plane(g,w,h,k,Math.min(w/2-14,h/2-22),1.05,'f = 3으로 감은 모습'),z=FT(S(),3,T).map(v=>v/T);g.strokeStyle=k.sunt;g.lineWidth=1.5;g.setLineDash([4,5]);g.beginPath();g.arc(m.cx,m.cy,m.S/2,0,TAU);g.stroke();g.setLineDash([]);wind(g,m,S(),3,T,k.blue,2.6);com(g,m,k,z,10)});
+const b=fig('p2',(g,w,h,k)=>{const x=axes(g,w,h,k,{x:[1.5,4.5],y:[-.6,.6],xt:[2,3,4],xn:' Hz',yt:[-.5,0,.5],l:42,title:''}),n=w*1.2;[['abs',k.ink,3.4,'크기'],['re',k.blue,2.2,'실수부(x)'],['im',k.red,2.2,'허수부(y)']].forEach(([m,c,l,t],i)=>{curve(g,n,u=>[x.X(1.5+3*u),x.Y(pick(FT(S(),1.5+3*u,T),m)/T)],c,l);text(g,t,x.l+i*78,15,c)});dot(g,x.X(3),x.Y(pick(FT(S(),3,T),'abs')/T),8,k.sun,k.ink)});
+const up=()=>{redo(a,b);const z=FT(S(),3,T).map(v=>v/T);$('psay').textContent=`c(3) = ${n2(z[0])} ${z[1]<0?'−':'+'} ${Math.abs(z[1]).toFixed(2)}i, 크기 ${Math.hypot(...z).toFixed(2)}, 각도 ${Math.round((Math.atan2(z[1],z[0])*180/PI+360)%360)}°`};
+const p=player('pp',a,dt=>ph.set((ph.v+Math.max(1,Math.round(dt*50)))%360));ph.user=()=>p.play(false);up()}
+
+/* 무한 구간 */
+{const s=range('ls',v=>v.toFixed(2)+' s',()=>up()),a=fig('l1',(g,w,h,k)=>{const x=axes(g,w,h,k,{x:[-3,3],y:[-1.1,1.1],xt:ints(-3,3),xn:' 초',yt:[-1,0,1],title:'신호: 종 모양으로 잦아드는 3 Hz'}),e=t=>Math.exp(-PI*t*t/s.v**2);for(const q of[1,-1])curve(g,200,u=>[x.X(-3+6*u),x.Y(q*e(-3+6*u))],k.mut,1.3,[4,4]);curve(g,w*1.5,u=>{const t=-3+6*u;return[x.X(t),x.Y(e(t)*cos(TAU*3*t))]},k.blue,2.4)});
+const b=fig('l2',(g,w,h,k)=>{const x=axes(g,w,h,k,{x:[0,6],y:[0,1.15],xt:ints(0,6),xn:' Hz',yt:[0,1],title:'변환 ĝ(f), 최고 높이를 1로 맞춤'}),F=f=>Math.exp(-PI*s.v**2*(f-3)**2)+Math.exp(-PI*s.v**2*(f+3)**2);g.beginPath();g.moveTo(x.X(0),x.Y(0));for(let i=0;i<=w;i++)g.lineTo(x.X(6*i/w),x.Y(F(6*i/w)));g.lineTo(x.X(6),x.Y(0));g.fillStyle=k.sun;g.fill();curve(g,w*1.2,u=>[x.X(6*u),x.Y(F(6*u))],k.ink,2.4)});
+const up=()=>{redo(a,b);$('limsay').textContent=`시간 폭 ${s.v.toFixed(2)}초 × 주파수 폭 ${(1/s.v).toFixed(2)} Hz = 1. 한쪽을 좁히면 다른 쪽이 넓어집니다.`};let d=1;const p=player('lmp',a,dt=>{let v=s.v+d*Math.max(.01,dt*.5);if(v>=3||v<=.2)d*=-1;s.set(v)});s.user=()=>p.play(false);up()}
+
+/* 역변환 */
+{let t=.62;const n=range('vn',v=>v+'개',()=>redo(a)),a=fig('v1',(g,w,h,k)=>{const left=Math.min(w*.4,h),R=left*.3,cx=left/2,cy=h/2,P=2.4;let x=cx,y=cy;seg2(g,0,cy,w,cy,k.line);
+ for(let i=0;i<n.v;i++){const m=2*i+1,r=R*4/PI/m,e=TAU*m*t/P;g.strokeStyle=k.line;g.lineWidth=1.2;g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();const X=x+r*cos(e),Y=y-r*sin(e);arrow(g,x,y,X,Y,[k.red,k.rot,k.blue,k.mix][i%4],i<4?3:2);x=X;y=Y}
+ const x0=left+18,W=w-x0-10,V=u=>{let v=0;for(let i=0;i<n.v;i++){const m=2*i+1;v+=4/PI/m*sin(TAU*m*u/P)}return v},sp=6;
+ const Q=u=>{const v=((u%P)+P)%P;return v<P/2?1:-1};curve(g,W|0,u=>[x0+u*W,cy-R*Q(t-u*sp)],k.line,2);curve(g,W*2|0,u=>[x0+u*W,cy-R*V(t-u*sp)],k.ink,3);seg2(g,x,y,x0,y,k.mut,1.3,[4,4]);dot(g,x,y,7,k.sun,k.ink);dot(g,x0,y,7,k.sun,k.ink);text(g,'왼쪽 끝이 지금, 오른쪽이 과거',w-10,h-6,k.mut,'right');text(g,'주파수마다 화살표 하나',6,15,k.ink)});
+player('vp',a,dt=>{t+=dt*.55;redo(a)})}
+
+/* 복사, 문제 */
+$('copy').onclick=async e=>{try{await navigator.clipboard.writeText($('py').textContent);e.target.textContent='복사했습니다'}catch{const r=document.createRange();r.selectNodeContents($('py'));getSelection().removeAllRanges();getSelection().addRange(r);e.target.textContent='선택했습니다. 직접 복사하세요'}setTimeout(()=>e.target.textContent='코드 복사',2500)};
+const Q=[['3 Hz 신호(0과 2 사이)를 감아 잎이 두 장인 도형을 만들려면 감는 주파수는?',['1/2 Hz','1 Hz','3/2 Hz','2 Hz'],2,'한 바퀴에 들어가는 주기의 수가 잎의 수입니다. 3 ÷ f = 2이므로 f = 3/2입니다.'],
+['주기가 3초인 파동과 5초인 파동을 더하면 몇 초마다 마루가 다시 겹칠까요?',['6초','15초','24초','33초'],1,'3과 5의 최소공배수인 15초입니다.'],
+['2 Hz 코사인을 보는 시간을 3초에서 6초로 늘리면 ĝ(2)의 크기는?',['그대로','1.5에서 3으로','3에서 6으로','절반으로'],1,'높이는 T/2입니다. 무게중심은 0.5로 그대로이고 곱하는 시간만 두 배가 됩니다.'],
+['신호에서 평균값을 빼면 변환에서 무엇이 바뀔까요?',['모든 봉우리가 낮아진다','3 Hz 봉우리가 사라진다','0 근처 봉우리만 사라진다'],2,'평균값은 0 Hz 성분입니다. 선형성 때문에 나머지는 그대로입니다.'],
+['같은 소리를 0.1초 늦게 녹음했습니다. 주파수별 크기 |ĝ(f)|는?',['그대로','작아진다','주파수가 옮겨 간다'],0,'시간 이동은 크기가 1인 회전 인자를 곱하는 일이라 각도만 바뀝니다.']];
+$('qz').innerHTML=Q.map((q,i)=>`<div class="q"><p>${q[0]}</p><div>${q[1].map((o,j)=>`<button data-q="${i}" data-j="${j}">${o}</button>`).join('')}</div><p class="a" id="qa${i}" aria-live="polite" hidden></p></div>`).join('');
+$('qz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=Q[b.dataset.q],ok=+b.dataset.j==q[2],a=$('qa'+b.dataset.q);[...b.parentNode.children].forEach(x=>x.setAttribute('aria-pressed',x==b));a.hidden=false;a.textContent=ok?'맞습니다. '+q[3]:'다시 감아 보세요. '+(+b.dataset.q==0?'한 바퀴 동안 신호가 몇 번 오르내리는지 세면 됩니다.':'해당 그림의 슬라이더를 움직여 확인할 수 있습니다.')};
+/* 다른 페이지 안에 끼워 넣어도 목차와 바깥 링크가 제대로 움직이게 */
+document.querySelectorAll('a[href^="http"]').forEach(a=>{a.target='_blank';a.rel='noopener'});
+document.querySelector('.nav').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();scrollTo({top:$(a.hash.slice(1)).getBoundingClientRect().top+scrollY-e.currentTarget.offsetHeight})});
+requestAnimationFrame(loop);
+}
+</script></body></html>

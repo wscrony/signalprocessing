@@ -8,12 +8,22 @@ from starlette.routing import Route
 from sp import course, ui
 
 GUIDE_PATH = "lecture-01-subtitle"
+FOURIER_PATH = "fourier"
+FOURIER_GUIDE_PATH = "fourier-subtitle"
+
+
+def _beside(request: Request, path: str) -> RedirectResponse:
+    # A relative Location keeps Community Cloud's iframe prefix intact.
+    query = f"?{request.url.query}" if request.url.query else ""
+    return RedirectResponse(f"../{path}{query}")
 
 
 async def guide_redirect(request: Request) -> RedirectResponse:
-    # A relative Location keeps Community Cloud's iframe prefix intact.
-    query = f"?{request.url.query}" if request.url.query else ""
-    return RedirectResponse(f"../{GUIDE_PATH}{query}")
+    return _beside(request, GUIDE_PATH)
+
+
+async def fourier_redirect(request: Request) -> RedirectResponse:
+    return _beside(request, FOURIER_GUIDE_PATH)
 
 
 def main() -> None:
@@ -33,6 +43,12 @@ def main() -> None:
         "": [
             st.Page("lectures/home.py", title="Signal Processing", icon=":material/home:", default=True),
             st.Page("lectures/lec01/guide.py", title="1강 영상 해설", url_path=GUIDE_PATH, visibility="hidden"),
+            st.Page(
+                "lectures/fourier/guide.py",
+                title="퓨리에 변환 영상 해설",
+                url_path=FOURIER_GUIDE_PATH,
+                visibility="hidden",
+            ),
         ],
         "Introduction and Background": [
             st.Page(
@@ -44,6 +60,14 @@ def main() -> None:
             for lec in course.LECTURES
             if lec.ready
         ],
+        "특별 시뮬레이터": [
+            st.Page(
+                "lectures/fourier/page.py",
+                title="퓨리에 변환",
+                url_path=FOURIER_PATH,
+                icon=":material/graphic_eq:",
+            ),
+        ],
     }
     st.navigation(pages).run()
 
@@ -53,4 +77,10 @@ if __name__ == "__main__":
 else:
     # The CLI discovers the ASGI app on import. The script itself is executed
     # as __main__ on each rerun, just as it is by Streamlit's AppTest.
-    app = st.App(__file__, routes=[Route("/lecture-01/subtitle", guide_redirect)])
+    app = st.App(
+        __file__,
+        routes=[
+            Route("/lecture-01/subtitle", guide_redirect),
+            Route("/fourier/subtitle", fourier_redirect),
+        ],
+    )
