@@ -39,7 +39,8 @@ def practice():
     topics = ROOT / "assets" / "lecture01" / "topics"
     vtt = "\n".join((topics / f"{i}.ko.vtt").read_text(encoding="utf-8").removeprefix("WEBVTT") for i in (11, 12, 13))
     captions = sections(re.sub(r"^.*-->.*$", "", vtt, flags=re.MULTILINE), r"^NOTE (\d{2})[^\n]*")
-    return extract("notes", 13), extract("solutions", 4), captions
+    # pdftotext counts physical sheets. Notes label 13 follows three supplementary sheets.
+    return extract("notes", 16), extract("solutions", 4), captions
 
 
 def vectors(text):

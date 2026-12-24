@@ -19,6 +19,13 @@ ECG noise 제거와 M의 trade-off, moving average 창 animation, σ²/M 확인,
 image blur 복원(역필터와 정규화), radar 거리와 속도 추정, model 차수와 오차, inner product 탐색기,
 누적 합(가속도에서 거리까지), 평균의 불확실성. 확인 문제 14개와 quiz 16문제가 있습니다.
 
+### 1강 인쇄 자료
+
+[강의 노트](output/pdf/lecture-01-notes.pdf)는 기존 18쪽과 보충 설명 3쪽을 합쳐 총 21쪽입니다.
+사진 복원은 06A와 06B를 읽은 뒤 06쪽에서, 메아리 제거는 07A를 읽은 뒤 07쪽에서 직접 계산해 보세요.
+영상과 [정답 및 풀이](output/pdf/lecture-01-solutions.pdf)에서 안내하는 번호는 각 장 하단과 PDF 목차에 표시됩니다.
+[노트 다시 만들기](tools/notes/README.md)에 인쇄 자료를 만드는 절차가 있습니다.
+
 ## 실행
 
 ```bash

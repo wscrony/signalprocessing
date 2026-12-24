@@ -10,8 +10,8 @@ import pandas as pd
 import streamlit as st
 from PIL import Image
 
+from lectures.lec01 import checkpoint, echo_steps, inverse_demo, pattern_lab, pixel_lab, stripe_lab
 from lectures.lec01 import common as cm
-from sp import diagram as dg
 from sp import dsp, quiz, signals, theme, ui
 
 NOISE_LEVELS = [0.0, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05]
@@ -22,37 +22,12 @@ def _fmt_lambda(v: float) -> str:
     return f"{v:.0e}".replace("e-0", "e-")
 
 
-def _model_diagram() -> None:
-    b = dg.text(26, 44, "f", "t-math") + dg.text(26, 64, "원래 signal", "t-sub")
-    b += dg.arrow(62, 40, 128, 40)
-    b += dg.box(130, 10, 170, 60, "Distortion", "규칙 h를 따른다")
-    b += dg.arrow(300, 40, 366, 40)
-    b += dg.plus(380, 40)
-    b += dg.text(380, 122, "w", "t-math") + dg.text(398, 122, "noise", "t-sub", anchor="start")
-    b += dg.arrow(380, 102, 380, 54)
-    b += dg.arrow(392, 40, 478, 40, "g 관측")
-    b += dg.box(480, 10, 190, 60, "보정", "h를 거꾸로 적용", kind="bx-accent")
-    b += dg.arrow(670, 40, 746, 40)
-    b += dg.text(776, 44, "f̂ ≈ f", "t-math")
-    dg.render(
-        b,
-        820,
-        134,
-        "원래 signal f가 규칙 h를 따르는 distortion을 겪고 noise w가 더해져 관측 g가 되며, "
-        "h를 거꾸로 적용해 f에 가까운 결과를 얻는 block diagram",
-        max_width=860,
-    )
-
-
-# --------------------------------------------------------------------------
-# 1-D: echo
-# --------------------------------------------------------------------------
 @st.fragment
 def _echo() -> None:
     fs = 8000
     with ui.sim("메아리를 더한 뒤 빼 보기", "echo"):
         c1, c2, c3 = st.columns([1, 1, 1.1], vertical_alignment="bottom")
-        d_ms = c1.slider("메아리 지연 D (ms)", 100, 400, 250, 10, key="ec_d", persist_state="session")
+        d_ms = c1.slider("Echo Delay τ (ms)", 100, 400, 250, 10, key="ec_d", persist_state="session")
         a = c2.slider("메아리 세기 a", 0.2, 0.9, 0.6, 0.05, key="ec_a", persist_state="session")
         exact = c3.toggle("Echo의 D와 a를 정확히 안다", value=True, key="ec_exact", persist_state="session")
         if exact:
@@ -278,16 +253,9 @@ def _deblur() -> None:
                 "가운데 어딘가가 가장 좋습니다. Noise 제거에서 M을 고를 때와 같은 구조입니다."
             )
         ui.data_note(
-            "합성 image를 계산으로 흐리게 하고 noise를 더했습니다. 계산은 image가 상하좌우로 이어져 있다고 "
-            "가정하는 FFT로 합니다."
+            "합성 사진의 위아래와 좌우가 이어진다고 가정하고, Fourier Transform을 빠르게 계산하는 "
+            "Fast Fourier Transform (FFT)을 썼습니다."
         )
-        st.markdown(
-            "**노트 6쪽 · 한 Frequency의 Gain**　사진 전체의 Noise SD와 구분해서, "
-            "한 무늬에 $F=0.6$, $H=0.01$, $W=0.002$를 넣습니다. "
-            "Inverse Filter는 $1/H$, Regularized Inverse는 $H/(H^2+\\lambda)$를 곱합니다. "
-            "노트의 $\\lambda=0.001$은 위 조절 막대의 1e-3입니다."
-        )
-        st.caption("Output을 구할 때는 Gain에 관측값 G = HF + W를, 남은 Noise를 구할 때는 W만 곱하세요.")
     ui.try_it(
         [
             "Noise를 **0**으로 두고 **역필터**를 고르세요. 흐림 크기가 2 이하라면 원본과 구별할 수 없을 만큼 돌아옵니다. "
@@ -360,7 +328,7 @@ Q_INVERSE = quiz.Choice(
     explain="Blur는 가는 무늬를 $|H| \\approx 0$배로 줄입니다. 역필터는 이를 되돌리려고 $1/|H|$라는 큰 수를 "
     "곱하는데, 관측값은 '줄어든 signal + noise'이므로 noise도 같은 배율로 커집니다. 정규화는 이 배율에 "
     "상한을 두어 noise 증폭을 막는 대신 가는 무늬를 일부 포기합니다.",
-    hint="아래쪽 '곱해지는 배율' 그래프에서 역필터 곡선의 오른쪽 끝을 보세요.",
+    hint="위쪽 ‘더 살펴보기’ 그래프에서 역필터 곡선의 오른쪽 끝을 보세요.",
     level="상",
 )
 
@@ -397,101 +365,176 @@ def _hand_example() -> None:
     )
 
 
-def render() -> None:
-    ui.key_idea(
-        "**통화 중 울리는 내 목소리와 흐릿한 사진은 무엇이 같을까요?** 둘 다 원래 신호에 "
-        "다른 시점이나 위치의 신호가 섞인 경우입니다. 섞이는 규칙을 알면 왜곡을 줄일 수 있습니다.",
-        key="dist",
-    )
-
-    ui.heading("왜곡이 생기는 두 가지 예", "개념")
+def _photo_model() -> None:
+    ui.heading("검정과 흰색 사이에 회색이 생긴 이유", "개념")
     st.markdown(
-        "- **메아리**(echo) · 지금 소리에 조금 전 소리가 작게 섞입니다. 몇 초 늦게 돌아오는지 알아야 합니다.\n"
-        "- **흐림**(blur) · 한 점에 모여야 할 빛이 주변 픽셀에 섞입니다. 어느 방향으로 얼마나 퍼졌는지 알아야 합니다."
+        "사진은 작은 칸인 **Pixel**마다 밝기를 적은 **Signal**입니다. 검정은 0, 흰색은 1로 표시해 볼게요. "
+        "한 점의 빛이 이웃으로 퍼져 경계가 흐려지는 현상을 **Blur**라고 합니다."
     )
-    _model_diagram()
+    stripe_lab.render()
     st.markdown(
-        "이렇게 일정한 규칙에 따라 신호의 모양이 달라지는 현상을 **왜곡**(distortion)이라고 합니다. "
-        "규칙을 거꾸로 적용하면 원래 신호에 가까워질 수 있지만, 함께 섞인 잡음까지 커질 수 있습니다."
-    )
-
-    ui.heading("메아리 실험 · echo를 식으로 지우기", "수식")
-    ui.formula(
-        r"y[n] = x[n] + a\,x[n-D] \qquad\Longrightarrow\qquad \hat{x}[n] = y[n] - a\,\hat{x}[n-D]",
-        key="echo",
-        symbols={
-            "x[n]": "원래 signal",
-            "y[n]": "echo가 낀 관측값",
-            "a": "echo의 세기 (0과 1 사이)",
-            "D": "echo의 지연 (sample 수)",
-            r"\hat{x}[n]": "보정 결과. 이미 구한 $\\hat{x}[n-D]$를 써서 앞에서부터 차례로 계산",
-        },
-    )
-    st.markdown(
-        "왼쪽 식이 distortion의 model이고, 오른쪽 식은 그것을 $x[n]$에 대해 푼 것입니다. "
-        "중요한 점은 오른쪽 식에 $a$와 $D$가 들어 있다는 것입니다. **Distortion의 규칙을 모르면 보정식을 쓸 수 없습니다.**"
-    )
-    _echo()
-
-    ui.heading("사진 실험 · 점 하나가 퍼지는 모양", "개념")
-    st.markdown(
-        "Image의 blur도 '이웃과 섞인다'는 점에서 echo와 같은 종류의 식입니다. 섞이는 방식을 "
-        "**point spread function**(PSF) $h$라고 합니다. 점 하나를 찍었을 때 그것이 어떻게 퍼지는지를 나타내는 "
-        "작은 image입니다."
-    )
-    ui.formula(
-        r"g[m, n] = \sum_{i}\sum_{j} h[i, j]\; f[m-i,\ n-j] \;+\; w[m, n]",
-        key="blur",
-        symbols={
-            "f[m, n]": "원래의 선명한 image (알고 싶은 것)",
-            "h[i, j]": "PSF. 가로로 $j$, 세로로 $i$만큼 떨어진 이웃이 섞이는 비율. 모두 더하면 1",
-            "g[m, n]": "관측한 흐린 image",
-            "w[m, n]": "noise",
-        },
+        "점 하나가 어디에 얼마나 퍼지는지 나타내는 모양을 **Point Spread Function** (PSF)이라고 부릅니다. "
+        "같은 규칙을 모든 점에 적용해 겹치는 빛을 더하는 계산이 **Convolution**입니다."
     )
     psf_g = dsp.psf_preview(dsp.gaussian_psf((64, 64), 2.0), 8)
     psf_m = dsp.psf_preview(dsp.motion_psf((64, 64), 11), 8)
-    p1, p2, p3 = st.columns([1, 1, 3], vertical_alignment="center")
-    p1.image(np.kron(psf_g / psf_g.max(), np.ones((8, 8))), caption="초점 흐림의 PSF (크기 2)", width="stretch")
-    p2.image(np.kron(psf_m / psf_m.max(), np.ones((8, 8))), caption="흔들림의 PSF (거리 11)", width="stretch")
-    p3.markdown(
-        "초점이 흐리면 점이 둥글게 퍼지고, 카메라가 가로로 흔들리면 점이 가로 줄이 됩니다. "
-        "흐린 image는 원본의 모든 점을 이 모양으로 바꿔서 겹쳐 놓은 것입니다. 보정은 이 겹침을 풀어내는 계산입니다. "
-        "아래 simulator는 그 계산을 대신 해 줍니다. 어떻게 계산하는지보다 **무엇을 알아야 하고 어디서 "
-        "실패하는지**에 집중하세요."
+    with st.container(key="psf-demo"):
+        p1, p2, p3 = st.columns([1, 1, 3], vertical_alignment="center")
+        p1.image(np.kron(psf_g / psf_g.max(), np.ones((8, 8))), caption="초점이 빗나간 점", width="stretch")
+        p2.image(np.kron(psf_m / psf_m.max(), np.ones((8, 8))), caption="가로로 흔들린 점", width="stretch")
+        p3.markdown(
+            "첫 그림은 중앙이 가장 밝고 멀어질수록 어두운 **Gaussian Blur**입니다. "
+            "두 번째는 촬영 중 카메라가 움직여 점이 선으로 늘어진 **Motion Blur**입니다. "
+            "같은 글자도 어느 쪽으로 퍼졌는지에 따라 복원 방법이 달라집니다."
+        )
+    ui.heading("노트 06B · 2D 사진에서 한 칸 계산하기", "예제")
+    st.markdown(
+        "이제 8행 × 8열 사진입니다. 왼쪽 위를 [0, 0]으로 세고 [행 m, 열 n]으로 위치를 표시합니다. "
+        "원본의 각 칸을 f, 흐려진 값을 b, 센서가 더한 Noise를 w, 최종 관측값을 g라고 부르겠습니다. "
+        "첫 실험의 ‘강하게’ 설정인 ¼, ½, ¼로 좌우를 섞고 같은 비율로 위아래도 섞습니다. "
+        "가운데 칸의 비율은 ½ × ½ = 4/16이고 대각선은 ¼ × ¼ = 1/16입니다."
     )
-    _deblur()
+    pixel_lab.render()
+    st.markdown(
+        "모든 칸에서 이렇게 이웃의 밝기를 섞는 일을 별표로 줄여 씁니다. **h**는 방금 쓴 아홉 개의 비율입니다. "
+        "같은 위치에 Noise를 더하면 관측 사진이 됩니다."
+    )
+    st.latex(r"g=h*f+w")
+    with st.expander("식으로 읽기 · 이웃의 밝기를 얼마나 가져올까요?"):
+        st.markdown(
+            "사진의 세로와 가로 위치를 $m,n$으로 씁니다. $f$는 원본, $g$는 관측 사진, $w$는 더해진 Noise입니다. "
+            "$h[i,j]$는 세로로 $i$칸, 가로로 $j$칸 떨어진 점에서 오는 빛의 비율이고, 비율의 합은 1입니다. "
+            "$\\sum$는 각 점에서 온 양을 모두 더하라는 기호입니다."
+        )
+        st.latex(r"g[m,n]=\sum_i\sum_j h[i,j]\,f[m-i,n-j]+w[m,n]")
+        st.markdown(
+            "이 식을 짧게 쓰면 $g=h*f+w$입니다. 여기서 $*$는 방금 한 Convolution입니다. "
+            "한 줄에서 왼쪽, 가운데, 오른쪽을 ¼, ½, ¼씩 섞은 것도 같은 계산입니다."
+        )
 
-    ui.heading("왜 역필터는 잡음에 약할까요?", "수식")
-    with ui.step(1, "Blur는 가는 무늬일수록 더 많이 줄인다", "db1"):
+
+def _undo_one_pattern() -> None:
+    pattern_lab.render()
+    st.markdown(
+        "실제로는 찍힌 사진에서 **G**를 구하고, 카메라를 미리 시험하거나 흐림을 추정해 **H**를 얻습니다. "
+        "원래 무늬 **F**와 이번에 더해진 **W**는 모릅니다. 지금부터 H는 알고 있다고 가정합니다."
+    )
+    with ui.step(2, "절반으로 줄어든 값을 어떻게 되돌릴까요?", "inverse-photo"):
         st.markdown(
-            "넓은 면은 이웃과 섞여도 값이 그대로지만, 가는 줄무늬는 밝은 줄과 어두운 줄이 섞여 회색이 됩니다. "
-            "Test chart 아래쪽 줄무늬가 오른쪽(가는 쪽)부터 사라지는 것이 이것입니다. 무늬의 촘촘함마다 "
-            "blur가 곱하는 배율을 $|H|$라 하면, 가는 무늬에서 $|H|$는 0에 가깝습니다."
+            "먼저 Noise가 없다고 놓습니다. 원래 크기의 절반이 0.30이면 원래 크기는 0.60입니다. "
+            "같은 계산을 문자로 쓰려면 양변을 H로 나눕니다."
         )
-    with ui.step(2, "역필터는 줄어든 만큼 다시 곱한다", "db2"):
-        st.markdown("관측값은 무늬마다 '배율이 곱해진 원본 + noise'입니다. 역필터는 이것을 $H$로 나눕니다.")
-        st.latex(r"G = H\,F + W \qquad\Longrightarrow\qquad \hat{F} = \frac{G}{H} = F + \frac{W}{H}")
+        st.latex(r"\begin{aligned}0.50\,F&=0.30\\ F&=0.30/0.50=0.60\end{aligned}")
+        st.latex(r"HF=G \ \Rightarrow\ F=G/H \quad(H\ne 0)")
         st.markdown(
-            "원본 $F$는 정확히 돌아오지만 noise가 $1/H$배가 됩니다. $|H|$가 $10^{-6}$인 무늬에서는 noise가 "
-            "100만 배로 커집니다. 눈에 보이지 않던 noise가 image 전체를 덮는 이유입니다."
+            "입력값을 다른 값으로 바꾸는 계산 규칙을 **Filter**라고 합니다. "
+            "앞에서 일어난 변화를 거꾸로 푸는 규칙이 **Inverse Filter** (역필터)입니다. "
+            "실제 사진에서는 이렇게 얻은 값이 원본과 다를 수 있어 **Estimate**라고 하고, $\\hat F$처럼 표시합니다."
         )
-    with ui.step(3, "정규화: 곱하는 배율에 상한을 둔다", "db3"):
-        st.latex(r"\hat{F} = \frac{H^{*}}{|H|^{2} + \lambda}\; G")
+    inverse_demo.render()
+    with ui.step(3, "같은 0.32가 두 방법으로 나옵니다", "unknown-noise"):
+        st.latex(r"0.50\times0.60+0.02=0.32")
+        st.latex(r"0.50\times0.64+0=0.32")
         st.markdown(
-            "$|H|$가 큰 곳(굵은 무늬)에서는 $\\lambda$가 무시되어 역필터와 같고, $|H|$가 작은 곳(가는 무늬)에서는 "
-            "분모가 $\\lambda$에 막혀 배율이 커지지 못합니다. 가는 무늬를 일부 포기하는 대신 noise 증폭을 막습니다. "
-            "아래에서 세 배율을 직접 비교해 보세요."
+            "두 경우 모두 관측값을 0.50으로 나누면 0.64입니다. 첫 번째 경우에는 0.04만큼 틀립니다. "
+            "만약 Noise까지 따로 알았다면 $F=(G-W)/H$로 풀 수 있었겠죠. "
+            "W를 모르는 채로 나눌 때 어떤 일이 일어나는지 식에 넣어 봅시다."
+        )
+        st.latex(r"\hat F=\frac{G}{H}=\frac{HF+W}{H}=F+\frac{W}{H}")
+        st.markdown(
+            "**H = 0**이면 원래 무늬의 정보가 사라져 나눌 수 없습니다. "
+            "검정과 흰색이 모두 회색으로 바뀐 경우가 그 예입니다. "
+            "**H가 0에 가까우면** 작은 Noise도 크게 증폭됩니다."
+        )
+
+
+def _regularization() -> None:
+    with ui.step(4, "너무 큰 배율을 어떻게 줄일까요?", "limit-amplification"):
+        st.markdown(
+            "관측값에 곱하는 수를 **Gain**이라고 합니다. 0.50으로 나누면 Gain은 2입니다. "
+            "0.01로 나누면 100이 됩니다. 글자도, 더해진 Noise도 이 배율로 커집니다."
+        )
+        st.markdown(
+            "Noise를 지나치게 키우지 않도록 복원 규칙에 제약을 주는 방법을 **Regularization** (정규화)이라고 합니다. "
+            "여기서는 배율을 분수로 다시 쓴 뒤 분모에 우리가 정하는 양수 **λ** (lambda)를 더합니다. "
+            "화살표 오른쪽은 새로 선택한 규칙입니다."
+        )
+        st.latex(r"\frac{1}{H}=\frac{H}{H^2}\qquad\longrightarrow\qquad\frac{H}{H^2+\lambda}")
+        st.markdown(
+            "이 규칙이 **Regularized Inverse Filter** (정규화 역필터)입니다. 같은 0.001을 더해도 분모가 0.25라면 변화가 작지만 "
+            "분모가 0.0001이면 11배가 됩니다. 그래서 원래 크게 증폭될 무늬에서 Gain이 특히 많이 줄어듭니다."
+        )
+        with st.expander("왜 분모에 더할까요? · 원본 후보에 점수 매기기"):
+            st.markdown(
+                "원래 크기의 후보를 $z$라 두면 다시 흐리게 만든 값은 $Hz$입니다. 관측과의 차이를 제곱한 "
+                "$(Hz-G)^2$에, 후보 자체가 지나치게 클 때의 비용 $\\lambda z^2$을 더합니다. 작은 점수가 좋습니다."
+            )
+            st.latex(r"(Hz-G)^2+\lambda z^2=(H^2+\lambda)z^2-2HGz+G^2")
+            st.markdown("같은 식을 하나의 제곱과 나머지로 묶어 보면 다음과 같습니다.")
+            st.latex(r"(H^2+\lambda)\left(z-\frac{HG}{H^2+\lambda}\right)^2+\frac{\lambda G^2}{H^2+\lambda}")
+            st.markdown(
+                "마지막 항은 후보를 바꿔도 그대로입니다. 앞의 제곱이 0일 때 가장 작으므로 "
+                "$z=HG/(H^2+\\lambda)$를 고릅니다. 여기서는 한 무늬를 실수로 표현했습니다."
+            )
+
+    ui.heading("노트 6쪽 · 한 무늬에서 사진 전체로", "예제")
+    st.markdown(
+        "실험자가 한 무늬의 크기 $F=0.6$을 $H=0.01$배로 줄이고 $W=0.002$를 더했습니다. "
+        "복원하는 사람에게는 관측값 $G=0.008$과 H만 줍니다. W는 결과를 검산할 때 씁니다."
+    )
+    st.latex(r"G=0.01\times0.6+0.002=0.008")
+    st.markdown(
+        "단순히 나누면 $0.008/0.01=0.8$입니다. 이제 $\\lambda=0.001$로 배율을 제한해 보세요. "
+        "Output은 Gain에 G를 곱하고, 그 안에 남은 Noise의 몫은 같은 Gain에 W만 곱합니다."
+    )
+    checkpoint.prompt(6)
+    st.markdown(
+        "각 무늬를 조절한 뒤 다시 더하면 복원한 사진입니다. 이를 채점하려고 실험용 원본을 꺼냅니다. "
+        "**Mean Squared Error** (MSE)는 두 사진에서 같은 위치의 밝기 차이를 제곱하고 모든 Pixel에서 평균 낸 값입니다. "
+        "이 오차가 작을수록 높아지는 점수가 **Peak Signal-to-Noise Ratio** (PSNR)이며 단위는 **decibel** (dB)입니다."
+    )
+    st.caption(
+        "아래 실험의 σ는 사진 전체에 더하는 Noise의 표준편차입니다. 위의 W는 한 무늬에 더한 특정 값입니다. "
+        "두 수가 0.002로 같아도 역할이 다릅니다. 1e-3은 0.001을 뜻합니다."
+    )
+
+
+def render() -> None:
+    ui.key_idea(
+        "**흐릿한 사진 한 장에서 어떤 부분이 Noise인지 알 수 있을까요?** "
+        "사진 한 장만으로는 보통 구분할 수 없습니다. 선명한 사진을 모르더라도 카메라가 빛을 어떻게 퍼뜨렸는지 알면 "
+        "원래 모습을 추정할 수 있습니다.",
+        key="dist",
+    )
+    st.markdown(
+        "앞에서 다룬 **Noise**는 측정할 때 더해진 불필요한 값입니다. "
+        "이번에 다룰 **Distortion**은 원래 신호의 모양이 전달 과정에서 바뀌는 현상입니다. "
+        "사진에서는 이웃의 빛이, 소리에서는 앞서 난 소리가 섞입니다."
+    )
+    _photo_model()
+    _undo_one_pattern()
+    _regularization()
+    _deblur()
+    with st.expander("더 살펴보기 · 무늬의 간격에 따라 배율은 어떻게 달라질까요?"):
+        st.markdown(
+            "가로축은 Pixel 한 칸당 반복 횟수입니다. 0.5는 두 칸마다 한 번씩 반복되는 가장 가는 줄입니다. "
+            "세로축의 눈금은 같은 간격마다 1,000배씩 커집니다. |H|는 무늬에 곱하는 배율의 크기입니다."
         )
         _gain_demo()
-    ui.later(
-        "여기서 $F, G, H$는 각 signal을 '무늬의 촘촘함(frequency)별 성분'으로 나타낸 것입니다. 이 표현이 "
-        "<b>Fourier transform</b>이고 8강(Properties of Fourier Transforms)에서, $H$와 같은 "
-        "<b>frequency response</b>는 12강에서 정식으로 배웁니다. 지금은 그래프를 읽을 수 있으면 충분합니다."
-    )
+        st.caption(
+            "실제 사진에서 무늬의 위치까지 바뀌면 크기와 위치를 함께 다뤄야 합니다. Fourier Transform과 "
+            "무늬별 변화인 Frequency Response는 이후 강의에서 다룹니다."
+        )
 
-    ui.heading("예제", "예제")
-    with ui.example("예제. Echo를 손으로 넣고 지우기", expanded=True):
+    echo_steps.render()
+    checkpoint.prompt(7)
+    st.markdown(
+        "아래 실험에서 **Delay τ**는 늦게 온 시간이고, D는 그 시간에 해당하는 Sample 개수입니다. **RMS Error**는 원음과의 차이를 제곱해 평균 낸 뒤 제곱근을 취한 값입니다. "
+        "0이면 모든 칸에서 원음과 같습니다. 녹음이 시작되기 전에는 소리가 없다고 가정합니다."
+    )
+    _echo()
+    ui.heading("다른 숫자로 연습하기", "예제")
+    with ui.example("Echo를 손으로 넣고 지우기", expanded=True):
         _hand_example()
 
     ui.heading("확인 문제", "확인")

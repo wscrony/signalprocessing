@@ -31,9 +31,12 @@ def ask(page: int) -> None:
             st.info(check.hint)
 
 
+def prompt(page: int) -> None:
+    with st.expander(f"노트 {page}쪽  ·  {CHECKS[page].question}", icon=":material/edit_note:"):
+        ask(page)
+
+
 def checkpoints(section: int) -> None:
     for page in PAGES[section]:
-        if page == 2:  # The index picker in the River Temperature lab opens this question.
-            continue
-        with st.expander(f"노트 {page}쪽  ·  {CHECKS[page].question}", icon=":material/edit_note:"):
-            ask(page)
+        if page not in (2, 6, 7):  # These prompts are embedded in the corresponding experiments.
+            prompt(page)

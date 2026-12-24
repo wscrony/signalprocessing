@@ -134,3 +134,8 @@ def doppler_case(velocity: float, sigma: float, seed: int, duration: float):
         "lam": lam,
         "resolution": lam / (2.0 * duration),
     }
+
+
+def lab_diagram(markup: str) -> None:
+    """Like sp.diagram.render, keep our generated SVG and its labels in one HTML block."""
+    st.markdown(markup.strip().replace("\n", " "), unsafe_allow_html=True)

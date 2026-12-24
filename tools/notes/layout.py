@@ -44,7 +44,11 @@ def width(s, size, bold=False):
 
 
 class Book:
-    def __init__(self, lecture, suffix, total, site):
+    def __init__(self, lecture, suffix, total, site, *, page_labels=None):
+        # Keep printed references stable when a supplement is inserted before a lab.
+        if page_labels is not None and (len(page_labels) != total or len(set(page_labels)) != total):
+            raise ValueError("Each sheet needs a distinct page label")
+        self.page_labels = page_labels
         directory = ROOT / "output" / "pdf"
         directory.mkdir(exist_ok=True, parents=True)
         self.cv = Canvas(
@@ -163,10 +167,15 @@ class Book:
     def page(self, title, lead, tag, url=None, *, watch=()):
         if self.i:
             self.cv.showPage()
+        if self.page_labels is None:
+            number, last = f"{self.i + 1:02d}", f"{self.total:02d}"
+        else:
+            number, last = self.page_labels[self.i], self.page_labels[-1]
+            self.cv.addPageLabel(self.i, prefix=number)  # PDF page indexes start at zero.
         self.i += 1
         dest = f"p{self.i}"
         self.cv.bookmarkPage(dest)
-        self.cv.addOutlineEntry(f"{self.i:02d}   {title}", dest)
+        self.cv.addOutlineEntry(f"{number}   {title}", dest)
         self.path(
             [
                 (L + i, 38 + h)
@@ -194,7 +203,7 @@ class Book:
             end = self.text(x, 809, label, 8.9, BLUE, True, limit=R - 54 - x)
             self.link(x - 3, 795, end + 3, 818, f"{self.site}/subtitle?topic={episode:02d}")
             x = end + 8
-        self.text(R, 809, f"{self.i:02d}   /   {self.total:02d}", 9, INK, True, "right")
+        self.text(R, 809, f"{number}   /   {last}", 9, INK, True, "right")
 
     def sub(self, y, title, aside=""):
         self.text(L, y, title, 12.2, BLUE, True)

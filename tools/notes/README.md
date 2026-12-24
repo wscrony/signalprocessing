@@ -4,6 +4,8 @@ Streamlit serves the checked-in A4 files in `output/pdf/`. The renderer and font
 
 ## Rebuild lecture 01
 
+The notes contain 21 A4 pages. The printed numbers, bookmarks and PDF page labels match the references in the videos and answer key. Read 06A and 06B before exercise 06, then 07A before exercise 07. These three supplementary pages have no answer fields. Page 13 begins on physical page 16. To rebuild just the notes, use `python -m tools.notes.lecture01 --notes-only`.
+
 Run from the repository root in a Python environment with NumPy and Pillow. This uses the same synthetic data and DSP functions as the interactive labs.
 
 ```sh

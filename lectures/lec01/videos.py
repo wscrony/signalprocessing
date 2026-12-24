@@ -50,7 +50,7 @@ SERIES = (
     Episode("02", "Signal & Sampling", "몇 초마다\n읽어야 할까?", cm.SIGNAL, "노트 2~3쪽"),
     Episode("03", "System & Moving Average", "세 숫자가\n한 점이 되는 과정", cm.PROCESSING, "노트 4쪽"),
     Episode("04", "Noise Reduction", "Noise를 줄이면\n무엇이 남을까?", cm.NOISE, "노트 5쪽"),
-    Episode("05", "Distortion & Echo", "흐릿한 글자와\n겹친 소리", cm.DISTORTION, "노트 6~7쪽"),
+    Episode("05", "Distortion & Echo", "흐릿한 글자와\n겹친 소리", cm.DISTORTION, "노트 06A~07쪽"),
     Episode("06", "Radar & Doppler", "비행기는 지금\n어디에 있을까?", cm.EXTRACTION, "노트 8쪽"),
     Episode("07", "Model Selection", "어떤 곡선이\n더 나을까?", cm.MODEL, "노트 9쪽"),
     Episode("08", "Inner Product & Calculus", "화살표에서\n자동차까지", cm.MATH, "노트 10~11쪽"),

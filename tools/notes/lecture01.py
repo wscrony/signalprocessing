@@ -1,5 +1,6 @@
 """Generate the printable first lecture and its separate worked solutions."""
 
+from argparse import ArgumentParser
 from urllib.parse import quote
 
 import numpy as np
@@ -8,6 +9,7 @@ from reportlab.lib.utils import ImageReader
 
 from lectures.lec01.guided import CHECKS
 from sp import dsp, signals
+from tools.notes.bridges import before_2d, before_echo, before_restoration
 from tools.notes.layout import (
     BLUE,
     GRID,
@@ -29,6 +31,7 @@ from tools.notes.layout import (
 
 SITE = "https://sigprocessing.streamlit.app/lecture-01"
 GUIDE = SITE + "/subtitle?topic=intro"
+NOTE_LABELS = "01 02 03 04 05 06A 06B 06 07A 07 08 09 10 11 12 13 14 15 16 17 18".split()
 
 
 def lab(part):
@@ -98,7 +101,7 @@ def intro(p):
     p.text(
         L,
         775,
-        "01 - 12    Guided Notes                     13 - 16    Practice                     17 - 18    Written Response",
+        "01 - 12   Guided Notes (06A, 06B, 07A 포함)        13 - 16   Practice        17 - 18   Written Response",
         9,
         TEAL,
         True,
@@ -333,21 +336,23 @@ def restoration(p):
         p.text(a, 318, f"PSNR   {score:.1f} dB", 10, ORANGE if i == 1 else TEAL, True)
     p.body(
         347,
-        "Point Spread Function (PSF)은 점 하나가 주변으로 퍼지는 모양입니다. PSF 때문에 가는 획의 대비가",
-        "줄어듭니다. Peak Signal-to-Noise Ratio (PSNR)가 높을수록 원본과의 Mean Squared Error가 작습니다.",
+        "점 하나의 빛이 퍼지면 가는 획의 대비가 줄어듭니다. PSNR이 높을수록 사진이 원본과 비슷합니다.",
+        "위의 Noise SD는 사진 전체에 더한 잡음의 표준편차입니다. 아래의 W는 한 무늬에 섞인 잡음입니다.",
     )
-    p.sub(401, "02    One frequency at a time", "Worked example   /   Real-valued H")
-    p.body(425, "한 무늬만 떼어 봅시다. 원래 크기 F = 0.6이 H = 0.01배로 줄고 Noise W = 0.002가 더해졌습니다.")
+    p.sub(401, "02    One frequency at a time", "이 예에서 H는 양의 실수입니다 (H > 0)")
+    p.body(425, "한 무늬의 대비 F = 0.6이 H = 0.01배로 줄고, 여기에 잡음 W = 0.002가 더해졌습니다.")
     p.eq(438, r"G=HF+W=0.01\times 0.6+0.002=0.008\qquad \hat F=\frac{G}{H}=0.8", 16.2, 50)
     p.fill(518, "Noise도 1/H =", 72, "배가 되어 0.002에서", 72, "로 커집니다.", sz=10.8)
     p.sub(560, "03    Limit the gain", "Regularization   /   λ = 0.001")
     p.eq(
         577,
-        r"\hat F=\frac{H^*}{|H|^2+\lambda}G\qquad\Longrightarrow\qquad\hat F=\frac{0.01}{0.01^2+0.001}\times0.008",
+        r"\mathrm{Gain}=\frac{H}{H^2+\lambda}=\frac{0.01}{0.01^2+0.001}\qquad\hat F=\mathrm{Gain}\times 0.008",
         16.8,
         58,
     )
-    p.body(654, "여기서 H* = H입니다. Gain = H / (H² + λ), Output = Gain × G, 남은 Noise = Gain × W입니다.", sz=10)
+    p.body(
+        654, "관측값 전체를 복원하면 Output = Gain × G입니다. 그중 잡음만 계산하면 남은 Noise = Gain × W입니다.", sz=10
+    )
     options(p, 6, 673, "Output, Noise 후보")
     p.fill(694, "Gain ≈", 70, "      /      Output ≈", 70, "      /      남은 Noise ≈", 75, sz=10.5)
     p.body(729, "위 한 무늬의 크기는 0.6보다 훨씬 작아집니다. 그런데도 전체 PSNR은 왜 높아질 수 있을까요?")
@@ -362,9 +367,14 @@ def echo(p):
         lab("② Distortion 보정"),
         watch=(5,),
     )
-    p.sub(151, "01    Time Delay → Sample Delay", "Sampling Rate   8,000 Hz")
-    p.body(175, "Echo의 Delay를 250 ms, Gain을 0.6으로 둡니다. 1초에 8,000칸이므로 0.25초는 2,000칸입니다.")
-    p.eq(192, r"D=f_s\tau=8{,}000\times0.25=2{,}000\qquad y[n]=x[n]+0.6\,x[n-2{,}000]", 16, 45)
+    p.sub(151, "01    Time Delay → Sample Delay", "Sampling Rate   fₛ = 8,000 Hz")
+    p.body(
+        171,
+        "지연 시간 τ의 단위는 초입니다. 메아리가 250 ms = 0.25초 뒤에 원음의 0.6배로 돌아옵니다.",
+        "지연 D는 원음과 메아리 사이의 표본(Sample) 칸 수입니다. 1초에 읽는 표본 수 fₛ에 τ를 곱합니다.",
+        dy=16,
+    )
+    p.eq(198, r"D=f_s\tau=8{,}000\times0.25=2{,}000\qquad y[n]=x[n]+0.6\,x[n-2{,}000]", 16, 45)
     p.sub(272, "02    Follow a single pulse", "Short example   /   D = 2,  a = 0.6")
     p.body(296, "손으로 계산하도록 D를 2로 줄입니다. n = 0에서만 크기 1인 Pulse를 넣습니다. n < 0의 값은 0입니다.")
     for i, (label, arr, color) in enumerate(
@@ -385,7 +395,7 @@ def echo(p):
         if i < 2:
             p.text(xx + 161, 392, ["+", "="][i], 15, INK, True, "center")
     p.sub(469, "03    Output → Input", "Recursive Inverse")
-    p.body(493, "y에서 이전 Echo를 빼면 x가 남습니다. 앞서 복원한 값을 씁니다. x 위의 기호는 Estimate를 뜻합니다.")
+    p.body(493, "녹음값에서 두 칸 전 복원값의 0.6배를 빼세요. x 위의 기호는 원음의 추정값(Estimate)을 뜻합니다.")
     p.eq(506, r"\hat x[n]=y[n]-a\,\hat x[n-D]\qquad\hat x[2]=0.6-0.6\times\hat x[0]=0", 16, 50)
     p.table(
         572,
@@ -1108,16 +1118,19 @@ def practice_key(p):
     )
 
 
-def main():
+def main(*, notes_only=False):
     register_fonts(ROOT / "tmp" / "pdfs")
-    notes = Book(1, "notes", 18, SITE)
+    notes = Book(1, "notes", len(NOTE_LABELS), SITE, page_labels=NOTE_LABELS)
     for section in (
         intro,
         river,
         sampling,
         moving,
         noise,
+        before_restoration,
+        before_2d,
         restoration,
+        before_echo,
         echo,
         radar,
         models,
@@ -1128,6 +1141,8 @@ def main():
     ):
         section(notes)
     notes.close()
+    if notes_only:
+        return
     key = Book(1, "solutions", 6, SITE)
     guided_key(key)
     practice_key(key)
@@ -1135,4 +1150,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--notes-only", action="store_true", help="Leave the separate solutions PDF unchanged.")
+    main(notes_only=parser.parse_args().notes_only)

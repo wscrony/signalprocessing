@@ -30,7 +30,7 @@ PARTS = (
     (cm.SIGNAL, "신호란 무엇일까?", "show_chart", "신호란 무엇일까?", s1_signal),
     (cm.PROCESSING, "신호 처리의 원리", "tune", "신호 처리의 원리", s2_processing),
     (cm.NOISE, "잡음 제거", "ecg_heart", "잡음 속 심장 박동 찾기", s3_noise),
-    (cm.DISTORTION, "왜곡 보정", "filter_hdr", "흐릿한 사진 복원하기", s4_distortion),
+    (cm.DISTORTION, "왜곡 보정", "filter_hdr", "흐린 사진과 메아리 되돌리기", s4_distortion),
     (cm.EXTRACTION, "정보 추출", "radar", "레이더로 거리와 속도 구하기", s5_extraction),
     (cm.MODEL, "모델의 역할", "model_training", "어떤 모델이 좋은 모델일까?", s6_models),
     (cm.MATH, "신호 처리의 수학", "function", "신호 처리의 수학", s7_math),
