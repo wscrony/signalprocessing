@@ -10,23 +10,21 @@ from sp import course, ui
 
 def render() -> None:
     ui.key_idea(
-        "1. **Signal**은 물리량이 시간이나 공간에 따라 변하는 모습이고, 함수 $x(t)$, $x[n]$, $f[m, n]$으로 씁니다.\n"
-        "2. **Signal processing**은 signal의 특성을 바꾸거나 그 안의 정보를 꺼냅니다. 대표 문제는 "
-        "noise 제거, distortion 보정, 정보 추출입니다.\n"
-        "3. 어떤 처리든 **model**에서 출발합니다. Model은 사전 지식에서 나오고, 틀리거나 지나치게 복잡하면 "
-        "결과가 나빠집니다.\n"
-        "4. 이것을 적는 언어는 **수학**이고, 그 중심에 inner product가 있습니다.",
+        "1. **신호**는 시간이나 위치에 따른 값을 나타내는 함수입니다. 소리는 $x(t)$, 디지털 사진의 밝기는 $f[m,n]$으로 적습니다.\n"
+        "2. **신호 처리**로 잡음을 줄이고 왜곡을 보정하거나, 반사파에서 거리 같은 정보를 찾습니다.\n"
+        "3. **모델**은 신호가 어떻게 생겼는지에 대한 가정입니다. 잘못된 가정을 쓰거나 잡음까지 따라가면 결과가 나빠집니다.\n"
+        "4. **수학**으로 이 과정을 설명합니다. 내적으로 파형을 비교하고, 확률과 통계로 오차를 따집니다.",
         key="sum",
-        label="네 문장으로 줄이면",
+        label="네 문장으로 복습하기",
     )
 
     ui.heading("핵심 식 한눈에 보기")
     st.markdown(
-        "| 주제 | 식 | 읽는 법 |\n|---|---|---|\n"
+        "| 주제 | 식 | 읽는 법과 조건 |\n|---|---|---|\n"
         "| Sampling | $x[n] = x(nT_s),\\ f_s = 1/T_s$ | $T_s$초마다 값을 하나씩 읽어 숫자열로 만든다 |\n"
         "| System | $y[n] = T\\{x[n]\\}$ | Signal을 넣으면 signal이 나오는 규칙 |\n"
         "| 측정의 model | $x[n] = s[n] + w[n]$ | 측정값 = 실제 signal + noise |\n"
-        "| Moving average | $y[n] = \\frac{1}{M}\\sum_{k=-L}^{L} x[n-k]$ | 이웃 $M$개의 평균. Noise 분산이 $\\sigma^2/M$으로 준다 |\n"
+        "| Moving average | $y[n] = \\frac{1}{M}\\sum_{k=-L}^{L} x[n-k]$ | 여기서 $M=2L+1$. 독립이며 분산이 같은 잡음의 분산이 $\\sigma^2/M$으로 준다 |\n"
         "| SNR | $10\\log_{10}\\dfrac{\\sum s[n]^2}{\\sum (x[n]-s[n])^2}$ dB | Signal과 noise의 power 비율 |\n"
         "| Echo와 그 보정 | $y[n] = x[n] + a\\,x[n-D]$ 이면 $\\hat{x}[n] = y[n] - a\\,\\hat{x}[n-D]$ | 규칙을 알면 거꾸로 풀 수 있다 |\n"
         "| Blur | $g[m,n] = \\sum_i\\sum_j h[i,j]\\,f[m-i,n-j] + w[m,n]$ | 각 pixel이 PSF 비율로 이웃과 섞인다 |\n"
@@ -35,11 +33,11 @@ def render() -> None:
         "| Radar 속도 | $v = c f_d/(2 f_c)$ | Frequency 변화에서 속도 |\n"
         "| 닮은 정도 | $c[\\ell] = \\sum_n r[n+\\ell]\\,p[n]$ | 겹쳐 놓고 곱해서 더한다. 최대인 곳이 답 |\n"
         "| Least squares의 기대 오차 | $b_p^2 + \\sigma^2(p+1)/N$ | 단순해서 생기는 오차 + noise를 따라가서 생기는 오차 |\n"
-        "| Inner product | $\\langle\\mathbf{x},\\mathbf{y}\\rangle = \\sum_n x[n]y[n] = \\lVert\\mathbf{x}\\rVert\\lVert\\mathbf{y}\\rVert\\cos\\theta$ | 두 signal이 닮은 정도 |\n"
+        "| Inner product | $\\langle\\mathbf{x},\\mathbf{y}\\rangle = \\sum_n x[n]y[n] = \\lVert\\mathbf{x}\\rVert\\lVert\\mathbf{y}\\rVert\\cos\\theta$ | 두 벡터의 길이가 정해졌을 때 모양이 닮은 정도 |\n"
         "| 평균의 불확실성 | $\\operatorname{std}(\\bar{x}) = \\sigma/\\sqrt{N}$ | $N$번 평균 내면 $\\sqrt{N}$배 정밀해진다 |"
     )
 
-    ui.heading("세 번 되풀이된 한 가지 구조")
+    ui.heading("조절값이 너무 크거나 작으면 어떻게 될까요?")
     st.markdown(
         "세 simulator에서 조절한 값은 달랐지만, 그래프의 모양은 같았습니다. 한쪽 오차를 줄이면 다른 쪽 오차가 "
         "늘어나고, 가장 좋은 값은 그 사이 어딘가에 있었습니다.\n\n"
@@ -59,7 +57,7 @@ def render() -> None:
         "| Sampling, sampling rate $f_s$ | 일정한 간격으로 값을 읽는 일, 1초에 읽는 횟수 |\n"
         "| System | Input signal을 output signal로 바꾸는 규칙 |\n"
         "| Noise | 측정에 끼어든, 예측할 수 없는 원치 않는 성분 |\n"
-        "| White noise | Sample마다 독립이고 평균 0, 분산이 같은 noise |\n"
+        "| White noise | 서로 다른 시점 사이의 상관이 없고 분산이 일정한 잡음. 이 강의에서는 평균 0과 독립성도 가정한다 |\n"
         "| SNR | Signal-to-noise ratio. Signal과 noise의 power 비율 (dB) |\n"
         "| Moving average | 이웃한 sample 여러 개의 평균으로 output을 만드는 system |\n"
         "| Distortion | Signal이 system을 지나며 규칙적으로 모양이 바뀐 것 |\n"
@@ -88,6 +86,6 @@ def render() -> None:
     nxt = course.lecture(2)
     st.markdown(
         f"다음은 **{nxt.number}강 {nxt.title}**, 그리고 **3강 {course.lecture(3).title}**로 이어집니다. "
-        "두 강의 페이지는 준비 중입니다. 그 전에 마지막 section의 quiz로 이번 강의를 점검해 보세요."
+        "두 강의 페이지는 준비 중입니다. 그 전에 마지막 연습 문제로 이번 강의를 점검해 보세요."
     )
-    ui.jump_button("Quiz 풀러 가기", cm.KEY, cm.QUIZ, "sum_go_quiz")
+    ui.jump_button("연습 문제 풀기", cm.KEY, cm.QUIZ, "sum_go_quiz")

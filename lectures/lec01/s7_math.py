@@ -14,7 +14,7 @@ from sp import dsp, quiz, theme, ui
 # --------------------------------------------------------------------------
 @st.fragment
 def _vector_demo() -> None:
-    with ui.sim("Sample 두 개짜리 signal을 화살표로 보기", "vector"):
+    with ui.sim("표본 두 개를 화살표 하나로 그리기", "vector"):
         c1, c2 = st.columns([1, 1.5], vertical_alignment="center")
         with c1:
             a1, a2 = st.columns(2)
@@ -28,9 +28,12 @@ def _vector_demo() -> None:
             cos_t = dsp.cos_angle(x, y)
             st.latex(rf"\langle \mathbf{{x}}, \mathbf{{y}}\rangle = ({x0:g})({y0:g}) + ({x1:g})({y1:g}) = {ip:g}")
             ui.metrics([("‖x‖", f"{nx:.2f}"), ("‖y‖", f"{ny:.2f}")])
-            ui.metrics([("cos θ", f"{cos_t:.3f}"), ("θ", f"{np.degrees(np.arccos(cos_t)):.1f}°")])
+            if nx and ny:
+                ui.metrics([("cos θ", f"{cos_t:.3f}"), ("θ", f"{np.degrees(np.arccos(cos_t)):.1f}°")])
+            else:
+                st.caption("길이가 0인 벡터에는 방향이 없습니다. 내적은 0이고 두 벡터 사이의 각도는 정의되지 않습니다.")
         with c2:
-            fig = theme.figure(height=400, xtitle="첫 번째 sample의 값", ytitle="두 번째 sample의 값", hover=False)
+            fig = theme.figure(height=400, xtitle="첫 번째 표본값", ytitle="두 번째 표본값", hover=False)
             if ny > 0:
                 proj = (ip / ny**2) * y
                 theme.line(fig, [0, proj[0]], [0, proj[1]], "x를 y 방향에 비춘 그림자", theme.AUX, width=5)
@@ -74,9 +77,8 @@ def _vector_demo() -> None:
             fig.update_yaxes(range=[-4.6, 4.6], scaleanchor="x", scaleratio=1, dtick=1)
             theme.show(fig, "vec_plot")
         st.caption(
-            "Sample이 두 개뿐인 signal은 평면 위의 화살표 하나입니다. 굵은 선은 x를 y 방향으로 비춘 그림자로, "
-            "그 길이에 ‖y‖를 곱한 값이 inner product입니다. 두 화살표가 같은 쪽을 볼수록 크고, 직각이면 0, "
-            "반대쪽을 보면 음수입니다."
+            "굵은 선은 x를 y 방향으로 비춘 그림자입니다. 그림자 길이에 ‖y‖를 곱하면 내적의 절댓값이 됩니다. "
+            "그림자가 y와 같은 방향이면 내적은 양수, 반대면 음수입니다. x와 y가 직각이면 내적은 0입니다."
         )
     ui.try_it(
         [
@@ -91,7 +93,7 @@ def _vector_demo() -> None:
 
 @st.fragment
 def _inner_demo() -> None:
-    with ui.sim("Inner product 탐색기: 두 sinusoid는 얼마나 닮았나", "inner"):
+    with ui.sim("두 정현파의 모양은 얼마나 비슷할까요?", "inner"):
         c1, c2, c3 = st.columns(3)
         k1 = c1.slider(
             "x의 주기 수 k₁", 1, 8, 3, key="ip_k1", persist_state="session", help="64 sample 동안 몇 번 진동하는가"
@@ -355,25 +357,22 @@ def _examples() -> None:
 
 def render() -> None:
     ui.key_idea(
-        "**Signal processing을 적는 언어는 수학입니다.** 가장 많이 쓰이는 것은 linear algebra이고, 그 가운데서도 "
-        "두 signal을 곱해서 더하는 **inner product**가 거의 모든 계산의 바탕입니다. Calculus는 변화와 누적을, "
-        "probability와 statistics는 noise와 불확실성을 다룹니다.",
+        "레이더에서 비슷한 파형을 찾고, 가속도에서 이동 거리를 구하고, 평균을 내서 오차를 줄였습니다. "
+        "각각의 계산을 설명하는 도구가 **내적**, **적분**, **확률과 통계**입니다.",
         key="math",
     )
-
     ui.heading("세 가지 수학과 그 쓰임", "개념")
     st.markdown(
-        "새로운 수학을 배우는 section이 아닙니다. 앞에서 이미 쓴 계산들이 어떤 수학에 속하는지 정리합니다.\n\n"
-        "| 수학 | 다루는 것 | 이 강의에서 이미 쓴 곳 |\n|---|---|---|\n"
-        "| Linear algebra | Signal을 vector로 보고 더하고, 곱하고, 비교한다 | Moving average, radar의 닮은 정도, least squares |\n"
-        "| Calculus | 변화율과 누적 | First difference, 속도와 거리 |\n"
-        "| Probability와 statistics | Noise, 불확실성, 결과를 얼마나 믿을 수 있는가 | $\\sigma^2/M$, SNR, 기대 오차 곡선 |"
+        "| 분야 | 어떤 질문에 답할까요? | 앞에서 본 예 |\n|---|---|---|\n"
+        "| 선형대수 | 두 신호의 모양이 얼마나 비슷할까? | 레이더의 반사파 찾기, 최소제곱법 |\n"
+        "| 미적분 | 얼마나 빨리 변하고, 얼마나 쌓일까? | 1차 차분, 속도와 거리 |\n"
+        "| 확률과 통계 | 여러 번 재서 평균을 내면 얼마나 정확해질까? | 잡음 분산 $\\sigma^2/M$, 신호 대 잡음비 |"
     )
-
-    ui.heading("Linear algebra: signal은 vector, 비교는 inner product", "수식")
+    ui.heading("선형대수 · 두 신호를 비교하는 내적", "수식")
     st.markdown(
-        "Sample이 $N$개인 signal은 숫자 $N$개를 나란히 적은 것이므로 $N$차원 **vector**입니다. "
-        "Vector 두 개를 같은 자리끼리 곱해서 모두 더한 값이 **inner product**(dot product)입니다."
+        "표본이 $N$개인 신호를 숫자 $N$개로 나란히 적으면 $N$차원 **벡터**(vector)가 됩니다. "
+        "두 벡터에서 같은 자리의 값끼리 곱해 모두 더한 값이 **내적**(inner product)입니다. "
+        "예를 들어 $(1, 2)$와 $(3, 4)$의 내적은 $1 \\times 3 + 2 \\times 4 = 11$입니다."
     )
     ui.formula(
         r"\langle \mathbf{x}, \mathbf{y} \rangle = \sum_{n=0}^{N-1} x[n]\,y[n] = \|\mathbf{x}\|\,\|\mathbf{y}\|\cos\theta,"
@@ -406,7 +405,7 @@ def render() -> None:
         "빠르게 하도록 설계됩니다."
     )
 
-    ui.heading("Calculus: 변화율과 누적", "수식")
+    ui.heading("미적분 · 변화율과 누적", "수식")
     st.markdown(
         "Continuous-time signal에서 '얼마나 빨리 변하는가'는 미분이고 '지금까지 얼마나 쌓였는가'는 적분입니다. "
         "Discrete-time에서는 각각 **이웃한 값의 차이**와 **더해 나가기**가 됩니다. System 맛보기에서 본 "
@@ -424,7 +423,7 @@ def render() -> None:
     )
     _car_demo()
 
-    ui.heading("Probability와 statistics: 불확실성을 숫자로", "수식")
+    ui.heading("확률과 통계 · 측정값의 불확실성", "수식")
     st.markdown(
         "Noise는 다음 값이 무엇일지 알 수 없습니다. 하지만 '평균이 0이고 표준편차가 $\\sigma$'처럼 **통계적 "
         "성질**은 말할 수 있고, 이것이 noise의 model입니다. Radar의 Doppler shift처럼 우리가 찾으려는 값도 "

@@ -1,0 +1,29 @@
+<svg viewBox="0 0 320 136" role="img" aria-label="안테나와 비행기 사이를 오가는 레이더 전파" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="dish" x2=".9" y2=".5"><stop stop-color="#a798f6"/><stop offset="1" stop-color="#5945c5"/></linearGradient>
+    <linearGradient id="wing" x2="0" y2="1"><stop stop-color="#5341cb"/><stop offset="1" stop-color="#8f85fc"/></linearGradient>
+  </defs>
+  <rect width="320" height="136" fill="#f0edff"/>
+  <path fill="#fff" d="M22 32q0 -7 8 -7q9 -18 20 -3q12 -1 12 10ZM231 98q1 -8 12 -8q11 -20 24 -3q13 -1 14 11Z"/>
+  <g fill="none" stroke="#c8bff9" stroke-width="1.3">
+    <path d="M40 85h10m-5 -5v10m103 -64h10m-5 -5v10m110 30h12m-6 -6v12M134 104h50m11 0h21M190 114h58"/>
+  </g>
+  <path d="M120 61L211 33M213 50L128 79" fill="none" stroke="#9685f5" stroke-dasharray="4 4" stroke-width="1.4"/>
+  <path d="M141 50l7 2 -5 5M176 58l-5 6 8 2" fill="none" stroke="#755cd8" stroke-width="1.7"/>
+  <ellipse cx="99" cy="119" rx="55" ry="4.5" fill="#d4cdfd"/>
+  <path fill="#5044ad" d="M87 86H104L115 116H76Z"/>
+  <rect x="66" y="111" width="58" height="8" rx="3" fill="#7969db"/>
+  <g transform="rotate(40 99 71)">
+    <path d="M55 72A44 34 0 0 0 143 72Z" fill="url(#dish)"/>
+    <ellipse cx="99" cy="72" rx="44" ry="10" fill="#bbb4ff" stroke="#9785f3" stroke-width="1.4"/>
+    <path d="M99 45L76 73M99 45L122 73M99 45V73" fill="none" stroke="#5947ba" stroke-width="2.5"/>
+    <circle cx="99" cy="44" r="5" fill="#fa7954"/>
+    <path d="M89 37Q99 27 109 37M83 30Q99 15 115 30M77 23Q99 2 121 23" stroke="#f6935c" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  </g>
+  <g transform="translate(213 40) rotate(-19)">
+    <path d="M-19 0L-29 -17H-21L-8 -6 7 -6 -7 -29H3L28 -6H39Q55 -6 55 1Q54 6 39 6H-9Z" fill="url(#wing)"/>
+    <path d="M-20 -1L-4 4H30L-2 30H-12L6 5H-8Z" fill="#5142c6"/>
+    <path d="M2 -1H30" stroke="#e0e7ff" stroke-width="2.9" stroke-linecap="round" stroke-dasharray="1 6"/>
+    <path d="M40 -4Q48 -4 50 0H43Z" fill="#e0e7ff"/>
+  </g>
+</svg>

@@ -1,0 +1,24 @@
+<svg viewBox="0 0 320 136" role="img" aria-label="불규칙한 떨림을 줄인 심전도 모니터" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="monitor" x2="0" y2="1"><stop stop-color="#527fff"/><stop offset="1" stop-color="#1a50da"/></linearGradient>
+    <linearGradient id="heart" x2=".5" y2="1"><stop stop-color="#ff987d"/><stop offset="1" stop-color="#fa4961"/></linearGradient>
+    <pattern id="scope-grid" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" fill="none" stroke="#abcfff" opacity=".55"/></pattern>
+  </defs>
+  <path fill="#e8f0ff" d="M0 0H320V136H0Z"/>
+  <g fill="none" stroke="#a6c6ff" stroke-width="1.3">
+    <path d="M0 78H10L13 70 17 83 19 66 23 93 26 50 29 72 33 80 37 69 40 77 44 63 48 90 51 69 55 77H100 M216 77H252Q261 59 268 77H278L283 82 289 46 295 96 300 77H320"/>
+    <path d="M41 32h10m-5 -5v10m222 65h10m-5 -5v10m8 -69h6m-3 -3v6"/>
+  </g>
+  <ellipse cx="161" cy="117" rx="96" ry="5" fill="#bdd3ff"/>
+  <rect x="127" y="14" width="60" height="25" rx="6" fill="none" stroke="#7598e7" stroke-width="6"/>
+  <rect x="80" y="26" width="158" height="91" rx="10" fill="#739ae9"/>
+  <rect x="78" y="23" width="158" height="91" rx="10" fill="white" stroke="#adc6fa" stroke-width="1.5"/>
+  <rect x="86" y="31" width="117" height="75" rx="6" fill="url(#monitor)"/>
+  <rect x="86" y="31" width="117" height="75" rx="6" fill="url(#scope-grid)"/>
+  <path d="M87 76H96Q101 65 106 76H111L115 81 121 44 127 91 131 76H135Q141 59 148 76H154Q159 66 162 76H166L170 81 175 44 181 91 185 76H188Q194 59 202 76" fill="none" stroke="#a0ffe9" stroke-width="2.7" stroke-linejoin="round"/>
+  <circle cx="219" cy="43" r="6.7" fill="#e6efff" stroke="#91ade8" stroke-width="1.6"/>
+  <path d="M219 43l3 -4M214 60H224M214 66H224M214 72H224" stroke="#6d97e8" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="219" cy="95" r="4" fill="#4784eb"/>
+  <path fill="url(#heart)" d="M82 119C76 114 52 97 52 84A16 16 0 0 1 82 75A16 16 0 0 1 112 84C112 97 88 114 82 119"/>
+  <path d="M60 82Q62 74 70 75" stroke="#ffd0b7" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+</svg>

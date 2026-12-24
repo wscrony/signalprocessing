@@ -1,4 +1,9 @@
-"""Lecture 1: Introduction to Signal Processing."""
+"""Lecture 1. The URL keeps the original section names for existing bookmarks."""
+
+from html import escape
+from pathlib import Path
+
+import streamlit as st
 
 from lectures.lec01 import common as cm
 from lectures.lec01 import (
@@ -16,38 +21,140 @@ from lectures.lec01 import (
 from sp import course, ui
 
 LEC = course.lecture(1)
-
-ui.lecture_header(
-    "1강",
-    LEC.title,
-    "Signal이 무엇인지, signal processing이 어떤 문제를 푸는지, 그 밑에 어떤 생각과 어떤 수학이 있는지를 "
-    "한 번에 훑어보는 강의입니다. 읽고 끝내지 않고, 모든 개념을 simulator로 직접 확인합니다.",
-    facts=[
-        "10개 section, 약 90분",
-        f'원 강의: <a href="{LEC.video_url}" target="_blank" rel="noopener">Barry Van Veen, '
-        f"Introduction to Signal Processing ({LEC.video_length})</a>",
-    ],
+# Stable URL value, navigation label, material icon, page title, section.
+PARTS = (
+    (cm.OVERVIEW, "강의 개요", "space_dashboard", "신호 처리 입문", s0_overview),
+    (cm.SIGNAL, "신호란 무엇일까?", "show_chart", "신호란 무엇일까?", s1_signal),
+    (cm.PROCESSING, "신호 처리의 원리", "tune", "신호 처리의 원리", s2_processing),
+    (cm.NOISE, "잡음 제거", "ecg_heart", "잡음 속 심장 박동 찾기", s3_noise),
+    (cm.DISTORTION, "왜곡 보정", "filter_hdr", "흐릿한 사진 복원하기", s4_distortion),
+    (cm.EXTRACTION, "정보 추출", "radar", "레이더로 거리와 속도 구하기", s5_extraction),
+    (cm.MODEL, "모델의 역할", "model_training", "어떤 모델이 좋은 모델일까?", s6_models),
+    (cm.MATH, "신호 처리의 수학", "function", "신호 처리의 수학", s7_math),
+    (cm.SUMMARY, "핵심 정리", "menu_book", "핵심 개념과 공식", s8_summary),
+    (cm.QUIZ, "연습 문제", "fact_check", "연습 문제", s9_quiz),
 )
+# Start of the corresponding explanation in the original lecture, in seconds.
+CUES = {
+    cm.SIGNAL: 42,
+    cm.PROCESSING: 170,
+    cm.NOISE: 276,
+    cm.DISTORTION: 331,
+    cm.EXTRACTION: 375,
+    cm.MODEL: 473,
+    cm.MATH: 677,
+    cm.SUMMARY: 744,
+}
+GROUPS = {0: "기초 개념", 3: "응용 실험", 6: "이론과 복습"}
 
-ui.sections(
-    cm.KEY,
-    [
-        (cm.OVERVIEW, s0_overview.render),
-        (cm.SIGNAL, s1_signal.render),
-        (cm.PROCESSING, s2_processing.render),
-        (cm.NOISE, s3_noise.render),
-        (cm.DISTORTION, s4_distortion.render),
-        (cm.EXTRACTION, s5_extraction.render),
-        (cm.MODEL, s6_models.render),
-        (cm.MATH, s7_math.render),
-        (cm.SUMMARY, s8_summary.render),
-        (cm.QUIZ, s9_quiz.render),
-    ],
-)
 
+def current_part() -> int:
+    labels = [part[0] for part in PARTS]
+    requested = st.query_params.get(cm.KEY, cm.OVERVIEW)
+    # A jump button changes session_state before rerunning the script. Otherwise
+    # respect a freshly opened link, including the browser's back button.
+    state = st.session_state
+    if cm.KEY not in state or state.get("_l1_last") == state[cm.KEY]:
+        state[cm.KEY] = requested if requested in labels else cm.OVERVIEW
+    label = state[cm.KEY] if state[cm.KEY] in labels else cm.OVERVIEW
+    state["_l1_last"] = state[cm.KEY] = label
+    if requested != label:
+        if label == cm.OVERVIEW:
+            del st.query_params[cm.KEY]
+        else:
+            st.query_params[cm.KEY] = label
+    return labels.index(label)
+
+
+def sidebar(index: int) -> None:
+    with st.sidebar:
+        st.page_link("lectures/home.py", label="전체 강의", icon=":material/arrow_back:")
+        st.html('<div class="l1-brand"><span>01</span>신호 처리 입문</div>')
+        for i, (label, title, icon, _, _) in enumerate(PARTS):
+            if i in GROUPS:
+                st.html(f'<div class="l1-group">{GROUPS[i]}</div>')
+            st.button(
+                title,
+                icon=f":material/{icon}:",
+                key=f"l1-nav-{i}",
+                width="stretch",
+                on_click=ui._goto,
+                args=(cm.KEY, label),
+                type="primary" if index == i else "tertiary",
+            )
+
+
+def header(index: int) -> None:
+    sub = "약 90분 &nbsp;·&nbsp; 10개 주제" if index == 0 else f"신호 처리 입문 &nbsp; / &nbsp; {index + 1:02d} of 10"
+    seconds = CUES.get(PARTS[index][0])
+    url = LEC.video_url
+    if seconds is not None:
+        url += f"&t={seconds}s"
+    timing = f"{seconds // 60:02d}:{seconds % 60:02d}부터" if seconds is not None else LEC.video_length
+    jump = st.session_state.pop("_sp_scroll_top", False)
+    # Attach the effect to the changing title. Two identical script-only blocks
+    # on consecutive page changes would otherwise be reused by Streamlit.
+    effect = (
+        """
+    <script>
+    requestAnimationFrame(() => {
+      const main = document.querySelector('[data-testid="stMain"]');
+      if (main) main.scrollTo({top:0,behavior:"instant"});
+      if (matchMedia('(max-width: 768px)').matches) {
+        const close = document.querySelector('[data-testid="stSidebarCollapseButton"] button');
+        if (close && close.getBoundingClientRect().right > 0) close.click();
+      }
+    });
+    </script>"""
+        if jump
+        else ""
+    )
+    st.html(
+        f"""
+    <div class="l1-head sp-html">
+      <div class="l1-meta">
+        <div><strong>LECTURE 01</strong><span>{sub}</span></div>
+        <a href="{escape(url)}" target="_blank" rel="noopener noreferrer"
+           title="Barry Van Veen · {LEC.title} ({timing})"><i></i>원 강의 보기<small>{timing}</small></a>
+      </div>
+      <h1>{PARTS[index][3]}</h1>
+      {"<p>심전도, 사진, 레이더를 직접 다루며 신호에서 원하는 정보를 꺼내는 법을 배웁니다.</p>" if index == 0 else ""}
+    </div>{effect}""",
+        unsafe_allow_javascript=jump,
+    )
+
+
+def pager(index: int) -> None:
+    with st.container(key="l1-pager", horizontal=True, horizontal_alignment="distribute"):
+        if index:
+            st.button(
+                PARTS[index - 1][1],
+                icon=":material/arrow_back:",
+                key=f"lec01_prev_{index}",
+                on_click=ui._goto,
+                args=(cm.KEY, PARTS[index - 1][0]),
+            )
+        if index + 1 < len(PARTS):
+            st.button(
+                PARTS[index + 1][1] if index else "첫 개념부터 시작하기",
+                icon=":material/arrow_forward:",
+                icon_position="right",
+                type="primary",
+                key=f"lec01_next_{index}",
+                on_click=ui._goto,
+                args=(cm.KEY, PARTS[index + 1][0]),
+            )
+        else:
+            ui.jump_button("강의 개요로", cm.KEY, cm.OVERVIEW, "l1-return")
+
+
+st.html(Path(__file__).with_name("lesson.css"))
+active = current_part()
+sidebar(active)
+header(active)
+PARTS[active][-1].render()
+pager(active)
 ui.footer(
-    "이 페이지의 설명, 예제, simulator는 강의의 주제를 직접 실험하며 공부할 수 있도록 새로 구성한 것입니다. "
-    f'강의 순서는 Barry Van Veen 교수의 공개 강의 시리즈 <a href="{course.PLAYLIST_URL}" target="_blank" '
-    'rel="noopener">Introduction and Background</a>를 따릅니다. '
-    "그림과 소리에 쓰인 signal은 따로 밝힌 것(sunspot 기록)을 빼면 모두 합성한 데이터입니다."
+    f'참고 강의 &nbsp; Barry Van Veen, <a href="{course.PLAYLIST_URL}" target="_blank" rel="noopener">'
+    "Introduction and Background</a> · 별도 표기가 없는 실험은 학습용 합성 데이터를 사용합니다."
 )

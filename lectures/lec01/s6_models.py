@@ -16,9 +16,9 @@ MAX_ORDER = 15
 def _flow_diagram() -> None:
     b = dg.box(4, 14, 180, 64, "사전 지식", "물리, 생물학, 경험")
     b += dg.arrow(184, 46, 228, 46)
-    b += dg.box(230, 14, 200, 64, "Model", "signal과 noise에 대한 가정", kind="bx-accent")
+    b += dg.box(230, 14, 200, 64, "모델", "신호와 잡음에 대한 가정", kind="bx-accent")
     b += dg.arrow(430, 46, 474, 46)
-    b += dg.box(476, 14, 200, 64, "Algorithm", "model을 이용하는 계산 절차")
+    b += dg.box(476, 14, 200, 64, "알고리즘", "가정을 이용한 계산 절차")
     b += dg.arrow(676, 46, 720, 46)
     b += dg.box(722, 14, 134, 64, "결과", "좋고 나쁨이 갈린다")
     dg.render(
@@ -31,12 +31,12 @@ def _flow_diagram() -> None:
 # --------------------------------------------------------------------------
 @st.fragment
 def _wrong_model() -> None:
-    with ui.sim("같은 데이터, 정반대의 model", "wrongmodel"):
+    with ui.sim("같은 데이터에 두 가정 적용하기", "wrongmodel"):
         c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
         belief = c1.segmented_control(
-            "내가 믿는 model",
-            ["Signal은 천천히 변하는 부분이다", "Signal은 빠르게 변하는 부분이다"],
-            default="Signal은 천천히 변하는 부분이다",
+            "남길 신호",
+            ["천천히 변하는 부분", "빠르게 변하는 부분"],
+            default="천천히 변하는 부분",
             key="md_belief",
             required=True,
             persist_state="session",
@@ -44,14 +44,14 @@ def _wrong_model() -> None:
         M = c2.slider("평균 창 길이 M (sample)", 3, 21, 7, 2, key="md_m", persist_state="session")
         t, s, x, _ = cm.ecg_case(0.12, seed=2, duration=3.0)
         smooth = dsp.moving_average(x, M)
-        slow = belief.startswith("Signal은 천천히")
+        slow = belief.startswith("천천히")
         y = smooth if slow else x - smooth
         fig = theme.figure(
             height=420,
             rows=2,
             xtitle="시간 t (s)",
             vertical_spacing=0.1,
-            row_titles=["측정값 (mV)", "내 algorithm의 결과 (mV)"],
+            row_titles=["측정값 (mV)", "처리 결과 (mV)"],
         )
         theme.line(fig, t, x, "측정값 x[n]", theme.RAW, width=1, row=1, unit="mV")
         theme.line(fig, t, s, "실제 ECG s[n]", theme.SIG, row=1, unit="mV")
@@ -274,55 +274,49 @@ Q_WHICH = quiz.Choice(
 
 def render() -> None:
     ui.key_idea(
-        "**Signal processing을 이끄는 생각은 model입니다.** 무엇이 signal이고 무엇이 noise인지는 데이터에 "
-        "적혀 있지 않습니다. 물리나 생물학 같은 사전 지식으로 model을 세우고, 그 model을 이용하는 algorithm을 "
-        "만듭니다. Model이 현실과 다르면 결과가 나빠지고, model이 복잡하다고 항상 좋아지지도 않습니다.",
+        "**같은 심전도에서 한 사람은 심장 박동을, 다른 사람은 전극의 접촉 불량을 찾습니다.** "
+        "한쪽에서 지우려는 떨림이 다른 쪽에서는 단서입니다. 무엇을 남길지 결정하려면 "
+        "측정값이 어떻게 생겼는지에 대한 가정, 즉 **모델**(model)이 필요합니다.",
         key="model",
     )
-
     ui.heading("세 문제에 숨어 있던 model", "개념")
-    st.markdown("앞의 세 section을 돌아보면, 매번 계산을 시작하기 전에 '이럴 것이다'라는 가정을 먼저 세웠습니다.")
+    st.markdown("앞의 세 실험에서 계산을 시작하기 전에 어떤 가정을 했는지 짚어 봅시다.")
     _flow_diagram()
     st.markdown(
-        "| 문제 | 사전 지식 | Model | 그 model을 이용한 algorithm |\n|---|---|---|---|\n"
-        "| Noise 제거 | 생물학: 심장 근육의 활동 | 실제 ECG는 매끄럽게 변하고 noise는 sample마다 튄다 | Moving average |\n"
-        "| Distortion 보정 | 광학: 빛이 퍼지는 방식 | 흐린 image는 원본과 PSF가 겹친 것이다 | (정규화) 역필터 |\n"
-        "| 정보 추출 | 물리: 전파의 속도, Doppler 효과 | 지연은 $2R/c$, frequency 변화는 $2vf_c/c$ | 후보와의 inner product |"
+        "| 문제 | 출발점 | 가정 | 계산 방법 |\n|---|---|---|---|\n"
+        "| 잡음 제거 | 심장의 전기 활동 | 짧은 구간에서 심전도는 비슷하고 잡음은 불규칙하다 | 이동평균 |\n"
+        "| 왜곡 보정 | 빛이 퍼지는 방식 | 이웃 픽셀의 밝기가 특정 비율로 섞인다 | 정규화 역필터 |\n"
+        "| 정보 추출 | 전파의 속도와 도플러 효과 | 왕복 시간은 $2R/c$, 주파수 변화는 $2vf_c/c$다 | 후보 파형과 내적 비교 |"
     )
+    ui.heading("어떤 부분을 남겨야 할까요?", "Simulator")
     st.markdown(
-        "Model은 signal과 그 밖의 것을 **구분하는 기준**입니다. 그래서 model을 고르는 일이 algorithm을 "
-        "고르는 일보다 먼저입니다. Model에는 두 가지 주의할 점이 있습니다."
-    )
-
-    ui.heading("주의 1. Model이 틀리면 결과도 틀린다", "Simulator")
-    st.markdown(
-        "같은 ECG 데이터에 정반대의 model 두 개를 적용해 봅니다. 하나는 '매끄러운 부분이 signal'이라고 믿고, "
-        "다른 하나는 '거친 부분이 signal'이라고 믿습니다. 두 algorithm 모두 moving average를 쓰는 올바른 계산입니다."
+        "이번 목표는 **심장 박동 찾기**입니다. 같은 측정값에서 이동평균을 그대로 쓸 때와 "
+        "측정값에서 이동평균을 뺄 때를 비교하세요. 어느 쪽에서 박동이 더 또렷한가요?"
     )
     _wrong_model()
 
-    ui.heading("주의 2. 복잡한 model이 항상 좋지는 않다", "개념")
+    ui.heading("계수가 많아지면 더 정확할까요?", "개념")
     st.markdown(
         "Model에는 단순한 것과 복잡한 것이 있습니다. 예를 들어 어떤 signal을 다항식으로 나타낸다면 "
         "다음 둘 중에서 고를 수 있습니다."
     )
     cl, cr = st.columns(2)
     with cl:
-        ui.formula(r"y[n] = a_0 + a_1 t_n", key="simple", title="단순한 model: 계수 2개")
+        ui.formula(r"y[n] = a_0 + a_1 t_n", key="simple", title="직선 모델 · 계수 2개")
     with cr:
         ui.formula(
             r"y[n] = a_0 + a_1 t_n + a_2 t_n^2 + \cdots + a_{12} t_n^{12}",
             key="complex",
-            title="복잡한 model: 계수 13개",
+            title="12차 다항식 모델 · 계수 13개",
         )
     st.markdown(
-        "복잡한 model은 두 가지 값을 치릅니다. 첫째는 **계산량**입니다. 정해야 할 계수가 많을수록 계산이 늘어납니다. "
-        "둘째는 **정확도**인데, 여기에는 반전이 있습니다. 복잡한 model은 더 정확할 수 '있지만', 데이터에 noise가 "
-        "있으면 그렇지 않습니다. 미세한 변화까지 표현하는 능력이 noise를 만나면, noise를 signal로 착각하기 때문입니다."
+        "계수가 늘면 곡선을 자유롭게 구부릴 수 있습니다. 측정값 하나하나에 맞추다 보면 잡음까지 따라가기 쉽습니다. "
+        "이를 **과적합**(overfitting)이라고 합니다. 아래에서 차수를 한 단계씩 올리며, "
+        "측정값과의 오차가 줄어드는 동안 원래 신호와의 오차도 줄어드는지 살펴보세요."
     )
     _complexity()
 
-    ui.heading("계수는 어떻게 정하는가: least squares", "수식")
+    ui.heading("계수를 찾는 최소제곱법", "수식")
     st.markdown(
         "위 simulator가 곡선을 맞춘 방법입니다. Model이 만든 값과 측정값의 차이를 모두 제곱해서 더한 뒤, "
         "그 합이 가장 작아지는 계수를 고릅니다."

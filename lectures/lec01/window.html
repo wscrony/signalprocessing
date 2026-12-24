@@ -1,0 +1,132 @@
+<div class="l1-track sp-html">
+  <div class="track-controls">
+    <button class="play" type="button">재생</button>
+    <button class="prev" type="button" aria-label="한 칸 뒤로">←</button>
+    <button class="next" type="button" aria-label="한 칸 앞으로">→</button>
+    <button class="best" type="button">최대 내적 찾기</button>
+  </div>
+  <div class="track-key"><span class="raw"></span><span class="selected"></span><span class="result"></span></div>
+  <div class="track-plot" role="img"></div>
+  <input type="range" min="0" step="1" value="0">
+  <div class="track-report"><span></span><strong></strong></div>
+</div>
+<script>
+(() => {
+  const root = document.currentScript.parentNode.querySelector('.l1-track');
+  const {x, width, y, pulse} = __DATA__;
+  const get = sel => root.querySelector(sel);
+  const graph = get('.track-plot'), slider = get('input'), play = get('.play');
+  const offset = pulse ? 0 : (width-1)/2, last = y.length-1;
+  const best = y.indexOf(Math.max(...y));
+  let timer, step=0;
+  slider.max = last;
+  slider.setAttribute('aria-label',pulse?'펄스 시작 위치':'평균 창의 위치');
+  get('.best').hidden = !pulse;
+  get('.raw').textContent = pulse?'수신 신호':'측정값';
+  get('.selected').textContent = pulse?'송신 펄스':'창 안의 표본';
+  get('.result').textContent = pulse?'내적':'이동평균';
+  function draw() {
+    if (!root.isConnected) return;
+    const w=graph.clientWidth;
+    if (!w) return;
+    graph.replaceChildren();
+    const h=pulse?322:238, pitch=(w-52)/(x.length-1);
+    const X=n => 34 + n*pitch;
+    const a=pulse?72:109, b=pulse?234:a;
+    const limit=values => Math.ceil(Math.max(...values.map(Math.abs))*2)/2;
+    const top=limit(pulse ? x.concat(pulse) : x), bottom=pulse?limit(y):top;
+    const Y=v => a - v*(a-14)/top;
+    const Z=pulse ? (v => b - v*58/bottom) : Y;
+    function node(name,attrs) {
+      const el=document.createElementNS('http://www.w3.org/2000/svg',name);
+      for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+      return el;
+    }
+    const svg=node('svg',{width:w,height:h,viewBox:'0 0 '+w+' '+h});
+    graph.append(svg);
+    function add(tag,attrs) {
+      const el=node(tag,attrs);
+      svg.append(el);
+      return el;
+    }
+    const blue='var(--blue)', gray='var(--sp-rule-strong)', orange='var(--track-out)';
+    function line(x1,y1,x2,y2,stroke=gray) {
+      add('line',{x1,y1,x2,y2,stroke});
+    }
+    function label(s,x,y,anchor='middle') {
+      add('text',{x,y,'text-anchor':anchor,fill:'var(--muted)','font-size':11}).textContent=s;
+    }
+    function curve(data,start,scale,color) {
+      const points=data.map((v,i)=>X(i+start)+','+scale(v)).join(' ');
+      add('polyline',{points,fill:'none',stroke:color,'stroke-linejoin':'round','stroke-width':color===gray?1.6:2.5});
+    }
+    function axis(scale,span,end) {
+      for (const v of [-span,0,span]) {
+        line(X(0),scale(v),X(end),scale(v),v?'var(--sp-rule)':gray);
+        label(v,27,scale(v)+4,'end');
+      }
+      const ticks=w>450?6:3;
+      for(let i=0;i<=ticks;i++) {
+        const n=Math.round(i*end/ticks);
+        label(n,X(n),scale(-span)+18);
+      }
+    }
+    axis(Y,top,x.length-1);
+    const left=X(step)-pitch/2;
+    add('rect',{x:left,y:Y(top),width:pitch*width,height:Y(-top)-Y(top),rx:4,fill:blue,opacity:.12});
+    if (pulse) {
+      curve(x,0,Y,gray);
+      curve(pulse,step,Y,blue);
+      axis(Z,bottom,last);
+      line(X(step),Y(-top),X(step),Z(y[step]),blue);
+      label('ℓ',X(last)+11,Z(0)+4);
+    } else {
+      x.forEach((v,n)=>{
+        const selected=n>=step && step+width>n;
+        const fill=selected?blue:gray;
+        line(X(n),Y(0),X(n),Y(v),fill);
+        add('circle',{cx:X(n),cy:Y(v),r:selected?4:2.8,fill});
+      });
+    }
+    curve(y.slice(0,step+1),offset,Z,orange);
+    add('circle',{cx:X(step+offset),cy:Z(y[step]),r:5,fill:orange,stroke:'var(--paper)','stroke-width':1.5});
+  }
+  function show(i) {
+    step=Math.max(0,Math.min(last,i));
+    slider.value=step;
+    const name=pulse?'r':'x';
+    const range=name+'['+step+'] ~ '+name+'['+(step+width-1)+']';
+    const result=(pulse?'내적 c[':'평균 y[')+(step+offset)+'] = '+y[step].toFixed(2);
+    get('.track-report span').textContent=range;
+    get('.track-report strong').textContent=result;
+    get('.prev').disabled=!step;
+    get('.next').disabled=step===last;
+    graph.setAttribute('aria-label',range+', '+result);
+    slider.setAttribute('aria-valuetext',range+', '+result);
+    draw();
+  }
+  function pause() {
+    clearInterval(timer);
+    timer=null;
+    play.textContent=step===last?'다시 재생':'재생';
+  }
+  function jump(i) {show(i);pause();}
+  get('.prev').onclick=()=>jump(step-1);
+  get('.next').onclick=()=>jump(step+1);
+  get('.best').onclick=()=>jump(best);
+  slider.oninput=()=>jump(slider.valueAsNumber);
+  play.onclick=()=>{
+    if (timer) return pause();
+    if (step===last) show(0);
+    play.textContent='일시 정지';
+    timer=setInterval(()=>{
+      if (!root.isConnected) return pause();
+      show(step+1);
+      if (step===last) pause();
+    },pulse?100:380);
+  };
+  const observer=new ResizeObserver(()=>root.isConnected ? draw() : observer.disconnect());
+  observer.observe(graph);
+  show(0);
+})();
+</script>

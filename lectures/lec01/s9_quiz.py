@@ -10,16 +10,16 @@ from sp.quiz import Choice, Numeric
 QUESTIONS: tuple[quiz.Question, ...] = (
     Choice(
         qid="l1_q01",
-        prompt="다음 중 독립 변수가 **공간과 시간 모두**인 signal은 무엇입니까?",
-        options=("마이크로 녹음한 목소리", "흑백 사진 한 장", "흑백 movie", "해마다 기록한 sunspot 수"),
+        prompt="다음 중 값이 **위치와 시간 모두**에 따라 달라지는 신호는 무엇인가요?",
+        options=("마이크로 녹음한 목소리", "흑백 사진 한 장", "흑백 동영상", "해마다 기록한 태양 흑점 수"),
         answer=2,
-        explain="Movie는 frame 안의 위치 $(m, n)$와 frame 번호 $k$에 따라 값이 변하는 $f[m, n, k]$입니다. "
-        "목소리와 sunspot 수는 시간만, 사진은 공간만 독립 변수입니다.",
-        hint="각 signal에서 '무엇이 바뀌면 값이 바뀌는지'를 세어 보세요.",
+        explain="동영상은 화면 안의 위치 $(m, n)$와 프레임 번호 $k$에 따라 값이 변하는 $f[m, n, k]$입니다. "
+        "목소리와 흑점 수는 시간만, 사진은 공간만 독립 변수입니다.",
+        hint="각 신호에서 '무엇이 바뀌면 값이 바뀌는지'를 세어 보세요.",
     ),
     Numeric(
         qid="l1_q02",
-        prompt="음성을 $f_s = 8$ kHz로 2.5초 동안 녹음했습니다 (mono). Sample은 모두 몇 개입니까?",
+        prompt="음성을 $f_s = 8$ kHz로 2.5초 동안 녹음했습니다 (모노). 표본은 모두 몇 개인가요?",
         answer=20000,
         tol=0.5,
         unit="개",
@@ -30,7 +30,7 @@ QUESTIONS: tuple[quiz.Question, ...] = (
     ),
     Numeric(
         qid="l1_q03",
-        prompt="가로 100, 세로 100 pixel인 흑백 movie를 초당 20 frame으로 5초 동안 찍었습니다. "
+        prompt="가로 100, 세로 100픽셀인 흑백 동영상을 초당 20프레임으로 5초 동안 찍었습니다. "
         "저장해야 할 값은 모두 몇 개입니까?",
         answer=1_000_000,
         tol=0.5,
@@ -226,7 +226,7 @@ def render() -> None:
         "개념 문제와 계산 문제가 섞여 있습니다. 계산 문제는 숫자를 직접 입력하고, 모든 문제는 '채점하기'를 누르면 "
         "바로 정답 여부와 해설이 나옵니다. 틀려도 다시 풀 수 있습니다.",
         key="quiz",
-        label=f"{len(QUESTIONS)}문제, 난이도 중과 상",
+        label=f"{len(QUESTIONS)}문제, 난이도 중·상",
     )
     quiz.quiz(QUESTIONS, key="l1_quiz")
-    st.caption("채점 결과는 이 browser tab을 닫으면 지워집니다.")
+    st.caption("채점 결과는 현재 브라우저 탭에서만 유지됩니다.")

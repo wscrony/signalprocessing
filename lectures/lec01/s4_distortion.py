@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from base64 import b64encode
+from io import BytesIO
+
 import numpy as np
 import pandas as pd
 import streamlit as st
+from PIL import Image
 
 from lectures.lec01 import common as cm
 from sp import diagram as dg
@@ -46,10 +50,10 @@ def _model_diagram() -> None:
 @st.fragment
 def _echo() -> None:
     fs = 8000
-    with ui.sim("Echo 넣고 지우기", "echo"):
+    with ui.sim("메아리를 더한 뒤 빼 보기", "echo"):
         c1, c2, c3 = st.columns([1, 1, 1.1], vertical_alignment="bottom")
-        d_ms = c1.slider("실제 echo 지연 D (ms)", 100, 400, 250, 10, key="ec_d", persist_state="session")
-        a = c2.slider("실제 echo 세기 a", 0.2, 0.9, 0.6, 0.05, key="ec_a", persist_state="session")
+        d_ms = c1.slider("메아리 지연 D (ms)", 100, 400, 250, 10, key="ec_d", persist_state="session")
+        a = c2.slider("메아리 세기 a", 0.2, 0.9, 0.6, 0.05, key="ec_a", persist_state="session")
         exact = c3.toggle("Echo의 D와 a를 정확히 안다", value=True, key="ec_exact", persist_state="session")
         if exact:
             d_hat_ms, a_hat = d_ms, a
@@ -110,12 +114,47 @@ def _echo() -> None:
 # --------------------------------------------------------------------------
 # 2-D: blurred image
 # --------------------------------------------------------------------------
+def _before_after(observed: np.ndarray, restored: np.ndarray) -> None:
+    """Compare the two arrays at matching pixel locations, including on phones."""
+
+    def png(values: np.ndarray) -> str:
+        buf = BytesIO()
+        Image.fromarray(np.rint(255 * values).astype(np.uint8)).save(buf, format="PNG")
+        return b64encode(buf.getvalue()).decode("ascii")
+
+    st.html(
+        f"""
+        <div class="l1-compare">
+          <div class="l1-split">
+            <img alt="복원한 시력표" src="data:image/png;base64,{png(restored)}">
+            <img alt="흐리게 관측한 시력표" src="data:image/png;base64,{png(observed)}">
+            <i aria-hidden="true">↔</i>
+            <input type="range" aria-label="왼쪽의 관측 영상과 오른쪽의 복원 영상 비교" min="0" max="100" value="50">
+          </div>
+          <div class="l1-caption"><span>관측</span>경계선을 끌어 비교하세요<span>복원</span></div>
+        </div>
+        <script>
+        (() => {{
+          const box = document.currentScript.parentNode.querySelector('.l1-split');
+          const slider = box.querySelector('input');
+          function update() {{
+            box.style.setProperty('--split', slider.value+'%');
+            slider.setAttribute('aria-valuetext', '관측 '+slider.value+'%, 복원 '+(100-slider.value)+'%');
+          }}
+          slider.addEventListener('input', update);
+          update();
+        }})();
+        </script>""",
+        unsafe_allow_javascript=True,
+    )
+
+
 @st.fragment
 def _deblur() -> None:
-    with ui.sim("흐려진 image 되돌리기", "deblur"):
+    with ui.sim("흐려진 시력표 복원하기", "deblur"):
         c1, c2, c3 = st.columns([1.15, 1, 1], vertical_alignment="top")
         kind_label = c1.segmented_control(
-            "Blur의 종류",
+            "흐림의 종류",
             ["초점 흐림", "흔들림"],
             default="초점 흐림",
             key="db_kind",
@@ -125,7 +164,7 @@ def _deblur() -> None:
         kind = "motion" if kind_label == "흔들림" else "gaussian"
         if kind == "gaussian":
             size = c2.slider(
-                "Blur 크기 (pixel)",
+                "흐림 크기 (pixel)",
                 0.5,
                 4.0,
                 2.0,
@@ -148,7 +187,7 @@ def _deblur() -> None:
                 )
             )
         noise = c3.select_slider(
-            "Noise 크기 σ (밝기 0~1 기준)", NOISE_LEVELS, value=0.002, key="db_noise", persist_state="session"
+            "잡음 크기 σ (밝기 0~1 기준)", NOISE_LEVELS, value=0.002, key="db_noise", persist_state="session"
         )
 
         d1, d2, d3 = st.columns([1.15, 1, 1], vertical_alignment="top")
@@ -166,11 +205,11 @@ def _deblur() -> None:
             lam = d2.select_slider(
                 "정규화 세기 λ", LAMBDAS, value=1e-3, format_func=_fmt_lambda, key="db_lam", persist_state="session"
             )
-        exact = d3.toggle("Blur 크기를 정확히 안다", value=True, key="db_exact", persist_state="session")
+        exact = d3.toggle("흐림 크기를 정확히 안다", value=True, key="db_exact", persist_state="session")
         assumed = size
         if not exact:
             if kind == "gaussian":
-                assumed = d3.slider("가정한 blur 크기", 0.5, 4.0, 2.0, 0.25, key="db_as_g", persist_state="session")
+                assumed = d3.slider("가정한 흐림 크기", 0.5, 4.0, 2.0, 0.25, key="db_as_g", persist_state="session")
             else:
                 assumed = float(d3.slider("가정한 흔들린 거리", 3, 25, 11, 2, key="db_as_m", persist_state="session"))
 
@@ -178,20 +217,24 @@ def _deblur() -> None:
         fh = cm.restore_case(kind, size, noise, 1, assumed, lam)
         g_show, fh_show = np.clip(g, 0, 1), np.clip(fh, 0, 1)
 
-        i1, i2, i3 = st.columns(3)
-        i1.image(f, width="stretch", caption="원본 f (실제로는 알 수 없는 것)")
-        i2.image(g_show, width="stretch", caption=f"관측 g, PSNR {dsp.psnr_db(f, g_show):.1f} dB")
-        i3.image(fh_show, width="stretch", caption=f"복원 결과, PSNR {dsp.psnr_db(f, fh_show):.1f} dB")
+        st.markdown(
+            "**글자를 몇 번째 줄까지 읽을 수 있나요?** 복원 전후에 가는 줄무늬가 얼마나 또렷한지도 비교해 보세요."
+        )
+        ref, comparison = st.columns(2)
+        ref.image(f, width="stretch", caption="원본 · 실험에서만 알 수 있는 기준")
+        with comparison:
+            _before_after(g_show, fh_show)
+        st.caption("PSNR은 원본과 얼마나 비슷한지를 나타냅니다. 값이 클수록 픽셀 밝기의 평균 제곱 오차가 작습니다.")
 
         psnr_g, psnr_fh = dsp.psnr_db(f, g_show), dsp.psnr_db(f, fh_show)
         ui.metrics(
             [
-                ("관측 image의 PSNR", f"{psnr_g:.1f} dB", "원본과 얼마나 가까운지. 클수록 좋습니다"),
+                ("관측 영상의 PSNR", f"{psnr_g:.1f} dB", "원본과 얼마나 가까운지. 클수록 좋습니다"),
                 ("복원 결과의 PSNR", f"{psnr_fh:.1f} dB"),
                 (
                     "복원의 효과",
                     f"{psnr_fh - psnr_g:+.1f} dB".replace("-", "−"),
-                    "음수이면 복원이 오히려 망친 것입니다",
+                    "음수이면 복원 후 원본과의 차이가 커졌습니다",
                 ),
             ]
         )
@@ -235,15 +278,15 @@ def _deblur() -> None:
         )
     ui.try_it(
         [
-            "Noise를 **0**으로 두고 **역필터**를 고르세요. Blur 크기가 2 이하라면 원본과 구별할 수 없을 만큼 돌아옵니다. "
+            "Noise를 **0**으로 두고 **역필터**를 고르세요. 흐림 크기가 2 이하라면 원본과 구별할 수 없을 만큼 돌아옵니다. "
             "Blur의 규칙을 정확히 알면 되돌릴 수 있습니다. (크기를 3 이상으로 키우면 noise가 0이어도 흐트러집니다. "
             "컴퓨터 계산의 아주 작은 반올림 오차마저 증폭되기 때문입니다.)",
-            "Blur 크기를 2로 두고 noise만 **0.001**로 올려 보세요. 눈에 보이지도 않는 noise인데 역필터 결과는 완전히 "
+            "흐림 크기를 2로 두고 noise만 **0.001**로 올려 보세요. 눈에 보이지도 않는 noise인데 역필터 결과는 완전히 "
             "망가집니다.",
             "**정규화 역필터**로 바꾸고 λ를 움직여 PSNR이 가장 높은 곳을 찾으세요. 글자가 몇째 줄까지 읽히나요?",
-            "'Blur 크기를 정확히 안다'를 끄고 **가정한 blur 크기**를 실제보다 크게 잡아 보세요. 글자 둘레에 "
+            "'흐림 크기를 정확히 안다'를 끄고 **가정한 흐림 크기**를 실제보다 크게 잡아 보세요. 글자 둘레에 "
             "물결무늬(ringing)가 생깁니다. Model이 틀리면 결과도 틀립니다.",
-            "Blur의 종류를 **흔들림**으로 바꿔 같은 실험을 해 보세요.",
+            "흐림의 종류를 **흔들림**으로 바꿔 같은 실험을 해 보세요.",
         ],
         key="deblur",
     )
@@ -253,7 +296,7 @@ def _deblur() -> None:
 def _gain_demo() -> None:
     c1, c2 = st.columns([1, 2.4], vertical_alignment="center")
     with c1:
-        sb = st.slider("Blur 크기 (pixel)", 0.5, 4.0, 2.0, 0.25, key="db_gain_size", persist_state="session")
+        sb = st.slider("흐림 크기 (pixel)", 0.5, 4.0, 2.0, 0.25, key="db_gain_size", persist_state="session")
         lam = st.select_slider(
             "정규화 세기 λ", LAMBDAS, value=1e-3, format_func=_fmt_lambda, key="db_gain_lam", persist_state="session"
         )
@@ -344,26 +387,23 @@ def _hand_example() -> None:
 
 def render() -> None:
     ui.key_idea(
-        "**Distortion은 signal이 어떤 system을 지나면서 모양이 바뀐 것입니다.** Noise와 달리 일정한 규칙을 "
-        "따르므로, 그 규칙(model)을 알면 거꾸로 적용해서 원래 모양을 되찾을 수 있습니다. "
-        "다만 noise가 함께 있으면 무작정 되돌려서는 안 됩니다.",
+        "**통화 중 울리는 내 목소리와 흐릿한 사진은 무엇이 같을까요?** 둘 다 원래 신호에 "
+        "다른 시점이나 위치의 신호가 섞인 경우입니다. 섞이는 규칙을 알면 왜곡을 줄일 수 있습니다.",
         key="dist",
     )
 
-    ui.heading("문제: 모양이 바뀌어 버린 signal", "개념")
+    ui.heading("왜곡이 생기는 두 가지 예", "개념")
     st.markdown(
-        "초점이 맞지 않은 사진을 생각해 보세요. 원래 한 점에 모여야 할 빛이 주변으로 퍼져서, 각 pixel에는 "
-        "자기 값 대신 **이웃 pixel들과 섞인 값**이 기록됩니다. 통화할 때 내 목소리가 조금 늦게 다시 들리는 echo도 "
-        "마찬가지입니다. 원래 소리에 늦은 복사본이 섞인 것입니다. 두 경우 모두 값이 제멋대로 바뀐 것이 아니라 "
-        "**정해진 규칙에 따라** 바뀌었습니다."
+        "- **메아리**(echo) · 지금 소리에 조금 전 소리가 작게 섞입니다. 몇 초 늦게 돌아오는지 알아야 합니다.\n"
+        "- **흐림**(blur) · 한 점에 모여야 할 빛이 주변 픽셀에 섞입니다. 어느 방향으로 얼마나 퍼졌는지 알아야 합니다."
     )
     _model_diagram()
     st.markdown(
-        "Noise 제거와 무엇이 다를까요. Noise는 예측할 수 없으므로 '줄이는' 수밖에 없습니다. Distortion은 규칙이 "
-        "있으므로 그 규칙을 '거꾸로 적용해서 없앨' 수 있습니다. 식이 간단한 echo부터 해 봅니다."
+        "이렇게 일정한 규칙에 따라 신호의 모양이 달라지는 현상을 **왜곡**(distortion)이라고 합니다. "
+        "규칙을 거꾸로 적용하면 원래 신호에 가까워질 수 있지만, 함께 섞인 잡음까지 커질 수 있습니다."
     )
 
-    ui.heading("간단한 경우부터: echo를 식으로 지우기", "수식")
+    ui.heading("메아리 실험 · echo를 식으로 지우기", "수식")
     ui.formula(
         r"y[n] = x[n] + a\,x[n-D] \qquad\Longrightarrow\qquad \hat{x}[n] = y[n] - a\,\hat{x}[n-D]",
         key="echo",
@@ -381,7 +421,7 @@ def render() -> None:
     )
     _echo()
 
-    ui.heading("같은 생각을 image에: blur 되돌리기", "개념")
+    ui.heading("사진 실험 · 점 하나가 퍼지는 모양", "개념")
     st.markdown(
         "Image의 blur도 '이웃과 섞인다'는 점에서 echo와 같은 종류의 식입니다. 섞이는 방식을 "
         "**point spread function**(PSF) $h$라고 합니다. 점 하나를 찍었을 때 그것이 어떻게 퍼지는지를 나타내는 "
@@ -410,7 +450,7 @@ def render() -> None:
     )
     _deblur()
 
-    ui.heading("왜 역필터는 noise에 약한가", "수식")
+    ui.heading("왜 역필터는 잡음에 약할까요?", "수식")
     with ui.step(1, "Blur는 가는 무늬일수록 더 많이 줄인다", "db1"):
         st.markdown(
             "넓은 면은 이웃과 섞여도 값이 그대로지만, 가는 줄무늬는 밝은 줄과 어두운 줄이 섞여 회색이 됩니다. "

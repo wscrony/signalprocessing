@@ -2,63 +2,228 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-from sp import diagram as dg
 from sp import dsp, quiz, signals, theme, ui
 
-SYSTEMS = ["Gain", "Time shift", "Moving average", "First difference", "Echo"]
+SYSTEMS = {
+    "Gain": "배율 조절",
+    "Time shift": "시간 이동",
+    "Moving average": "이동평균",
+    "First difference": "1차 차분",
+    "Echo": "메아리",
+}
 
 
-def _system_diagram() -> None:
-    b = dg.text(34, 51, "x[n]", "t-math")
-    b += dg.arrow(62, 46, 148, 46, "input")
-    b += dg.box(150, 16, 190, 60, "System", "규칙 T{ · }", kind="bx-accent")
-    b += dg.arrow(340, 46, 426, 46, "output")
-    b += dg.text(456, 51, "y[n]", "t-math")
-    dg.render(b, 500, 92, "input signal x[n]이 system을 지나 output signal y[n]이 되는 block diagram", max_width=560)
+def _moving_average_steps(x: np.ndarray, ma: np.ndarray) -> None:
+    """Animate the same length-three calculation as the worked table, including the two leading zeros."""
+    padded = np.pad(x, (2, 0))
+    bars = "".join(f'<span>{value:g}<i style="height:{value / padded.max() * 64}px"></i></span>' for value in padded)
+    # Fractions keep the equality exact even when the decimal expansion repeats.
+    results = "".join(f'<span data-value="{Fraction(v).limit_denominator(3)}"></span>' for v in ma)
+    st.html(
+        """
+<style>
+  .sp-ma {
+    --input: light-dark(#245be1, #8ab8ff);
+    --output: light-dark(#b04418, #ffab78);
+    border: 1px solid var(--sp-rule);
+    border-radius: 16px;
+    padding: clamp(12px, 3vw, 24px);
+    font-variant-numeric: tabular-nums;
+    container-type: inline-size;
+  }
+  .sp-ma .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .sp-ma .controls strong { margin-right: auto; letter-spacing: -.02em; }
+  .sp-ma button {
+    font: inherit; font-size: .875rem; font-weight: 600; color: inherit;
+    border: 1px solid var(--sp-rule); background: transparent; cursor: pointer;
+    padding: 0 .75rem; border-radius: 9px; height: 40px;
+  }
+  .sp-ma button[data-play] { min-width: 6rem; background: #245be1; border-color: #245be1; color: white; }
+  .sp-ma button:hover:enabled { border-color: var(--input); box-shadow: 0 0 0 2px #245be127; }
+  .sp-ma button:disabled { cursor: default; opacity: .36; }
+  .sp-ma .matrix {
+    display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); align-items: center;
+    margin: 1.25rem 0; gap: .55rem 0; text-align: center;
+  }
+  .sp-ma .row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); position: relative; }
+  .sp-ma .index { font-size: .85rem; color: var(--sp-ink-2); }
+  .sp-ma .index .current { color: var(--input); font-weight: 700; }
+  .sp-ma .bars {
+    background: linear-gradient(var(--sp-rule), var(--sp-rule)) 0 calc(100% - 8px) / 100% 1px no-repeat;
+    padding: 8px 0; align-items: end;
+  }
+  .sp-ma .bars span { font-weight: 600; z-index: 1; }
+  .sp-ma .bars i {
+    display: block; background: var(--sp-rule-strong); border-radius: 4px 4px 0 0;
+    width: min(45%, 26px); margin: 4px auto 0; min-height: 2px;
+  }
+  .sp-ma .bars .chosen { color: var(--input); }
+  .sp-ma .bars .chosen i { background: var(--input); }
+  .sp-ma .bars::before {
+    content: ""; position: absolute; inset: 0 auto 0 0; width: calc(300% / 7);
+    border: 2px solid var(--input); border-radius: 10px; box-sizing: border-box;
+    background: color-mix(in srgb, var(--input) 8%, transparent);
+    transform: translateX(var(--offset, 0%)); transition: transform .4s ease;
+  }
+  .sp-ma .outputs { color: var(--output); }
+  .sp-ma .outputs span { border-radius: 8px; line-height: 2.2rem; font-size: clamp(.76rem, 3.8cqi, 1rem); }
+  .sp-ma .outputs .current { background: light-dark(#fff0e6, #512f1f); font-weight: 700; }
+  .sp-ma .equation {
+    display: block; background: var(--sp-tint); border-radius: 10px; text-align: center;
+    padding: .8rem .1rem; font-size: clamp(.85rem, 4.4cqi, 1.15rem); font-weight: 600;
+  }
+  .sp-ma .equation b { color: var(--output); }
+  .sp-ma .equation span { color: var(--input); }
+  .sp-ma .note { margin-top: .8rem; font-size: .875rem; color: var(--sp-ink-2); }
+  @container (max-width: 430px) {
+    .sp-ma .controls strong { width: 100%; padding-bottom: .3rem; }
+    .sp-ma .controls button { flex: 1; padding: 0 .3rem; }
+    .sp-ma .matrix { grid-template-columns: 1.9rem minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) { .sp-ma .bars::before { transition: none; } }
+</style>
+<div class="sp-ma sp-html" role="group" aria-label="세 점 이동평균 계산">
+  <div class="controls">
+    <strong>이동평균 · 세 칸의 평균 구하기</strong>
+    <button type="button" data-back aria-label="이전 칸">← 이전</button>
+    <button type="button" data-play>재생</button>
+    <button type="button" data-next aria-label="다음 칸">다음 →</button>
+  </div>
+  <div class="matrix" aria-hidden="true">
+    <b class="index">n</b><div class="row index">
+      <span>−2</span><span>−1</span><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span>
+    </div>
+    <b>x[n]</b><div class="row bars">__BARS__</div>
+    <b>y[n]</b><div class="row outputs"><i></i><i></i>__RESULTS__</div>
+  </div>
+  <output class="equation" aria-live="polite" aria-atomic="true">
+    <b></b> = <span></span> ÷ 3 = <b></b>
+  </output>
+  <div class="note">입력은 n = 0부터 시작합니다. n = −2와 −1에는 0을 넣고, 처음부터 세 값의 합을 3으로 나눕니다.</div>
+</div>
+<script>
+(() => {
+  const root = document.querySelector(".sp-ma");
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = "yes";
+  const bars = [...root.querySelectorAll(".bars span")];
+  const indices = root.querySelectorAll(".index span");
+  const outputs = root.querySelectorAll(".outputs span");
+  const [lhs, terms, rhs] = root.querySelector(".equation").children;
+  const back = root.querySelector("[data-back]");
+  const play = root.querySelector("[data-play]");
+  const next = root.querySelector("[data-next]");
+  const last = outputs.length - 1;
+  let n = 0, timer = null;
+
+  function draw() {
+    root.style.setProperty("--offset", n * 100 / 3 + "%");
+    bars.forEach((bar, i) => {
+      bar.classList.toggle("chosen", i >= n && i <= n + 2);
+      indices[i].classList.toggle("current", i === n + 2);
+    });
+    outputs.forEach((cell, i) => {
+      cell.textContent = i > n ? "·" : cell.dataset.value;
+      cell.classList.toggle("current", i === n);
+    });
+    lhs.textContent = "y[" + n + "]";
+    terms.textContent = "(" + bars.slice(n, n + 3).map(bar => bar.textContent).join(" + ") + ")";
+    rhs.textContent = outputs[n].textContent;
+    back.disabled = n === 0;
+    next.disabled = n === last;
+    play.textContent = timer ? "일시정지" : n === last ? "다시 재생" : "재생";
+  }
+
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+  }
+  function step(direction) {
+    n = Math.max(0, Math.min(last, n + direction));
+    if (n === last) stop();
+    draw();
+  }
+  function start() {
+    if (n === last) n = 0;
+    timer = setInterval(() => {
+      if (!root.isConnected) return stop();
+      step(1);
+    }, 2300);
+  }
+  back.onclick = () => { stop(); step(-1); };
+  next.onclick = () => { stop(); step(1); };
+  play.onclick = () => { timer ? stop() : start(); draw(); };
+  draw();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      if (n === 0 && !timer) { start(); draw(); }
+    }, {threshold: .7});
+    observer.observe(root);
+  }
+})();
+</script>""".replace("__BARS__", bars).replace("__RESULTS__", results),
+        unsafe_allow_javascript=True,
+    )
 
 
 def _chain_diagram() -> None:
-    y = 22
-    b = dg.box(4, y, 132, 60, "물리 signal", "소리, 빛, 전압")
-    b += dg.arrow(136, y + 30, 168, y + 30)
-    b += dg.box(170, y, 96, 60, "Sensor", "전압으로")
-    b += dg.arrow(266, y + 30, 298, y + 30)
-    b += dg.box(300, y, 96, 60, "ADC", "숫자로")
-    b += dg.arrow(396, y + 30, 448, y + 30, "x[n]", label_cls="t-math")
-    b += dg.box(450, y, 190, 60, "Digital processor", "algorithm (프로그램)", kind="bx-accent")
-    b += dg.arrow(640, y + 30, 692, y + 30, "y[n]", label_cls="t-math")
-    b += dg.box(694, y, 96, 60, "DAC", "전압으로")
-    b += dg.arrow(790, y + 30, 822, y + 30)
-    b += dg.box(824, y, 132, 60, "출력", "스피커, 화면")
-    b += dg.text(545, 108, "이 강의 시리즈가 다루는 부분", "t-sub")
-    dg.render(
-        b,
-        960,
-        118,
-        "물리 signal이 sensor와 ADC를 거쳐 숫자열이 되고, digital processor가 처리한 뒤 "
-        "DAC를 거쳐 다시 물리 signal로 나가는 흐름도",
-        max_width=960,
+    st.html(
+        """
+<style>
+  .sp-chain { container-type: inline-size; }
+  .sp-chain .path { display: flex; align-items: center; gap: 6px; text-align: center; }
+  .sp-chain .path > div { flex: 1; border-radius: 10px; background: var(--sp-tint); padding: 12px 2px; }
+  .sp-chain small { display: block; color: var(--sp-ink-2); margin-top: 2px; }
+  .sp-chain .path .processor { background: light-dark(#eaf1ff,#20344c); color: var(--sp-accent); }
+  @container (max-width: 650px) {
+    .sp-chain .path { flex-direction: column; gap: 0; }
+    .sp-chain .path > div { width: 100%; padding: 8px; }
+    .sp-chain small { display: inline; margin-left: 12px; }
+    .sp-chain .path span { transform: rotate(90deg); }
+  }
+</style>
+<div class="sp-chain sp-html">
+  <div class="path">
+    <div>마이크<small>소리 → 전압</small></div><span>→</span>
+    <div>ADC<small>전압 → x[n]</small></div><span>→</span>
+    <div class="processor"><b>디지털 처리</b><small>잡음 줄이기</small></div><span>→</span>
+    <div>DAC<small>y[n] → 전압</small></div><span>→</span>
+    <div>스피커<small>전압 → 소리</small></div>
+  </div>
+</div>"""
     )
 
 
 @st.fragment
 def _systems() -> None:
-    with ui.sim("System 맛보기: 규칙 하나가 signal을 어떻게 바꾸는가", "systems"):
+    with ui.sim("같은 입력에 다섯 가지 규칙 적용하기", "systems"):
         c1, c2 = st.columns([1, 2])
         source = c1.segmented_control(
-            "Input signal",
+            "입력 신호",
             ["Test pattern", "ECG"],
+            format_func={"Test pattern": "시험 신호", "ECG": "심전도"}.get,
             default="Test pattern",
             key="sys_src",
             required=True,
             persist_state="session",
         )
         system = c2.segmented_control(
-            "System", SYSTEMS, default="Moving average", key="sys_kind", required=True, persist_state="session"
+            "처리 규칙",
+            list(SYSTEMS),
+            format_func=SYSTEMS.get,
+            default="Moving average",
+            key="sys_kind",
+            wrap=True,
+            required=True,
+            persist_state="session",
         )
         if source == "ECG":
             _, x, _ = signals.ecg(duration=2.0)
@@ -74,12 +239,12 @@ def _systems() -> None:
             y = a * x
             latex = rf"y[n] = a\,x[n], \qquad a = {a:g}"
             what = (
-                "모든 값에 같은 수를 곱합니다. 소리라면 음량 조절입니다. $a$가 음수이면 위아래가 뒤집힙니다. "
-                "모양은 그대로이고 크기만 바뀝니다."
+                "**배율 조절**(Gain)은 모든 값에 같은 수를 곱합니다. 소리라면 음량이 달라집니다. "
+                "배율 $a$를 음수로 바꾸면 파형이 위아래로 뒤집힙니다."
             )
         elif system == "Time shift":
             n0 = p1.slider(
-                "지연 n₀ (sample)",
+                "지연 n₀ (표본 수)",
                 0,
                 200 if big else 40,
                 60 if big else 10,
@@ -89,12 +254,12 @@ def _systems() -> None:
             y = dsp.delay(x, n0)
             latex = rf"y[n] = x[n - n_0], \qquad n_0 = {n0}"
             what = (
-                "모양은 그대로이고 $n_0$ sample만큼 늦게 나옵니다. Radar echo가 늦게 돌아오는 것이 바로 이 "
-                "system입니다. 지연 시간이 곧 정보가 됩니다."
+                "**시간 이동**(Time shift)은 파형을 오른쪽으로 $n_0$칸 옮깁니다. "
+                "레이더는 반사파가 얼마나 늦게 돌아오는지 측정해 거리를 구합니다."
             )
         elif system == "Moving average":
             M = p1.slider(
-                "평균 길이 M (sample)",
+                "평균 창 길이 M (표본 수)",
                 1,
                 41 if big else 15,
                 9 if big else 5,
@@ -104,31 +269,31 @@ def _systems() -> None:
             y = dsp.causal_moving_average(x, M)
             latex = rf"y[n] = \frac{{1}}{{M}}\sum_{{k=0}}^{{M-1}} x[n-k], \qquad M = {M}"
             what = (
-                "지금 값과 바로 앞 $M-1$개 값의 평균입니다. 급한 변화가 무뎌지고 뾰족한 spike가 낮아집니다. "
-                "Noise 제거 section의 주인공입니다."
+                "**이동평균**(Moving average)은 현재 값과 직전 $M-1$개 값의 평균입니다. "
+                "창이 길어지면 급한 변화가 완만해지고, 뾰족한 봉우리가 낮아집니다."
             )
         elif system == "First difference":
             y = dsp.first_difference(x)
             latex = r"y[n] = x[n] - x[n-1]"
             what = (
-                "바로 앞 값과의 차이, 즉 변화량입니다. 값이 일정한 곳은 0이 되고 변하는 순간만 남습니다. "
-                "'언제 변했는가'라는 정보를 꺼내는 system입니다."
+                "**1차 차분**(First difference)은 현재 값에서 직전 값을 뺍니다. "
+                "값이 일정하면 0, 커지면 양수, 작아지면 음수입니다."
             )
         else:
             D = p1.slider(
-                "Echo 지연 D (sample)",
+                "메아리 지연 D (표본 수)",
                 30 if big else 5,
                 250 if big else 40,
                 120 if big else 20,
                 key=f"sys_echo_d_{big}",
                 persist_state="session",
             )
-            a = p2.slider("Echo 세기 a", 0.1, 0.9, 0.6, 0.1, key="sys_echo_a", persist_state="session")
+            a = p2.slider("메아리 세기 a", 0.1, 0.9, 0.6, 0.1, key="sys_echo_a", persist_state="session")
             y = dsp.add_echo(x, a, D)
-            latex = rf"y[n] = x[n] + a\,x[n - D], \qquad a = {a:g},\ D = {D}"
+            latex = rf"\begin{{gathered}}y[n] = x[n] + a\,x[n-D] \\ a={a:g},\quad D={D}\end{{gathered}}"
             what = (
-                "원래 signal에 늦고 약해진 복사본이 더해집니다. 통화할 때 내 목소리가 메아리로 들리는 것이 "
-                "이것입니다. Distortion 보정 section에서 이 system을 거꾸로 되돌려 봅니다."
+                "**메아리**(Echo)는 원래 신호에 조금 늦고 약한 복사본을 더합니다. "
+                "통화 중 내 목소리가 잠시 뒤에 다시 들리는 경우입니다. 왜곡 보정 실험에서 메아리를 지워 봅니다."
             )
 
         st.latex(latex)
@@ -136,8 +301,8 @@ def _systems() -> None:
             height=420,
             rows=2,
             legend=False,
-            xtitle="Sample 번호 n",
-            row_titles=["Input x[n]", "Output y[n]"],
+            xtitle="표본 번호 n",
+            row_titles=["입력 x[n]", "출력 y[n]"],
             vertical_spacing=0.1,
         )
         if big:
@@ -146,17 +311,18 @@ def _systems() -> None:
         else:
             theme.stems(fig, n, x, "x[n]", theme.SIG, row=1, size=6)
             theme.stems(fig, n, y, "y[n]", theme.OUT, row=2, size=6)
+        # A common vertical scale keeps gain changes and peak attenuation visible.
+        fig.update_yaxes(matches="y", row=2, col=1)
         theme.show(
             fig, "sys_plot", table=lambda: pd.DataFrame({"n": n, "x[n]": np.round(x, 4), "y[n]": np.round(y, 4)})
         )
         st.markdown(what)
     ui.try_it(
         [
-            "Test pattern에 **Moving average**를 걸고 $M$을 키워 보세요. 계단의 모서리가 비탈이 되고, 하나뿐인 "
-            "spike는 높이가 $1/M$배로 낮아지면서 옆으로 퍼집니다.",
-            "**First difference**로 바꿔 보세요. 평평한 구간은 사라지고, 값이 바뀌는 순간에만 output이 생깁니다.",
-            "Input을 ECG로 바꾸고 다시 First difference를 보세요. 가파른 R peak만 크게 남습니다. 심박수를 세는 "
-            "장치가 이 성질을 이용합니다.",
+            "**시험 신호**에서 **이동평균**을 고르고 $M$을 1에서 9까지 키워 보세요. "
+            "$n=100$의 뾰족한 봉우리 하나가 높이 $2/M$인 표본 $M$개로 퍼집니다.",
+            "**1차 차분**을 선택하세요. 계단의 시작과 끝에서 부호가 어떻게 달라지나요?",
+            "입력을 **심전도**로 바꾸세요. 심장이 뛸 때 생기는 가파른 봉우리(R파)의 양쪽이 뚜렷하게 드러납니다.",
         ],
         key="systems",
     )
@@ -164,118 +330,105 @@ def _systems() -> None:
 
 Q_MA = quiz.Numeric(
     qid="l1_proc_ma",
-    prompt="$x[n] = \\{3,\\ 0,\\ 6,\\ 9\\}$ ($n = 0, 1, 2, 3$)를 system "
-    "$y[n] = \\frac{1}{3}\\big(x[n] + x[n-1] + x[n-2]\\big)$에 넣었습니다. $y[3]$은 얼마입니까?",
+    prompt=r"입력값이 순서대로 $x[0]=3$, $x[1]=0$, $x[2]=6$, $x[3]=9$입니다. "
+    r"세 점 이동평균 $y[n] = \frac{1}{3}(x[n]+x[n-1]+x[n-2])$의 마지막 값 $y[3]$은 얼마일까요?",
     answer=5.0,
     tol=0.01,
     step=0.5,
     fmt="%.2f",
-    explain="$y[3] = \\frac{1}{3}(x[3] + x[2] + x[1]) = \\frac{1}{3}(9 + 6 + 0) = 5$입니다.",
-    hint="$n = 3$을 식에 그대로 넣으면 필요한 값은 $x[3], x[2], x[1]$입니다.",
+    explain=r"$y[3] = \frac{1}{3}(x[3]+x[2]+x[1]) = \frac{1}{3}(9+6+0)=5$입니다.",
+    hint="$n=3$을 식에 넣으면 필요한 값은 $x[3], x[2], x[1]$입니다.",
 )
 Q_PURPOSE = quiz.Choice(
     qid="l1_proc_purpose",
-    prompt="Signal processing의 목적은 'signal의 특성을 바꾸는 것'과 'signal에서 정보를 꺼내는 것' 두 가지로 "
-    "나눌 수 있습니다. 다음 중 **정보를 꺼내는 것**에 가장 가까운 일은 무엇입니까?",
+    prompt="다음 중 신호 처리의 목적이 **정보 추출**인 경우는 무엇일까요?",
     options=(
-        "음악의 저음을 키우는 equalizer",
-        "통화 음성에서 주변 소음을 줄이는 기능",
+        "음악의 저음을 키우는 이퀄라이저",
+        "통화 중 주변 소음을 줄이는 기능",
         "흐리게 찍힌 사진을 선명하게 만드는 기능",
-        "ECG에서 1분당 심박수를 계산하는 기능",
+        "심전도에서 1분당 심박수를 계산하는 기능",
     ),
     answer=3,
-    explain="앞의 셋은 결과물이 여전히 소리나 image입니다. Signal의 특성을 바꾼 것입니다. 심박수 계산은 signal을 "
-    "숫자 하나(72 bpm)로 바꿉니다. Signal 자체가 아니라 그 안에 담긴 정보가 결과물입니다.",
-    hint="결과물이 여전히 signal인지, 아니면 signal에서 뽑아낸 값인지 생각해 보세요.",
+    explain="앞의 세 경우는 소리나 사진의 특성을 바꿉니다. 마지막 경우는 심전도를 분석해 "
+    "‘분당 72회’와 같은 수치로 결과를 알려 줍니다.",
+    hint="처리한 결과물이 무엇인지 생각해 보세요.",
 )
 
 
 def render() -> None:
     ui.key_idea(
-        "**Signal processing은 signal을 조작해서 (1) 그 특성을 바꾸거나 (2) 그 안에 담긴 정보를 꺼내는 일입니다.** "
-        "조작하는 규칙을 **system**이라 부르고, 요즘은 대부분 프로그램을 바꿔 끼울 수 있는 digital 장치가 그 일을 합니다.",
+        "**신호 처리**로 통화 소음은 줄이고, 심전도에서는 심박수를 알아낼 수 있습니다. "
+        "앞의 경우는 신호의 **특성을 바꾸고**, 뒤의 경우는 신호에서 **정보를 뽑아냅니다**.",
         key="proc",
     )
 
-    ui.heading("System: signal을 넣으면 signal이 나오는 규칙", "개념")
+    ui.heading("입력을 출력으로 바꾸는 규칙", "개념")
     st.markdown(
-        "Signal을 '조작한다'는 말을 그림으로 그리면 상자 하나가 됩니다. 왼쪽으로 **input** signal $x[n]$이 들어가고, "
-        "상자 안의 규칙에 따라 계산된 **output** signal $y[n]$이 오른쪽으로 나옵니다."
+        r"입력 신호 $x[n]$에 규칙 $T$를 적용해 출력 신호 $y[n]$을 만듭니다. "
+        r"이 규칙을 **시스템**(system)이라고 부릅니다."
     )
-    _system_diagram()
-    ui.formula(
-        r"y[n] = T\{x[n]\}",
-        key="system",
-        symbols={
-            "x[n]": "input signal",
-            "y[n]": "output signal",
-            r"T\{\cdot\}": "system. Input 전체를 받아 output을 만드는 규칙",
-        },
-    )
+    ui.formula(r"x[n] \;\xrightarrow{\,T\,}\; y[n] = T\{x[n]\}", key="system")
     st.markdown(
-        "규칙은 간단한 식 하나일 수도 있고 긴 프로그램일 수도 있습니다. 아래에서 가장 기본적인 system 다섯 가지를 "
-        "직접 걸어 보세요. 뒤 section들에서 쓰는 방법은 모두 이것들의 조합입니다."
+        "**이동평균**을 예로 들어 볼까요? 지금 들어온 값과 바로 앞 두 값의 평균을 구합니다. "
+        "아래에서 파란 창이 오른쪽으로 한 칸 움직일 때마다 주황색 출력이 하나씩 생깁니다."
     )
-    _systems()
+    x = np.array([1, 3, 2, 5, 4])
+    ma = dsp.causal_moving_average(x, 3)
+    _moving_average_steps(x, ma)
 
-    ui.heading("누가 계산하는가: analog 회로에서 프로그램으로", "개념")
-    st.markdown(
-        "이런 조작은 세 가지 장치가 할 수 있습니다.\n\n"
-        "- **Analog 전기 회로**: 저항, capacitor, 증폭기로 전압을 직접 다룹니다. 빠르지만 하는 일을 바꾸려면 "
-        "회로를 다시 만들어야 합니다.\n"
-        "- **전용 integrated circuit**: Signal processing 계산에 맞춰 설계한 chip입니다.\n"
-        "- **컴퓨터**: 범용 processor에서 프로그램으로 계산합니다.\n\n"
-        "뒤의 둘은 **프로그램을 바꿀 수 있다**는 것이 큰 장점입니다. 같은 장치가 상황에 따라 다른 algorithm을 "
-        "돌릴 수 있습니다. 그러려면 signal을 먼저 숫자로 바꿔야 합니다."
-    )
-    _chain_diagram()
-    st.markdown(
-        "Sensor가 물리량을 전압으로 바꾸고, analog-to-digital converter(ADC)가 그 전압을 sampling해서 숫자열 "
-        "$x[n]$으로 만듭니다. 그다음은 전부 숫자 계산입니다. 결과 $y[n]$이 소리나 화면으로 나가야 하면 "
-        "digital-to-analog converter(DAC)가 다시 전압으로 바꿉니다. 거리나 속도 같은 정보가 목적이면 숫자인 채로 끝납니다."
-    )
-
-    ui.heading("어디에 쓰이는가", "개념")
-    st.markdown(
-        "Signal의 종류만큼 응용도 다양합니다. 눈에 띄지 않을 뿐, 거의 모든 전자 기기 안에서 돌아가고 있습니다.\n\n"
-        "| 분야 | 예 | Signal processing이 하는 일 |\n|---|---|---|\n"
-        "| Consumer electronics | 휴대전화 | 음성을 압축하고, 잡음을 줄이고, 전파에서 data를 되찾는다 |\n"
-        "| Transportation | GPS, 항공기 추적 | 전파가 도착한 시간으로 위치를 계산한다 |\n"
-        "| Medical | 영상 장비, ECG와 EEG monitoring | 측정값으로 몸속 image를 만들고, 심장과 뇌의 전기 활동을 살핀다 |\n"
-        "| Military | Radar | 반사된 전파로 항공기나 미사일을 찾고 거리와 속도를 잰다 |\n"
-        "| Remote sensing | 천문 관측 | 관측한 data로 image를 만들고 해석한다 |"
-    )
-    st.markdown(
-        "이 많은 응용이 풀려는 문제는 크게 세 종류로 묶입니다. **Noise 제거**, **distortion 보정**, **정보 추출**입니다. "
-        "다음 세 section에서 하나씩 직접 풀어 봅니다."
-    )
-
-    ui.heading("예제", "예제")
-    with ui.example("예제. 세 가지 system의 output을 손으로 계산하기", expanded=True):
-        x = np.array([1.0, 3.0, 2.0, 5.0, 4.0])
-        d1 = dsp.delay(x, 1)
-        df = dsp.first_difference(x)
-        ma = dsp.causal_moving_average(x, 3)
-        st.markdown(
-            "$x[n] = \\{1,\\ 3,\\ 2,\\ 5,\\ 4\\}$ ($n = 0, \\dots, 4$)이고 $n < 0$에서는 $x[n] = 0$이라 합시다. "
-            "세 system의 output을 구해 보세요."
-        )
+    with ui.example("같은 다섯 값으로 시간 이동과 1차 차분도 계산해 보기"):
         table = pd.DataFrame(
             {
-                "n": np.arange(5),
-                "x[n]": x.astype(int),
-                "Time shift: x[n−1]": d1.astype(int),
-                "First difference: x[n] − x[n−1]": df.astype(int),
-                "Moving average (M = 3)": [f"{v:.3f}".rstrip("0").rstrip(".") for v in ma],
+                "n": np.arange(len(x)),
+                "입력 x[n]": x,
+                "시간 이동 x[n−1]": dsp.delay(x, 1).astype(int),
+                "1차 차분 x[n] − x[n−1]": dsp.first_difference(x).astype(int),
+                "이동평균 (M = 3)": ma.round(3),
             }
         )
         st.dataframe(table, hide_index=True)
         st.markdown(
-            "**푸는 법.** 식에 $n$을 하나씩 넣습니다. 예를 들어 moving average의 $n = 3$은\n"
-            f"$y[3] = \\tfrac{{1}}{{3}}(x[3] + x[2] + x[1]) = \\tfrac{{1}}{{3}}(5 + 2 + 3) = {ma[3]:.3f}$ 이고, "
-            f"$n = 0$은 앞의 두 값이 0이므로 $y[0] = \\tfrac{{1}}{{3}}(1 + 0 + 0) = {ma[0]:.3f}$ 입니다. "
-            "First difference의 $n = 2$는 $x[2] - x[1] = 2 - 3 = -1$로, 값이 줄어든 곳에서 음수가 나옵니다."
+            "입력이 시작되기 전에는 $x[n]=0$으로 둡니다. $n=2$일 때의 결과를 비교해 보세요.\n\n"
+            "- **시간 이동**은 직전 값 $x[1]=3$을 그대로 가져옵니다.\n"
+            "- **1차 차분**은 지금 값에서 직전 값을 뺍니다. $x[2]-x[1]=2-3=-1$이므로 값이 줄었습니다.\n"
+            "- **이동평균**은 세 값을 더한 뒤 3으로 나눕니다. $(1+3+2)/3=2$입니다."
         )
+
+    ui.heading("규칙을 바꾸면 파형은 어떻게 달라질까요?", "예제")
+    _systems()
+
+    ui.heading("누가 계산하는가", "개념")
+    st.markdown(
+        "무선 이어폰으로 통화하는 상대의 목소리를 떠올려 보세요. "
+        "마이크가 소리를 전압으로 바꾸면 **아날로그-디지털 변환기**(ADC)가 전압을 일정한 간격으로 읽어 숫자로 저장합니다. "
+        "이 숫자열이 바로 입력 신호 $x[n]$입니다."
+    )
+    _chain_diagram()
+    st.markdown(
+        "프로그램이 잡음을 줄이면 **디지털-아날로그 변환기**(DAC)가 출력 $y[n]$을 전압으로 바꿉니다. "
+        "스피커가 이 전압을 소리로 바꾸면 목소리가 들립니다. 심박수나 거리처럼 숫자가 필요할 때는 "
+        "신호를 다시 소리로 바꾸는 과정이 필요 없습니다."
+    )
+    st.markdown(
+        "처리 규칙은 여러 방식으로 구현할 수 있습니다.\n\n"
+        "- **아날로그 회로**는 저항, 축전기, 증폭기 등으로 전압을 직접 바꿉니다.\n"
+        "- **전용 집적회로**는 특정 계산을 효율적으로 처리하도록 설계한 칩입니다.\n"
+        "- **범용 프로세서**는 프로그램을 바꿔 같은 장치에서 여러 규칙을 실행합니다."
+    )
+
+    ui.heading("생활 속 신호 처리", "개념")
+    st.markdown(
+        "| 분야 | 예 | 하는 일 |\n|---|---|---|\n"
+        "| 통신 | 휴대전화 | 음성을 압축하고 통화 중 주변 소음을 줄입니다. |\n"
+        "| 교통 | GPS | 여러 위성에서 신호가 도착한 시각을 이용해 위치를 계산합니다. |\n"
+        "| 의료 | 심전도, 뇌파 | 심장이나 뇌의 전기 활동에서 변화 양상을 찾습니다. |\n"
+        "| 항공 | 레이더 | 반사된 전파로 항공기의 거리와 속도를 측정합니다. |\n"
+        "| 원격 탐사 | 천문 관측 | 관측한 신호로 천체의 영상을 만듭니다. |"
+    )
+    st.markdown(
+        "다음 세 실험에서 심전도의 **잡음 제거**, 흐린 사진의 **왜곡 보정**, "
+        "레이더 신호의 **정보 추출**을 차례로 해 봅시다."
+    )
 
     ui.heading("확인 문제", "확인")
     quiz.ask(Q_MA)

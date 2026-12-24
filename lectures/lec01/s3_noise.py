@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
 from lectures.lec01 import common as cm
+from lectures.lec01 import window
 from sp import diagram as dg
 from sp import dsp, quiz, signals, theme, ui
 
@@ -38,12 +38,12 @@ def _model_diagram() -> None:
 @st.fragment
 def _denoise() -> None:
     seed = st.session_state.setdefault("nz_seed", 0)
-    with ui.sim("ECG에서 noise 줄이기", "denoise"):
+    with ui.sim("심전도에서 잡음 줄이기", "denoise"):
         c1, c2, c3 = st.columns([1.3, 1.3, 1], vertical_alignment="bottom")
-        sigma = c1.slider("Noise 크기 σ (mV)", 0.0, 0.40, 0.12, 0.02, key="nz_sigma", persist_state="session")
-        M = c2.slider("평균 창 길이 M (sample)", 1, 41, 7, 2, key="nz_m", persist_state="session")
+        sigma = c1.slider("잡음 크기 σ (mV)", 0.0, 0.40, 0.12, 0.02, key="nz_sigma", persist_state="session")
+        M = c2.slider("평균 창 길이 M (표본 수)", 1, 41, 7, 2, key="nz_m", persist_state="session")
         with c3:
-            if st.button("새 noise 뽑기", key="nz_new", icon=":material/casino:"):
+            if st.button("잡음 다시 뽑기", key="nz_new", icon=":material/casino:"):
                 st.session_state["nz_seed"] = seed = seed + 1
             show_true = st.toggle("실제 s[n] 표시", value=True, key="nz_true", persist_state="session")
 
@@ -55,7 +55,7 @@ def _denoise() -> None:
         fig = theme.figure(height=360, xtitle="시간 t (s)", ytitle="전압 (mV)")
         theme.line(fig, t[view], x[view], "측정값 x[n]", theme.RAW, width=1, unit="mV")
         if show_true:
-            theme.line(fig, t[view], s[view], "실제 signal s[n]", theme.SIG, unit="mV")
+            theme.line(fig, t[view], s[view], "원 신호 s[n]", theme.SIG, unit="mV")
         theme.line(fig, t[view], y[view], "결과 y[n]", theme.OUT, unit="mV")
         fig.update_yaxes(range=[-0.75, 1.45])
         theme.show(
@@ -82,7 +82,7 @@ def _denoise() -> None:
                 ("처리 후 SNR", ui.fmt_db(snr_out), "결과 y[n]의 signal-to-noise ratio"),
                 ("SNR 변화", gain, "양수이면 좋아진 것입니다"),
                 (
-                    "R peak 높이 보존",
+                    "봉우리 높이 보존",
                     f"{100 * keep:.0f}%",
                     "평균 때문에 뾰족한 R peak가 얼마나 낮아졌는지 (noise와 무관)",
                 ),
@@ -91,13 +91,13 @@ def _denoise() -> None:
         )
         st.caption("그림은 처음 3초만 보여 줍니다. SNR은 6초 전체로 계산합니다.")
 
-        st.markdown("**M을 얼마로 해야 하나: 줄어드는 noise와 커지는 distortion**")
+        st.markdown("**최적의 창 길이 찾기** · 잡음이 줄어드는 만큼 왜곡은 얼마나 커질까요?")
         dist, resid, total = dsp.ma_tradeoff(s, sigma, cm.MA_SIZES, cm.ECG_MARGIN)
         k_best = int(np.argmin(total))
         k_now = int(np.searchsorted(cm.MA_SIZES, M))
-        fig2 = theme.figure(height=320, xtitle="평균 창 길이 M (sample)", ytitle="평균 제곱 오차 (10⁻³ mV²)")
-        theme.line(fig2, cm.MA_SIZES, 1e3 * resid, "남은 noise σ²/M", theme.RAW, fmt=".2f")
-        theme.line(fig2, cm.MA_SIZES, 1e3 * dist, "Signal distortion", theme.SIG, fmt=".2f")
+        fig2 = theme.figure(height=320, xtitle="평균 창 길이 M (표본 수)", ytitle="평균 제곱 오차 (10⁻³ mV²)")
+        theme.line(fig2, cm.MA_SIZES, 1e3 * resid, "남은 잡음 σ²/M", theme.RAW, fmt=".2f")
+        theme.line(fig2, cm.MA_SIZES, 1e3 * dist, "신호 왜곡", theme.SIG, fmt=".2f")
         theme.line(fig2, cm.MA_SIZES, 1e3 * total, "합계 (기대 오차)", theme.OUT, width=2.6, fmt=".2f")
         theme.dots(fig2, [M], [1e3 * total[k_now]], "지금 M", theme.OUT, size=12, fmt=".2f", showlegend=False)
         theme.ref_vline(fig2, int(cm.MA_SIZES[k_best]), f"오차가 가장 작은 M = {cm.MA_SIZES[k_best]}")
@@ -115,7 +115,7 @@ def _denoise() -> None:
             ),
         )
         st.caption(
-            "'남은 noise'는 평균을 길게 낼수록 줄어들고, 'Signal distortion'은 평균이 signal 자체를 뭉개서 생기는 "
+            "'남은 noise'는 평균을 길게 낼수록 줄어들고, '신호 왜곡'은 평균이 signal 자체를 뭉개서 생기는 "
             "오차라서 반대로 커집니다. 둘의 '합계'가 가장 작은 곳이 가장 좋은 M입니다. 이 곡선은 noise를 무수히 "
             "다시 뽑았을 때의 평균값입니다."
         )
@@ -124,9 +124,9 @@ def _denoise() -> None:
             "**M = 1**로 내려 보세요. 평균을 내지 않으므로 결과가 측정값과 똑같고 SNR 변화가 0입니다.",
             "M을 **7 근처**까지 올려 보세요. 들쭉날쭉함이 사라지고 처리 후 SNR이 크게 오릅니다.",
             "M을 **41**까지 올려 보세요. Noise는 더 줄지만 R peak가 주저앉아 SNR이 오히려 떨어집니다. "
-            "'R peak 높이 보존' 값을 함께 보세요.",
+            "'봉우리 높이 보존' 값을 함께 보세요.",
             "σ를 0.30으로 키운 뒤 아래 곡선의 최솟값 위치를 보세요. Noise가 클수록 더 긴 평균이 유리합니다.",
-            "'새 noise 뽑기'를 여러 번 눌러 보세요. 숫자는 조금씩 바뀌지만 경향은 그대로입니다.",
+            "'잡음 다시 뽑기'를 여러 번 눌러 보세요. 숫자는 조금씩 바뀌지만 경향은 그대로입니다.",
         ],
         key="denoise",
     )
@@ -135,124 +135,13 @@ def _denoise() -> None:
 # --------------------------------------------------------------------------
 # How one output sample is made (client-side animation)
 # --------------------------------------------------------------------------
-def _window_figure(M: int) -> go.Figure:
+def _window_animation(M: int) -> None:
     rng = np.random.default_rng(11)
     N = 36
     n = np.arange(N)
     s = 1.2 * np.sin(2 * np.pi * n / 30) + 0.4 * np.sin(2 * np.pi * n / 11)
     x = s + 0.45 * rng.standard_normal(N)
-    L = M // 2
-    centers = np.arange(L, N - L)
-    y = np.array([x[c - L : c + L + 1].mean() for c in centers])
-
-    fig = theme.figure(height=400, xtitle="Sample 번호 n", ytitle="값", hover=False)
-    theme.stems(fig, n, x, "측정값 x[n]", theme.RAW, size=7)
-    ring = dict(color=theme.SURFACE, width=1.5)
-    fig.add_trace(
-        go.Scatter(
-            x=n[:M], y=x[:M], mode="markers", name="창 안의 sample", marker=dict(color=theme.SIG, size=11, line=ring)
-        )
-    )
-    fig.add_trace(
-        go.Scatter(
-            x=centers[:1],
-            y=y[:1],
-            mode="lines+markers",
-            name="결과 y[n]",
-            line=dict(color=theme.OUT, width=2),
-            marker=dict(color=theme.OUT, size=8, line=ring),
-        )
-    )
-
-    def layout_for(i: int) -> dict:
-        c = int(centers[i])
-        return dict(
-            shapes=[
-                dict(
-                    type="rect",
-                    xref="x",
-                    yref="paper",
-                    x0=c - L - 0.5,
-                    x1=c + L + 0.5,
-                    y0=0,
-                    y1=1,
-                    fillcolor=theme.alpha(theme.SIG, 0.10),
-                    line=dict(width=0),
-                    layer="below",
-                )
-            ],
-            annotations=[
-                dict(
-                    xref="paper",
-                    yref="paper",
-                    x=0.5,
-                    y=1.0,
-                    yanchor="bottom",
-                    showarrow=False,
-                    text=f"y[{c}] = x[{c - L}]부터 x[{c + L}]까지 {M}개의 평균 = {y[i]:.2f}",
-                    font=dict(size=13),
-                )
-            ],
-        )
-
-    fig.frames = [
-        go.Frame(
-            name=str(int(c)),
-            data=[
-                go.Scatter(x=n[c - L : c + L + 1], y=x[c - L : c + L + 1]),
-                go.Scatter(x=centers[: i + 1], y=y[: i + 1]),
-            ],
-            traces=[2, 3],
-            layout=layout_for(i),
-        )
-        for i, c in enumerate(centers)
-    ]
-    step = dict(frame=dict(duration=0, redraw=True), mode="immediate", transition=dict(duration=0))
-    play = dict(frame=dict(duration=380, redraw=True), fromcurrent=True, transition=dict(duration=0))
-    fig.update_layout(
-        **layout_for(0),
-        margin=dict(l=8, r=12, t=64, b=8),
-        legend=dict(y=1.1),
-        xaxis=dict(range=[-1, N]),
-        yaxis=dict(range=[float(x.min()) - 0.4, float(x.max()) + 0.4]),
-        updatemenus=[
-            dict(
-                type="buttons",
-                direction="left",
-                x=0.0,
-                y=-0.2,
-                xanchor="left",
-                yanchor="top",
-                showactive=False,
-                bgcolor=theme.SURFACE,
-                bordercolor=theme.alpha(theme.REF, 0.5),
-                font=dict(color=theme.SIG, size=13),
-                pad=dict(t=6, r=8),
-                buttons=[
-                    dict(label="▶ 재생", method="animate", args=[None, play]),
-                    dict(label="❚❚ 멈춤", method="animate", args=[[None], step]),
-                ],
-            )
-        ],
-        sliders=[
-            dict(
-                active=0,
-                x=0.2,
-                len=0.8,
-                y=-0.2,
-                yanchor="top",
-                pad=dict(t=6, b=4),
-                currentvalue=dict(prefix="창의 중심 n = ", font=dict(size=13)),
-                bgcolor=theme.alpha(theme.REF, 0.18),
-                activebgcolor=theme.alpha(theme.SIG, 0.6),
-                bordercolor=theme.alpha(theme.REF, 0.3),
-                tickcolor=theme.alpha(theme.REF, 0.5),
-                ticklen=4,
-                steps=[dict(label=str(int(c)), method="animate", args=[[str(int(c))], step]) for c in centers],
-            )
-        ],
-    )
-    return fig
+    window.animate(f"nz_window_{M}", x, M)
 
 
 @st.fragment
@@ -261,10 +150,10 @@ def _window_demo() -> None:
         M = st.segmented_control(
             "평균 창 길이 M", [3, 5, 7, 9], default=5, key="nz_win_m", required=True, persist_state="session"
         )
-        theme.show(_window_figure(int(M)), f"nz_window_{M}")
+        _window_animation(int(M))
         st.caption(
-            "색이 칠해진 띠가 평균 창입니다. 재생을 누르거나 아래 slider를 끌면 창이 한 칸씩 오른쪽으로 가면서 "
-            "'창 안의 sample'을 평균 낸 값이 '결과 y[n]'으로 하나씩 찍힙니다. 결과를 이은 선이 측정값보다 매끄럽습니다."
+            "파란 띠가 평균 창입니다. 재생하거나 화살표로 한 칸씩 넘겨 보세요. "
+            "주황색 점은 창 안의 표본을 평균 낸 값입니다. 이 그림에서는 창이 온전히 들어가는 구간만 계산합니다."
         )
 
 
@@ -326,7 +215,7 @@ def _listen() -> None:
     with ui.sim("Noise 낀 소리와 평균 낸 소리", "listen"):
         c1, c2 = st.columns(2)
         sigma = c1.slider("Noise 크기 σ", 0.02, 0.30, 0.12, 0.02, key="nz_au_sigma", persist_state="session")
-        M = c2.slider("평균 창 길이 M (sample)", 1, 15, 5, 2, key="nz_au_m", persist_state="session")
+        M = c2.slider("평균 창 길이 M (표본 수)", 1, 15, 5, 2, key="nz_au_m", persist_state="session")
         fs = 8000
         _, s = signals.melody(fs)
         rng = np.random.default_rng(21)
@@ -380,7 +269,7 @@ Q_WHY = quiz.Choice(
     explain="평균은 noise와 signal을 가리지 않고 창 안의 값을 모두 섞습니다. 창이 R peak의 폭보다 길어지면 "
     "peak가 주변의 낮은 값과 평균되어 낮아집니다. 이 distortion이 noise 감소분보다 커지는 순간부터 "
     "전체 오차가 늘어납니다.",
-    hint="'R peak 높이 보존' 값이 M에 따라 어떻게 변했는지 떠올려 보세요.",
+    hint="'봉우리 높이 보존' 값이 M에 따라 어떻게 변했는지 떠올려 보세요.",
     level="상",
 )
 
@@ -435,38 +324,38 @@ def _hand_example() -> None:
 
 def render() -> None:
     ui.key_idea(
-        "**측정값은 실제 signal에 noise가 더해진 것입니다.** 실제 signal은 매끄럽게 변하고 noise는 sample마다 "
-        "제멋대로 튄다는 사전 지식(model)이 있으면, 이웃한 값들을 평균 내는 것만으로 noise를 줄일 수 있습니다. "
-        "다만 평균을 너무 길게 내면 signal까지 뭉개집니다.",
+        "**평균을 많이 낼수록 좋을까요?** 이웃한 전압을 평균 내면 무작위로 섞인 잡음이 줄어듭니다. "
+        "하지만 평균에 쓰는 구간이 길어지면 심장이 뛸 때 생기는 뾰족한 봉우리까지 낮아집니다.",
         key="noise",
     )
 
-    ui.heading("문제: 들쭉날쭉한 ECG", "개념")
+    ui.heading("들쭉날쭉한 ECG에서 박동 구별하기", "개념")
     st.markdown(
-        "ECG를 재면 근육의 움직임, 전극의 접촉 상태, 주변 전자 기기 때문에 원치 않는 값이 섞여 들어옵니다. "
-        "그래서 측정한 파형은 위아래로 잘게 튑니다. 그런데 우리는 생물학에서 **심장의 전기 활동이 매끄럽게 "
-        "변한다**는 것을 알고 있습니다. 그렇다면 잘게 튀는 부분은 심장이 아니라 측정 과정에서 끼어든 noise일 "
-        "가능성이 높습니다. 이 생각을 식으로 쓰면 다음과 같습니다."
+        "심전도(ECG)를 잴 때는 근육의 움직임이나 주변 전자 기기의 영향도 기록됩니다. "
+        "여기서는 그 영향을 **잡음**(noise)이라고 부릅니다. 먼저 측정값을 두 부분으로 나눠 봅시다."
     )
     ui.formula(
         r"x[n] = s[n] + w[n]",
         key="noise_model",
         symbols={
             "x[n]": "측정값 (우리가 가진 것)",
-            "s[n]": "실제 signal (알고 싶은 것). 매끄럽게 변한다고 가정",
-            "w[n]": "noise. 평균이 0이고 sample마다 독립이며 표준편차가 $\\sigma$라고 가정 (white noise)",
+            "s[n]": "원래 심전도 신호. 짧은 구간에서는 값이 비슷하다고 가정",
+            "w[n]": "잡음. 이 실험에서는 평균이 0이고 표본마다 독립이며 표준편차가 $\\sigma$라고 가정 (white noise)",
         },
     )
     _model_diagram()
     st.markdown(
-        "이웃한 sample 몇 개를 평균 내면 어떻게 될까요. $s[n]$은 이웃끼리 값이 비슷하므로 평균을 내도 거의 "
-        "그대로입니다. $w[n]$은 양수와 음수가 섞여 있어 평균을 내면 서로 지워집니다. 이것이 **moving average**입니다."
+        "가까운 시점의 신호는 비슷하지만 잡음은 위아래로 튑니다. 그래서 이웃한 측정값을 평균 내면 "
+        "신호는 대체로 남고 양수와 음수인 잡음은 일부 상쇄됩니다. 이 계산을 한 칸씩 옮겨 가며 반복하는 것이 "
+        "**이동평균**(moving average)입니다."
+        "\n\n먼저 창 길이를 **1 → 7 → 41**로 바꿔 보세요. 잔떨림과 봉우리 높이를 비교합니다. "
+        "여기서 **신호 대 잡음비**(SNR)는 결과가 원래 신호에 가까울수록 커집니다."
     )
     _denoise()
 
-    ui.heading("Moving average의 식", "수식")
+    ui.heading("이동평균을 식으로 읽기", "수식")
     st.markdown(
-        "창의 한가운데가 지금 계산하려는 sample $n$에 오도록 놓고, 양쪽으로 $L$개씩 모두 $M = 2L + 1$개를 평균 냅니다."
+        "앞에서 배운 이동평균은 현재와 과거의 값만 썼습니다. 여기서는 이미 기록한 심전도를 다루므로, 현재 표본 $n$의 양쪽에서 $L$개씩 가져와 모두 $M = 2L + 1$개를 평균 냅니다."
     )
     ui.formula(
         r"y[n] = \frac{1}{M}\sum_{k=-L}^{L} x[n-k], \qquad M = 2L + 1",
@@ -479,7 +368,7 @@ def render() -> None:
     )
     _window_demo()
 
-    ui.heading("왜 noise가 줄어드는가: σ²/M 유도", "수식")
+    ui.heading("잡음의 분산이 σ²/M으로 줄어드는 이유", "수식")
     with ui.step(1, "Output을 signal 부분과 noise 부분으로 나눈다", "nz1"):
         st.markdown("$x[n] = s[n] + w[n]$을 moving average 식에 넣으면 합이 둘로 갈라집니다.")
         st.latex(

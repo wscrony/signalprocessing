@@ -1,0 +1,101 @@
+<section id="l1-ecg" class="sp-html" aria-label="심전도 이동평균 실험">
+  <div class="ecg-copy">
+    <div class="ecg-kicker"><i></i>미니 실험 &nbsp; / &nbsp; 심전도</div>
+    <h2>심장 박동이 보이나요?</h2>
+    <p>이웃한 측정값을 몇 개씩 평균 낼지 정해 보세요. 뾰족한 봉우리가 어떻게 변하나요?</p>
+    <div class="ecg-control">
+      <label for="l1-window">평균 낼 측정값</label>
+      <output for="l1-window">7개</output>
+    </div>
+    <input id="l1-window" type="range" min="1" max="41" value="7" step="2">
+    <div class="ecg-limits"><span>1개</span><span>41개</span></div>
+  </div>
+  <div class="ecg-screen">
+    <div class="ecg-tools">
+      <span class="ecg-raw">측정값</span><span class="ecg-avg">이동평균</span>
+      <button type="button" class="ecg-play" aria-label="파형 일시 정지"><i></i></button>
+    </div>
+    <div class="ecg-plot" role="img" aria-label="합성 심전도의 4초 구간. 측정 전압과 이동평균을 겹쳐서 비교합니다.">
+      <div class="ecg-head"><i></i></div>
+    </div>
+    <div class="ecg-ticks"><span>0 s</span><span>1 s</span><span>2 s</span><span>3 s</span><span>4 s</span></div>
+    <div class="ecg-status" aria-live="polite"><b title="신호 대 잡음비(SNR)의 변화입니다. 6초 기록에서 처리 전보다 값이 클수록 원 신호에 가깝습니다."></b><span></span></div>
+  </div>
+</section>
+<script>
+(() => {
+  const root = document.currentScript.parentNode.querySelector('#l1-ecg');
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = 'true';
+  const get = s => root.querySelector(s);
+  const {samples, start, count, scores} = __DATA__;
+  const slider = get('input'), play = get('button'), plot = get('.ecg-plot');
+  const sum = [0];
+  for (const value of samples) sum.push(sum[sum.length-1] + value);
+  const X = i => 1000 * i / (count-1);
+  const Y = v => 144 - 103*v;
+  const path = data => 'M' + data.map((v,i) => X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
+  function add(parent,tag,attrs) {
+    const el=document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
+    parent.append(el);
+    return el;
+  }
+  const svg=add(plot,'svg',{viewBox:'0 0 1000 200',preserveAspectRatio:'none',width:'100%',height:'100%'});
+  const line={'vector-effect':'non-scaling-stroke',fill:'none','stroke-linejoin':'round'};
+  add(svg,'path',{...line,d:'M0 144H1000',stroke:'#b0cbfc',opacity:0.24});
+  add(svg,'path',{...line,d:path(samples.slice(start,start+count)),stroke:'#829ddc','stroke-width':1.1,opacity:0.8});
+  const avg=add(svg,'path',{...line,stroke:'#55f8db','stroke-width':2.5});
+  const cursor = get('.ecg-head'), dot = get('.ecg-head i');
+  let trace, position = .57, frame, last, running;
+  function seek() {
+    const index = Math.round((count-1)*position);
+    cursor.style.left = (position*100) + '%';
+    dot.style.top = (Y(trace[index]) / 2) + '%';
+  }
+  function update() {
+    const m = Number(slider.value), half = (m-1)/2;
+    trace = Array.from({length: count}, (_,i) =>
+      (sum[start+i+half+1]-sum[start+i-half])/m);
+    avg.setAttribute('d',path(trace));
+    get('output').textContent = m+'개';
+    slider.setAttribute('aria-valuetext',m+'개');
+    slider.style.setProperty('--fill',(100*(m-1)/40)+'%');
+    const gain = scores[half]-scores[0];
+    const best = scores[half] === Math.max(...scores);
+    get('.ecg-status b').textContent = 'SNR '+(gain>0?'+':'')+gain.toFixed(1)+' dB';
+    get('.ecg-status span').textContent = m===1 ? '측정값을 그대로 보여 줍니다.' :
+      7 > m ? '잔떨림이 줄기 시작합니다.' :
+      best ? '이 실험에서 원래 파형에 가장 가깝습니다.' :
+      0 > gain ? '봉우리가 뭉개져 처리 전보다 오차가 큽니다.' :
+      '잔떨림과 함께 박동의 봉우리도 낮아집니다.';
+    seek();
+  }
+  function tick(now) {
+    if (!root.isConnected || !running) return;
+    position = (position + Math.min(now-(last||now),80)/8000) % 1;
+    last = now;
+    seek();
+    frame = requestAnimationFrame(tick);
+  }
+  function setRunning(value) {
+    running=value;
+    cancelAnimationFrame(frame);
+    last=0;
+    const title=value?'파형 일시 정지':'파형 재생';
+    play.title=title;
+    play.setAttribute('aria-label',title);
+    play.classList.toggle('paused',!value);
+    if (running) frame=requestAnimationFrame(tick);
+  }
+  slider.addEventListener('input', update);
+  play.addEventListener('click', () => setRunning(!running));
+  plot.addEventListener('pointerdown', e => {
+    setRunning(false);
+    position=Math.max(0,Math.min(1,(e.clientX-plot.getBoundingClientRect().left)/plot.clientWidth));
+    seek();
+  });
+  update();
+  setRunning(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+})();
+</script>

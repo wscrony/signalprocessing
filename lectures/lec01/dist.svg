@@ -1,0 +1,32 @@
+<svg viewBox="0 0 320 136" role="img" aria-label="구분선 왼쪽은 흐리고 오른쪽은 선명한 산 사진" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#80daf8"/><stop offset="1" stop-color="#edfcff"/></linearGradient>
+    <clipPath id="photo"><rect x="68" y="21" width="184" height="94" rx="6"/></clipPath>
+    <clipPath id="half"><rect x="68" y="21" width="92" height="94"/></clipPath>
+    <filter id="lens"><feGaussianBlur stdDeviation="3.1"/></filter>
+    <g id="hills">
+      <path d="M54 9H265V122H54Z" fill="url(#sky)"/>
+      <circle cx="113" cy="54" r="16" fill="#ffcf67"/>
+      <path fill="white" d="M202 44q0 -7 7 -7q6 -16 18 -4q12 0 12 11Z"/>
+      <path fill="#529fce" d="M50 112L128 56 154 76 192 34 229 75 246 60 270 78V126H50Z"/>
+      <path fill="#3979c4" d="M192 34L229 75 250 96H185L197 65 184 64Z"/>
+      <path fill="white" d="M169 59L192 34 213 57 199 52 192 58 183 53Z"/>
+      <path fill="#1cafa6" d="M50 90Q90 63 145 82T265 74V128H50Z"/>
+      <path fill="#0a767f" d="M50 114Q100 64 149 94Q201 65 265 94V125H50Z"/>
+      <path fill="#88e9e2" d="M146 91Q212 89 166 99Q124 106 217 118H122Q93 103 154 98Q197 93 146 91"/>
+      <path fill="#10565f" d="M210 108l8 -13h-5l7 -11h-4l7 -15 7 15h-4l7 11h-5l8 13h-10v10h-6v-10zm21 5 7 -12h-4l7 -15 7 15h-4l7 12h-7v5h-6v-5zM80 108l8 -13h-5l7 -11h-4l7 -15 7 15h-4l7 11h-5l8 13H96v10h-6v-10Z"/>
+    </g>
+  </defs>
+  <rect width="320" height="136" fill="#e0f6f3"/>
+  <ellipse cx="160" cy="120" rx="104" ry="5" fill="#aedfdc"/>
+  <rect x="63" y="16" width="194" height="104" rx="10" fill="white" stroke="#a4ddd9" stroke-width="1.5"/>
+  <g clip-path="url(#photo)">
+    <use href="#hills"/>
+    <g clip-path="url(#half)"><use href="#hills" filter="url(#lens)"/></g>
+  </g>
+  <path d="M160 16V120" stroke="white" stroke-width="2.8"/>
+  <circle cx="160" cy="68" r="12" fill="white" stroke="#abe2e2"/>
+  <path d="M157 65l-3 3 3 3m6 -6 3 3 -3 3" fill="none" stroke="#0e8696" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path fill="#51bfb9" d="M277 34q0 11 -11 11 11 0 11 11 0 -11 11 -11 -11 0 -11 -11M289 26q0 6 -6 6 6 0 6 6 0 -6 6 -6 -6 0 -6 -6"/>
+  <path stroke="#7dcec7" stroke-width="1.6" d="M32 56h9m-4.5 -4.5v9m-9 40h16m-8 -8v16m237 -13h9m-4.5 -4.5v9"/>
+</svg>
