@@ -1,0 +1,10 @@
+import numpy as np
+
+f = __cf__
+t = np.arange(60000) * 3 / 60000
+g = np.cos(2 * np.pi * 3 * t)  # 아래 그래프는 바탕 높이 1을 뺐습니다.
+product = g * np.cos(2 * np.pi * f * t)
+blue = np.maximum(product, 0).mean()
+red = np.maximum(-product, 0).mean()
+print("Blue area, Red area", 3 * blue, 3 * red)
+print("Mean x", blue - red)

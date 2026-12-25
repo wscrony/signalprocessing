@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import streamlit as st
 
+from lectures.lec01 import fourier_lab, image_code
 from lectures.lec01.common import lab_diagram
 from sp import ui
 
@@ -111,7 +112,7 @@ def _layers() -> None:
 
 
 @st.fragment
-def _camera() -> None:
+def camera(*, show_code: bool = False) -> None:
     with ui.sim("같은 사진에서 H와 W를 바꿔 보세요", "camera"):
         left, right = st.columns([3, 2], vertical_alignment="bottom")
         axis = left.segmented_control(
@@ -170,6 +171,7 @@ def _camera() -> None:
             st.success("아홉 칸을 직접 섞은 결과와 같습니다. [4, 4]의 0.725에 0.010이 더해져 0.735가 됩니다.")
         else:
             st.caption("앞의 Pixel 실험과 맞추려면 ‘둘 다’를 고르고 세로줄 Noise를 켜세요.")
+        image_code.render(axis, noisy, expanded=show_code)
 
 
 def render() -> None:
@@ -203,6 +205,21 @@ def render() -> None:
         "실제로 복원할 때는 우리가 가진 **관측 사진**에서 무늬를 구합니다. "
         "글자의 획과 Noise가 같은 무늬에 들어갈 수 있어 이 계산만으로 둘을 구별할 수는 없습니다."
     )
+    with st.expander("Fourier Transform · 한 점을 옮기는 Python 코드부터 보기"):
+        st.markdown(
+            "먼저 1초짜리 Signal에서 시작합니다. 시각 t마다 **방향**을 정하고 그 방향으로 **높이**만큼 이동합니다. "
+            "같은 속도로 반복되는 큰 값들은 같은 쪽에 모입니다. 아래에서 한 줄씩 따라가 보세요."
+        )
+        fourier_lab.display("code")
+        st.markdown(
+            "이제 한 줄을 사진으로 펼칩니다. 시간 t 대신 열 n과 행 m으로 위치를 정하면, "
+            "**f × t** 바퀴가 **u × n/8 + v × m/8** 바퀴로 바뀝니다. "
+            "세로줄 (2, 0)은 오른쪽 한 칸마다 ¼바퀴씩 돌고 아래로 이동할 때는 돌지 않습니다."
+        )
+        with st.container(horizontal=True, vertical_alignment="center"):
+            fourier_lab.link("clock", "시계부터 배우기")
+            fourier_lab.link("image", "8×8 사진 · NumPy")
+            fourier_lab.downloads(script=True)
     with ui.step(1, "세로줄에서 G = H·F + W 만들기", "forward-photo"):
         st.markdown(
             "**① F에서 H까지**　(2, 0) 세로줄만 남겨 봅시다. 위아래가 같은 색이라 세로로 섞어도 그대로입니다. "
@@ -256,7 +273,7 @@ def render() -> None:
             "대문자 $G=H\\cdot F+W$의 점은 **같은 무늬에서 두 수를 곱하는 Multiplication**입니다. "
             "사진의 모든 칸을 똑같이 0.5배 하는 것이 아닙니다."
         )
-        _camera()
+        camera()
     with st.expander("사진 한 장에서 정말 G = 0.32를 읽을 수 있나요?"):
         st.markdown(
             "앞의 두 방향 Blur와 세로줄 Noise가 있는 사진을 씁니다. 각 열에서 여덟 칸을 세로로 평균 내면 "

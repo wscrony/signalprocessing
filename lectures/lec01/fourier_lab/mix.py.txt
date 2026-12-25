@@ -1,0 +1,21 @@
+import numpy as np
+
+notes = __notes__  # 선택한 Frequency (Hz)
+
+def mix(t):
+    # 같은 시각의 높이를 모두 더하면 보라색 선이 됩니다.
+    return sum(np.cos(2 * np.pi * f * t) for f in notes)
+
+# 왼쪽 예제의 0초와 440 Hz가 처음 0이 되는 시각입니다.
+for t in [0, 1 / (4 * 440)]:
+    heights = [np.cos(2 * np.pi * f * t) for f in notes]
+    print(f"{1000*t:.3f} ms", np.round(heights, 4), "Sum", round(mix(t), 4))
+
+# 오른쪽은 0.1초 동안 감은 점의 Mean까지 거리입니다.
+# 각 구간의 가운데에서 높이를 읽어 Integral / T를 근사합니다.
+T, N = 0.1, 100000
+t = (np.arange(N) + 0.5) * T / N
+g = mix(t)
+for f in notes:
+    z = g * np.exp(-2j * np.pi * f * t)
+    print(f"{f} Hz  Magnitude = {abs(z.mean()):.6f}")

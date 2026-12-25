@@ -43,6 +43,7 @@ def main() -> None:
         "": [
             st.Page("lectures/home.py", title="Signal Processing", icon=":material/home:", default=True),
             st.Page("lectures/lec01/guide.py", title="1강 영상 해설", url_path=GUIDE_PATH, visibility="hidden"),
+            st.Page("lectures/lec01/fourier.py", title="Fourier Lab", url_path="lecture-01-fourier", visibility="hidden"),
             st.Page(
                 "lectures/fourier/guide.py",
                 title="퓨리에 변환 영상 해설",

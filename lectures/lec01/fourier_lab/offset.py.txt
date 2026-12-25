@@ -1,0 +1,8 @@
+import numpy as np
+
+c, T = __oc__, 3
+t = np.arange(60000) * T / 60000
+g = c + np.cos(2 * np.pi * 3 * t)
+for f in [0, 1/T, 3]:
+    x = g * np.cos(2 * np.pi * f * t)
+    print(f, "Hz → Mean x", x.mean())

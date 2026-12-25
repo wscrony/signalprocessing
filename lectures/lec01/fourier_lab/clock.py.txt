@@ -1,0 +1,15 @@
+import numpy as np
+
+# 23일 동안 매일 7시에 일어납니다. 0시는 위쪽이고 시계 방향으로 돕니다.
+hours = 7 + 24 * np.arange(23)
+angle = 2 * np.pi * hours / __b1r__
+print("Clock Mean", np.sin(angle).mean(), np.cos(angle).mean())
+
+# 두 번째 그림은 오른쪽이 0°입니다. t는 초, f는 1초당 바퀴 수입니다.
+t, f = __b2r__, __b2f__
+r = 1 + np.cos(2 * np.pi * 3 * t)
+a = 2 * np.pi * f * t
+x = r * np.cos(a)
+y = -r * np.sin(a)
+print("Height, Angle (°)", r, np.degrees(a))
+print("Point", x, y)

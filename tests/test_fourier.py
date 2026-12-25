@@ -30,7 +30,12 @@ def test_simulator_page_embeds_the_whole_simulator(monkeypatch):
     assert not at.exception
     frame = at.get("iframe")[0].proto
     source = (Path(package).parent / "simulator.html").read_text(encoding="utf-8")
-    assert frame.srcdoc.count("<section") == source.count("<section") == 14
+    assert source.count("<section") == 14
+    assert frame.srcdoc.count("<section") == 18
+    for target in ("clock", "trace", "compare"):
+        assert f'href="#{target}"' in frame.srcdoc and f'id="{target}"' in frame.srcdoc
+    assert "__WIND_DATA__" not in frame.srcdoc
+    assert "lecture-01-fourier" in _links(at)
     assert FOURIER_GUIDE_PATH in _links(at)
 
 

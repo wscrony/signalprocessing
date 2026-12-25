@@ -1,0 +1,276 @@
+<section id="trace">
+  <div class="intro">
+    <h2>신호의 높이를 좌표로 바꾸기</h2>
+    <p>
+      1초에 세 번 오르내리는 <b>g(t) = 1 + cos(2π × 3t)</b>를 12번 읽습니다. 회전 속도 <b>f</b>를 바꾸면 같은 높이가
+      원 위의 어느 방향으로 옮겨질까요?
+    </p>
+  </div>
+  <div class="choose">
+    <div class="seg" id="speed" aria-label="Winding Frequency">
+      <button data-v="3" aria-pressed="true">3 Hz</button><button data-v="2" aria-pressed="false">2 Hz</button
+      ><button data-v="2.5" aria-pressed="false">2.5 Hz</button>
+    </div>
+    <button id="start">처음부터</button><button id="example">예제 · k = 1</button>
+    <span id="count"></span>
+  </div>
+  <div class="monitor">
+    <div class="source">
+      <div class="sourceHead"><b>wind.py</b><output id="call"></output></div>
+      <div class="module">from math import cos, pi, sin</div>
+      <ol id="listing"></ol>
+    </div>
+    <div class="charts">
+      <canvas id="path" role="img" aria-label="Sample과 시계 방향으로 옮긴 좌표"></canvas>
+      <div class="vals" id="values"></div>
+    </div>
+  </div>
+  <div class="walk">
+    <button id="prev">이전 줄</button><button id="next" class="go">한 줄 실행</button>
+    <button id="point">한 점씩</button><button id="finish">끝까지 실행</button>
+  </div>
+  <div id="explain" role="status"></div>
+  <div class="instructions">
+    <div>
+      <h3>01　한 줄씩 읽기</h3>
+      <p>
+        처음에는 두 번째 점 <b>k = 1</b>의 y까지 계산돼 있습니다. <b>처음부터</b>를 누른 뒤 <b>한 줄 실행</b>으로
+        강조된 줄이 끝날 때마다 값을 확인하세요. <code>range(12)</code>는 0부터 11까지입니다. 1초 지점은 다음 구간에
+        속합니다.
+      </p>
+    </div>
+    <div>
+      <h3>02　3 Hz에서 손으로 계산하기</h3>
+      <p>
+        t = 1/12초에 신호가 3 × 1/12 = ¼바퀴 진행합니다. cos(π/2) = 0이라 높이는 1입니다. 같은 속도로 오른쪽에서
+        시계 방향 90°를 돌면 아래를 가리킵니다. 그래서 x = 0, y = −1입니다.
+      </p>
+    </div>
+    <div>
+      <h3>03　속도를 바꿔 비교하기</h3>
+      <p>
+        <b>끝까지 실행</b> 후 f를 2 Hz로 바꿔 보세요. 같은 높이가 다른 방향에 놓입니다. 노란 점은 기록된 좌표의
+        평균인 <b>Mean</b>입니다. 서로 반대쪽에 고르게 놓이면 원점에 가까워집니다.
+      </p>
+    </div>
+  </div>
+  <details>
+    <summary>Sample 12개와 누적합을 표로 대조하기</summary>
+    <div class="tableBox">
+      <table class="hand">
+        <thead>
+          <tr>
+            <th>k</th>
+            <th>t (s)</th>
+            <th>r</th>
+            <th>a (rad)</th>
+            <th>°</th>
+            <th>x</th>
+            <th>y</th>
+            <th>sx</th>
+            <th>sy</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p>
+      아직 기록하지 않은 점은 비워 둡니다. 화면에는 소수 셋째 자리까지 표시하고, 계산에는 반올림 전 값을 사용합니다.
+    </p>
+  </details>
+</section>
+<script>
+  {
+    // Values and displayed function both come from the downloadable Python file.
+    const { source, traces } = __WIND_DATA__;
+    const listing = $("listing");
+    const statements = source.map((line) => {
+      const li = document.createElement("li");
+      li.textContent = line;
+      listing.appendChild(li);
+      return li;
+    });
+    const steps = [
+      [0, -1],
+      [1, -1],
+      [2, -1],
+    ];
+    for (let k = 0; k < 12; k++) for (let line = 3; line <= 11; line++) steps.push([line, k]);
+    steps.push([12, 11]);
+    const example = steps.findIndex(([line, k]) => line === 8 && k === 1);
+    let index = example,
+      freq = "3";
+    const num = (x) => (x == null ? "—" : (Math.abs(x) < 0.0005 ? 0 : x).toFixed(3).replace("-", "−"));
+    const stages = () => {
+      const [line, k] = steps[index],
+        [pts, mx, my] = traces[freq];
+      const [t, r, a, x, y, sx, sy] = pts[k] || [];
+      const n = Math.max(0, k + (line >= 11 ? 1 : 0));
+      const previous = pts[k - 1];
+      const totalX = line >= 9 ? sx : (previous?.[5] ?? 0);
+      const totalY = line >= 10 ? sy : (previous?.[6] ?? 0);
+      return { line, k, pts, mx, my, t, r, a, x, y, sx, sy, n, totalX, totalY };
+    };
+    const graph = fig("path", (g, w, h, c) => {
+      const { line, k, pts, n, a, r } = stages();
+      const W = w * 0.49,
+        left = 19,
+        right = W - 13,
+        top = 54,
+        bottom = h - 42;
+      const X = (i) => left + ((right - left) * i) / 11,
+        Y = (v) => bottom - ((bottom - top) * v) / 2;
+      text(g, "Signal · g(t)", 0, 19, c.blue);
+      for (const v of [0, 1, 2]) {
+        seg2(g, left, Y(v), right, Y(v), c.line);
+        text(g, v, left - 6, Y(v), c.mut, "right", "middle");
+      }
+      for (const i of [0, 4, 8, 11]) text(g, i, X(i), bottom + 18, c.mut, "center");
+      text(g, "Sample k", (left + right) / 2, h - 2, c.mut, "center");
+      curve(g, 160, (u) => [X(11 * u), Y(1 + cos((TAU * 3 * u * 11) / 12))], c.blue);
+      pts.forEach((p, i) => dot(g, X(i), Y(p[1]), i === k ? 6 : 3.5, i === k ? c.red : c.blue, c.bg, 1.2));
+      text(g, "Winding · " + freq + " Hz", W + 7, 19, c.rot);
+      const cx = (W + w) / 2,
+        cy = (top + bottom) / 2,
+        unit = Math.min((w - W - 35) / 4, (bottom - top) / 4);
+      const P = ([, , , x, y]) => [cx + unit * x, cy - unit * y];
+      for (const v of [1, 2]) {
+        g.beginPath();
+        g.arc(cx, cy, v * unit, 0, TAU);
+        g.strokeStyle = c.line;
+        g.stroke();
+      }
+      seg2(g, cx - 2 * unit - 4, cy, cx + 2 * unit + 4, cy, c.mut);
+      seg2(g, cx, cy - 2 * unit - 4, cx, cy + 2 * unit + 4, c.mut);
+      text(g, "x", cx + 2 * unit + 5, cy - 6, c.mut);
+      text(g, "y", cx + 6, cy - 2 * unit - 4, c.mut);
+      for (let i = 0; i < n; i++) dot(g, ...P(pts[i]), 4, c.rot);
+      if (line >= 6 && line < 12) {
+        arrow(g, cx, cy, cx + 2 * unit * cos(a), cy + 2 * unit * sin(a), c.rot, 2);
+        if (line >= 8) dot(g, ...P(pts[k]), 6, c.red, c.bg, 1.5);
+      }
+      if (n) {
+        const [, , , , , sx, sy] = pts[n - 1];
+        dot(g, cx + (unit * sx) / n, cy - (unit * sy) / n, 6, c.sun, c.ink, 1.5);
+        text(g, "Mean · " + n + "개", cx, h - 2, c.sunt, "center");
+      }
+    });
+    function show() {
+      const { line, k, pts, mx, my, t, r, a, x, y, sx, sy, n, totalX, totalY } = stages();
+      statements.forEach((li, i) => li.classList.toggle("current", i === line));
+      $("count").textContent = "기록 " + n + " / 12";
+      $("call").textContent = "wind(" + freq + ", 12)";
+      const deg = line >= 6 ? Math.round((a * 180) / PI) + "°" : "—";
+      const pairs = [
+        ["k", k >= 0 ? k : "—"],
+        ["t (s)", line >= 4 ? fr(t) : "—"],
+        ["r", num(line >= 5 ? r : null)],
+        ["a (rad)", num(line >= 6 ? a : null)],
+        ["Angle", deg],
+        ["x", num(line >= 7 ? x : null)],
+        ["y", num(line >= 8 ? y : null)],
+        ["sx", num(line ? totalX : null)],
+        ["sy", num(line ? totalY : null)],
+      ];
+      $("values").innerHTML = pairs
+        .map(([key, v]) => "<div><span>" + key + "</span><b>" + v + "</b></div>")
+        .join("");
+      const desc = [
+        "f는 1초에 돌릴 바퀴 수이고 N은 1초 동안 읽을 점의 개수입니다. 현재 f = " + freq + ", N = 12입니다.",
+        "x와 y의 누적합 sx, sy를 각각 0에서 시작합니다.",
+        "계산한 점을 순서대로 담을 빈 목록을 만듭니다.",
+        "k = " + k + "입니다. " + (k + 1) + "번째 점에 대해 들여 쓴 줄을 차례로 실행합니다.",
+        "1초를 12등분합니다. t = " + k + " / 12 = " + num(t) + "초입니다.",
+        "신호는 늘 3 Hz입니다. r = 1 + cos(2π × 3 × " + (t == null ? "" : fr(t)) + ") ≈ " + num(r) + "입니다.",
+        "한 바퀴는 2π rad입니다. a = 2π × " +
+          freq +
+          " × " +
+          (t == null ? "" : fr(t)) +
+          " ≈ " +
+          num(a) +
+          " rad이고, 시계 방향으로 " +
+          deg +
+          "입니다.",
+        "가로 좌표 x = " + num(r) + " × cos(" + deg + ") ≈ " + num(x) + "입니다. 오른쪽이 양수입니다.",
+        "세로 좌표 y = −" +
+          num(r) +
+          " × sin(" +
+          deg +
+          ") ≈ " +
+          num(y) +
+          "입니다. 시계 방향으로 돌기 때문에 sin 앞에 −가 붙습니다.",
+        "sx += x 는 sx = sx + x입니다. " +
+          num(pts[k - 1]?.[5] ?? 0) +
+          " + (" +
+          num(x) +
+          ") ≈ " +
+          num(sx) +
+          "입니다.",
+        "sy에도 이번 y를 더합니다. " + num(pts[k - 1]?.[6] ?? 0) + " + (" + num(y) + ") ≈ " + num(sy) + "입니다.",
+        n + "번째 점을 기록했습니다. 지금까지의 Mean ≈ (" + num(sx / n) + ", " + num(sy / n) + ")입니다.",
+        "Mean = (sx / 12, sy / 12) ≈ (" +
+          num(mx) +
+          ", " +
+          num(my) +
+          ")입니다. " +
+          {
+            3: "세 봉우리가 오른쪽에 겹칩니다. 회전 속도를 2 Hz로 바꿔 보세요.",
+            2: "세 봉우리가 세 방향으로 흩어져 서로 상쇄됩니다.",
+            2.5: "1초 동안 2.5바퀴를 돌아 끝에서 반 바퀴가 남습니다. 신호에 2.5 Hz가 없어도 평균이 0이 되지 않을 수 있습니다.",
+          }[freq],
+      ];
+      $("explain").textContent = line + 1 + "행　" + desc[line];
+      $("rows").innerHTML = pts
+        .map(
+          ([t, r, a, ...rest], i) =>
+            "<tr" +
+            (k === i ? ' class="active"' : "") +
+            "><th>" +
+            i +
+            "</th>" +
+            (i < n
+              ? [fr(t), num(r), num(a), Math.round((a * 180) / PI), ...rest.map(num)]
+                  .map((v) => "<td>" + v + "</td>")
+                  .join("")
+              : '<td colspan="8"></td>') +
+            "</tr>"
+        )
+        .join("");
+      $("prev").disabled = index === 0;
+      for (const key of ["point", "next", "finish"]) $(key).disabled = index === steps.length - 1;
+      redo(graph);
+    }
+    seg("speed", (v) => {
+      freq = v;
+      show();
+    });
+    $("prev").onclick = () => {
+      index--;
+      show();
+    };
+    $("next").onclick = () => {
+      index++;
+      show();
+    };
+    $("point").onclick = () => {
+      do {
+        index++;
+      } while (steps[index][0] < 11);
+      show();
+    };
+    $("finish").onclick = () => {
+      index = steps.length - 1;
+      show();
+    };
+    $("start").onclick = () => {
+      index = 0;
+      show();
+    };
+    $("example").onclick = () => {
+      index = example;
+      show();
+    };
+    show();
+  }
+  wake();
+</script>

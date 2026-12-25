@@ -7,6 +7,7 @@ from urllib.parse import quote
 import streamlit as st
 
 from lectures.lec01 import common as cm
+from lectures.lec01 import fourier_lab
 from lectures.lec01.videos import GUIDE, PREVIEW, SERIES, Episode
 from sp import course
 from sp.captions import transcript
@@ -90,6 +91,10 @@ with st.container(key=f"walkthrough-{current.topic}"):
             "</select></label></div>"
         )
         lecture_downloads(course.lecture(1))
+        if current.section == cm.DISTORTION:
+            with st.container(horizontal=True, vertical_alignment="center"):
+                fourier_lab.link()
+                fourier_lab.link("image", "8×8 사진 · NumPy")
     with panel:
         html = (HERE / "guide.html").read_text(encoding="utf-8")
         poster = quote((HERE / "guide-art.svg").read_text(encoding="utf-8")) + "#" + current.art

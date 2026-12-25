@@ -1,0 +1,150 @@
+<section class="band tint" id="linear">
+  <div class="in">
+    <div class="head">
+      <h2>섞은 뒤 변환해도, 따로 변환해 더한 것과 같다</h2>
+      <p>
+        감긴 도형은 엉망으로 보여도 변환은 두 봉우리를 그대로 나눠 놓습니다. 이 성질 덕분에 순수한 음 하나만
+        이해하면 어떤 합도 이해됩니다.
+        <a
+          class="vid"
+          href="https://www.youtube.com/watch?v=spUNpyF58BY&amp;t=523s"
+          rel="noopener noreferrer"
+          target="_blank"
+          >참고 영상 8:43</a
+        >
+      </p>
+    </div>
+    <div class="rows" id="lr"></div>
+    <div class="ctl">
+      <button class="go" id="lp">재생</button
+      ><label class="rg"
+        >감는 주파수 f<output id="lf-o"></output><input id="lf" max="6" min="0" step="0.01" type="range" value="2"
+      /></label>
+    </div>
+    <p class="say" id="lsay"></p>
+    <div class="ex">
+      <div>
+        <h3>그림 읽는 법</h3>
+        <p>
+          첫 줄은 2 Hz, 둘째 줄은 3 Hz, 굵은 선 아래 셋째 줄은 둘을 더한 신호입니다. 세 줄 모두 같은 속도 f로
+          감습니다. 셋째 줄의 노란 점은 위 두 노란 점의 좌표를 더한 자리에 있습니다.
+        </p>
+      </div>
+      <div>
+        <h3>시험 점수로 생각하기</h3>
+        <p>
+          반 학생들의 국어 평균이 70, 수학 평균이 60이면 두 과목 총점의 평균은 계산하지 않아도 130입니다.
+          <b>합의 평균은 평균의 합</b>이기 때문입니다. 노란 점도 평균이니 같은 규칙을 따릅니다.
+        </p>
+      </div>
+      <div>
+        <h3>왜 중요한가</h3>
+        <p>
+          세상의 소리는 거의 다 여러 음이 섞인 것입니다. 이 성질이 없으면 조합마다 새로 분석해야 합니다. 이 성질
+          덕분에 순수한 음 하나의 결과만 알면 나머지는 더하기입니다.
+        </p>
+        <p>
+          단, 더해지는 것은 좌표입니다. 두 노란 점이 서로 반대쪽에 있으면 합은 오히려 작아집니다. 원점까지의
+          거리끼리 더하면 틀립니다.
+        </p>
+      </div>
+    </div>
+    <h3 class="dvh">수식으로 확인하기</h3>
+    <p class="dvn">위의 설명을 식으로 옮긴 것입니다. 그림만 이해하고 넘어가도 됩니다.</p>
+    <ol class="dv">
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo>∫</mo><mo stretchy="false">(</mo><mstyle class="k-red"><msub><mi>g</mi><mn>1</mn></msub></mstyle><mo>+</mo><mstyle class="k-sig"><msub><mi>g</mi><mn>2</mn></msub></mstyle><mo stretchy="false">)</mo><mtext> </mtext><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle><mi>d</mi><mi>t</mi><mo>=</mo><mo>∫</mo><mstyle class="k-red"><msub><mi>g</mi><mn>1</mn></msub></mstyle><mtext> </mtext><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle><mi>d</mi><mi>t</mi><mo>+</mo><mo>∫</mo><mstyle class="k-sig"><msub><mi>g</mi><mn>2</mn></msub></mstyle><mtext> </mtext><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\int(\kr{g_1}+\sg{g_2})\,\rot{e^{-2\pi ift}}dt=\int \kr{g_1}\,\rot{e^{-2\pi ift}}dt+\int \sg{g_2}\,\rot{e^{-2\pi ift}}dt</annotation></semantics></math></span></div>
+        <p>곱셈의 분배법칙과 적분의 덧셈만 썼습니다. 회전 인자가 신호와 무관하기 때문에 가능합니다.</p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mrow><mi>a</mi><mtext> </mtext><mstyle class="k-red"><msub><mi>g</mi><mn>1</mn></msub></mstyle><mo>+</mo><mi>b</mi><mtext> </mtext><mstyle class="k-sig"><msub><mi>g</mi><mn>2</mn></msub></mstyle></mrow><mo stretchy="true">^</mo></mover><mo>=</mo><mi>a</mi><mtext> </mtext><mstyle class="k-red"><msub><mover accent="true"><mi>g</mi><mo>^</mo></mover><mn>1</mn></msub></mstyle><mo>+</mo><mi>b</mi><mtext> </mtext><mstyle class="k-sig"><msub><mover accent="true"><mi>g</mi><mo>^</mo></mover><mn>2</mn></msub></mstyle></mrow><annotation encoding="application/x-tex">\widehat{a\,\kr{g_1}+b\,\sg{g_2}}=a\,\kr{\hat g_1}+b\,\sg{\hat g_2}</annotation></semantics></math></span></div>
+        <p>세기를 키우면 봉우리도 같은 비율로 커집니다. 무게중심의 위치도 벡터로 더해집니다.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+<script>
+  /* 선형성 */
+  {
+    const T = 4.5,
+      L = [
+        { n: "2 Hz 신호", c: "red", s: { c: 0, p: [{ f: 2, a: 1 }] } },
+        { n: "더하기, 3 Hz 신호", c: "blue", s: { c: 0, p: [{ f: 3, a: 1 }] } },
+        {
+          n: "두 신호의 합",
+          c: "mix",
+          s: {
+            c: 0,
+            p: [
+              { f: 2, a: 1 },
+              { f: 3, a: 1 },
+            ],
+          },
+        },
+      ],
+      F = [];
+    $("lr").innerHTML = L.map(
+      (r) => `<h3>${r.n}</h3><canvas class="s"></canvas><canvas></canvas><canvas></canvas>`
+    ).join("");
+    const cs = [...$("lr").querySelectorAll("canvas")];
+    const f = range("lf", hz, () => up());
+    L.forEach((r, i) => {
+      F.push(
+        fig(cs[3 * i], (g, w, h, k) => {
+          const x = axes(g, w, h, k, {
+            x: [0, 3],
+            y: [-2.1, 2.1],
+            xt: [0, 1, 2, 3],
+            xn: " 초",
+            yt: [-2, 0, 2],
+            top: 10,
+          });
+          curve(g, w, (u) => [x.X(3 * u), x.Y(val(r.s, 3 * u))], k[r.c], 2.4);
+        }),
+        fig(cs[3 * i + 1], (g, w, h, k) => {
+          const m = plane(g, w, h, k, Math.min(w, h) / 2 - 9, 2);
+          wind(g, m, r.s, f.v, T, k[r.c], 1.4);
+          com(
+            g,
+            m,
+            k,
+            FT(r.s, f.v, T).map((v) => v / T),
+            7
+          );
+        }),
+        fig(cs[3 * i + 2], (g, w, h, k) => {
+          const x = axes(g, w, h, k, {
+              x: [0, 6],
+              y: [-0.2, 0.62],
+              xt: ints(0, 6),
+              xn: " Hz",
+              yt: [0, 0.5],
+              top: 10,
+              l: 32,
+            }),
+            G = (v) => FT(r.s, v, T)[0] / T;
+          curve(g, w * 1.2, (u) => [x.X(6 * u), x.Y(G(6 * u))], k[r.c], 2.4);
+          seg2(g, x.X(f.v), x.top, x.X(f.v), h - x.bot, k.ink, 1.2);
+          dot(g, x.X(f.v), x.Y(G(f.v)), 7, k.sun, k.ink);
+        })
+      );
+    });
+    const up = () => {
+      redo(...F);
+      const v = L.map((r) => FT(r.s, f.v, T)[0] / T);
+      $("lsay").textContent = `f = ${f.v.toFixed(2)}에서 x좌표: ${n2(v[0])} + ${n2(v[1])} = ${n2(v[2])}`;
+    };
+    const p = player(
+      "lp",
+      {
+        get vis() {
+          return F.some((o) => o.vis);
+        },
+      },
+      (dt) => f.set(f.v >= 5.99 ? 0 : f.v + Math.max(0.01, dt * 0.4))
+    );
+    f.user = () => p.play(false);
+    up();
+  }
+  wake();
+</script>

@@ -1,0 +1,47 @@
+<details id="snippet">
+  <summary>Python · 지금 설정으로 계산하기</summary>
+  <p>
+    슬라이더를 바꾸면 아래 코드의 숫자도 바뀝니다. NumPy가 설치된 Python이나 Notebook에서 실행하세요. 구간을 잘게
+    나눠 적분을 근사한 경우 마지막 자리는 그림과 다를 수 있습니다.
+  </p>
+  <div class="code"><button id="copySample">코드 복사</button><pre><code id="sample"></code></pre></div>
+</details>
+<script>
+  {
+    const template = __TEMPLATE__;
+    const snippet = $("snippet");
+    const firstExplanation = document.querySelector(".ex");
+    if (firstExplanation) firstExplanation.before(snippet);
+    else document.querySelector(".in").appendChild(snippet);
+    const code = $("sample");
+    const render = () => {
+      const extra = readExperiment();
+      const source = template.replace(/__([A-Za-z0-9]+)__/g, (_, name) => {
+        if (Object.hasOwn(extra, name)) return JSON.stringify(extra[name]);
+        const element = $(name);
+        if (element.tagName === "INPUT") return String(element.valueAsNumber);
+        return element.querySelector("[aria-pressed=true]").dataset.v;
+      });
+      if (code.textContent !== source) code.textContent = source;
+    };
+    updatePython = () => {
+      if (snippet.open) render();
+    };
+    snippet.addEventListener("toggle", updatePython);
+    $("copySample").onclick = async (e) => {
+      const button = e.currentTarget;
+      render();
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        button.textContent = "복사했습니다";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        button.textContent = "선택한 코드를 복사하세요";
+      }
+      setTimeout(() => (button.textContent = "코드 복사"), 2500);
+    };
+  }
+</script>

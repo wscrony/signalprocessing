@@ -1,0 +1,188 @@
+<section class="band tint" id="formula">
+  <div class="in">
+    <div class="head">
+      <h2>공식은 돌리고, 감고, 더하는 세 동작이다</h2>
+      <p>
+        Python에서 썼던 g(t) = 1 + cos(2π·3t)를 다시 봅시다. 처음에는 f = 3 Hz, t = 1/12초입니다. 왼쪽부터 회전
+        방향, 지금 찍는 점, 0초부터 지금까지 모은 결과를 차례로 읽으세요.
+        <a
+          class="vid"
+          href="https://www.youtube.com/watch?v=spUNpyF58BY&amp;t=1051s"
+          rel="noopener noreferrer"
+          target="_blank"
+          >참고 영상 17:31</a
+        >
+      </p>
+    </div>
+    <div class="big tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>g</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo>=</mo><mstyle class="k-sum"><msubsup><mo>∫</mo><msub><mi>t</mi><mn>1</mn></msub><msub><mi>t</mi><mn>2</mn></msub></msubsup></mstyle><mtext>  </mtext><mstyle class="k-sig"><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mstyle><mtext>  </mtext><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle><mtext>  </mtext><mstyle class="k-sum"><mi>d</mi><mi>t</mi></mstyle></mrow><annotation encoding="application/x-tex">\hat g(f)=\sm{\int_{t_1}^{t_2}}\;\sg{g(t)}\;\rot{e^{-2\pi i f t}}\;\sm{dt}</annotation></semantics></math></span></div>
+    <div class="three">
+      <div>
+        <canvas aria-label="시계 방향으로 도는 단위 벡터" id="a1" role="img"></canvas>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle></mrow><annotation encoding="application/x-tex">\rot{e^{-2\pi i f t}}</annotation></semantics></math></span></div>
+        <h3>돌린다</h3>
+        <p>길이 1인 바늘이 시계 방향으로 1초에 f바퀴 돕니다. 여기에는 신호가 아직 없습니다.</p>
+      </div>
+      <div>
+        <canvas aria-label="신호가 곱해져 감긴 그래프" id="a2" role="img"></canvas>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-sig"><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mstyle><mtext> </mtext><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle></mrow><annotation encoding="application/x-tex">\sg{g(t)}\,\rot{e^{-2\pi i f t}}</annotation></semantics></math></span></div>
+        <h3>감는다</h3>
+        <p>바늘 길이를 그 순간의 신호 값으로 바꿉니다. 바늘 끝이 그리는 자취가 감긴 그래프입니다.</p>
+      </div>
+      <div>
+        <canvas aria-label="무게중심을 향한 합 벡터" id="a3" role="img"></canvas>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-sum"><mo>∫</mo></mstyle><mstyle class="k-sig"><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mstyle><mtext> </mtext><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle><mstyle class="k-sum"><mi>d</mi><mi>t</mi></mstyle></mrow><annotation encoding="application/x-tex">\sm{\int}\sg{g(t)}\,\rot{e^{-2\pi i f t}}\sm{dt}</annotation></semantics></math></span></div>
+        <h3>더한다</h3>
+        <p>
+          각 점에 짧은 시간 간격을 곱해 더한 값이 Integral입니다. 이를 전체 관측 시간으로 나누면 노란 점인
+          Mean입니다.
+        </p>
+      </div>
+    </div>
+    <div class="ctl">
+      <button class="go" id="ap">재생</button><button id="ar">예제로 돌아가기</button
+      ><label class="rg"
+        >감는 주파수 f<output id="af-o"></output
+        ><input id="af" max="5" min="0.2" step="0.05" type="range" value="3"
+      /></label>
+    </div>
+    <p class="say" id="asay"></p>
+    <h3 style="margin-top: 34px">기호 사전</h3>
+    <div class="scroll">
+      <table class="hand gl">
+        <thead>
+          <tr>
+            <th>기호</th>
+            <th>뜻</th>
+            <th>f = 3, t = 1/12초일 때</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-sig"><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mstyle></mrow><annotation encoding="application/x-tex">\sg{g(t)}</annotation></semantics></math></span></td>
+            <td>시각 t의 신호 높이</td>
+            <td>1</td>
+          </tr>
+          <tr>
+            <td class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>2</mn><mi>π</mi><mi>f</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">2\pi f t</annotation></semantics></math></span></td>
+            <td>지금까지 돈 각도. 2π는 360°를 라디안으로 쓴 것</td>
+            <td>2π × 3 × 1/12 = π/2 rad = 90°</td>
+          </tr>
+          <tr>
+            <td class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle></mrow><annotation encoding="application/x-tex">\rot{e^{-2\pi ift}}</annotation></semantics></math></span></td>
+            <td>그 각도만큼 시계 방향으로 돌아간, 길이 1짜리 화살표</td>
+            <td>아래를 가리키는 화살표 (0, −1)</td>
+          </tr>
+          <tr>
+            <td class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-sig"><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mstyle><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle></mrow><annotation encoding="application/x-tex">\sg{g(t)}\rot{e^{-2\pi ift}}</annotation></semantics></math></span></td>
+            <td>화살표에 신호 높이를 곱한 것. 원 위에 찍히는 점</td>
+            <td>1 × (0, −1) = (0, −1)</td>
+          </tr>
+          <tr>
+            <td class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-sum"><mo>∫</mo><mo>⋯</mo><mi>d</mi><mi>t</mi></mstyle></mrow><annotation encoding="application/x-tex">\sm{\int\cdots dt}</annotation></semantics></math></span></td>
+            <td>시간을 아주 잘게 나눠 모든 점을 더하라는 표시</td>
+            <td>각 값에 시간 간격을 곱한 합</td>
+          </tr>
+          <tr>
+            <td class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>g</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat g(f)</annotation></semantics></math></span></td>
+            <td>“지 햇”이라고 읽는다. 감는 속도 f에서 나온 최종 결과</td>
+            <td>0초부터 1/12초까지의 Integral ≈ (0.095, −0.080)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="ex">
+      <div>
+        <h3>세 그림은 같은 순간이다</h3>
+        <p>
+          재생을 누르면 세 그림이 같은 시각 t로 움직입니다. 왼쪽 바늘은 신호와 상관없이 일정하게 돕니다. 가운데는 그
+          바늘의 길이만 신호 높이로 바꾼 것입니다. 오른쪽의 노란 점은 지금까지 지나온 점의 시간 평균입니다. 한
+          순간의 좌표와 평균 좌표가 어떻게 다른지 보세요.
+        </p>
+      </div>
+      <div>
+        <h3>왜 곱하기인가</h3>
+        <p>
+          화살표에 양수를 곱하면 방향을 유지하고 음수를 곱하면 반대 방향을 가리킵니다. 길이 1인 화살표에 2를 곱하면
+          길이 2, 0을 곱하면 원점입니다.
+        </p>
+      </div>
+      <div>
+        <h3>i는 겁낼 필요가 없다</h3>
+        <p>
+          여기서 i는 Python의 1j와 같습니다. 평면에서 위로 한 칸 간 점입니다. 3 + 2i는 오른쪽으로 3, 위로 2 간
+          점입니다. 좌표 (3, 2)와 같은 말입니다. 왜 굳이 이렇게 쓰는지는 “오일러 공식” 부분에서 설명합니다.
+        </p>
+      </div>
+    </div>
+    <h3 class="dvh">수식으로 확인하기</h3>
+    <p class="dvn">아직 낯설면 건너뛰고 아래 그림들을 본 뒤 돌아와도 됩니다.</p>
+    <ol class="dv">
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>f</mi><mtext>  </mtext><mo>⟼</mo><mtext>  </mtext><mover accent="true"><mi>g</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo>∈</mo><mi mathvariant="double-struck">C</mi></mrow><annotation encoding="application/x-tex">f\;\longmapsto\;\hat g(f)\in\mathbb C</annotation></semantics></math></span></div>
+        <p>
+          입력은 시간이 아니라 <b>주파수</b>이고, 출력은 복소수 하나입니다. 2차원 평면의 점이니 크기와 방향을 함께
+          담습니다.
+        </p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">∣</mi><mover accent="true"><mi>g</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mi mathvariant="normal">∣</mi><mo>=</mo><mtext>얼마나 많이 들어 있나</mtext><mo separator="true">,</mo><mspace width="1em"/><mi>arg</mi><mo>⁡</mo><mover accent="true"><mi>g</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo>=</mo><mtext>언제 시작했나</mtext></mrow><annotation encoding="application/x-tex">|\hat g(f)|=\text{얼마나 많이 들어 있나},\quad \arg\hat g(f)=\text{언제 시작했나}</annotation></semantics></math></span></div>
+        <p>크기는 그 주파수의 세기, 각도는 파동의 출발 위치(위상)입니다.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+<script>
+  /* 공식 세 조각 */
+  {
+    const s = { c: 1, p: [{ f: 3, a: 1 }] };
+    let t = 1 / 12;
+    readExperiment = () => ({ seconds: t });
+    const f = range("af", hz, () => redo(a, b, c));
+    const R = (w, h) => Math.min(w / 2 - 14, h / 2 - 12);
+    const a = fig("a1", (g, w, h, k) => {
+      const m = plane(g, w, h, k, R(w, h), 1.35),
+        e = TAU * f.v * t,
+        p = m.P([cos(e), -sin(e)]);
+      const sp = Math.min(e, TAU * 0.8);
+      curve(g, 60, (u) => m.P([cos(e - sp * u), -sin(e - sp * u)]), k.rot, 4);
+      arrow(g, m.cx, m.cy, ...p, k.rot, 4);
+      text(g, (f.v * t).toFixed(2) + "바퀴", 8, 18, k.rot);
+      text(g, "t = " + (t === 1 / 12 ? "1/12" : t.toFixed(2)) + "초", w - 8, 18, k.mut, "right");
+    });
+    const b = fig("a2", (g, w, h, k) => {
+      const m = plane(g, w, h, k, R(w, h), 2);
+      wind(g, m, s, f.v, t, k.blue, 2.2);
+      const p = m.P(wpt(s, f.v, t));
+      arrow(g, m.cx, m.cy, ...p, k.rot, 3);
+      dot(g, ...p, 5, k.blue);
+      text(g, "바늘 길이 g(t) = " + val(s, t).toFixed(2), 8, 18, k.blue);
+    });
+    const c = fig("a3", (g, w, h, k) => {
+      const m = plane(g, w, h, k, R(w, h), 2);
+      g.globalAlpha = 0.35;
+      wind(g, m, s, f.v, t, k.blue, 1.6);
+      g.globalAlpha = 1;
+      const z = FT(s, f.v, t);
+      const mean = t > 0 ? z.map((v) => v / t) : [2, 0];
+      com(g, m, k, mean, 9);
+      const pair = (point) => "(" + point.map((v) => Number(v.toFixed(3)).toFixed(3)).join(", ") + ")";
+      text(g, "Integral ≈ " + pair(z), 8, 18, k.sunt);
+      $("asay").textContent =
+        "지금 찍는 점 ≈ " +
+        pair(wpt(s, f.v, t)) +
+        "　·　" +
+        (t > 0 ? "노란 점 Mean ≈ " + pair(mean) : "관측 시간이 0일 때 노란 점은 시작 위치를 표시합니다.");
+    });
+    const play = player("ap", a, (dt) => {
+      t += dt * 0.5;
+      if (t > 4.5) t = 0;
+      redo(a, b, c);
+    });
+    $("ar").onclick = () => {
+      play.play(false);
+      t = 1 / 12;
+      f.set(3);
+    };
+  }
+  wake();
+</script>

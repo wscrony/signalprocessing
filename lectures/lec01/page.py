@@ -7,6 +7,7 @@ import streamlit as st
 
 from lectures.lec01 import common as cm
 from lectures.lec01 import (
+    fourier_lab,
     s0_overview,
     s1_signal,
     s2_processing,
@@ -85,6 +86,7 @@ def sidebar(index: int) -> None:
                 args=(cm.KEY, label),
                 type="primary" if index == i else "tertiary",
             )
+        fourier_lab.link()
 
 
 def header(index: int) -> None:
@@ -166,6 +168,8 @@ with st.container(key="l1-guide", horizontal=True, vertical_alignment="center", 
         st.page_link(GUIDE, label="5분 미리보기", icon=":material/preview:", query_params={"topic": PREVIEW.topic})
     elif episode.section == cm.QUIZ:
         st.page_link(GUIDE, label="노트 문제 풀이", icon=":material/playlist_play:", query_params={"topic": "11"})
+    if episode.section in (cm.OVERVIEW, cm.DISTORTION):
+        fourier_lab.link()
     lecture_downloads(LEC)
 checkpoints(active)
 PARTS[active][-1].render()

@@ -1,0 +1,15 @@
+import numpy as np
+from math import factorial
+
+f, t, direction = __gf__, __seconds__, __gd__
+a = direction * 2 * np.pi * f * t
+print("x, y", np.cos(a), np.sin(a))
+print("같은 점 x + iy", np.exp(1j * a))
+
+# 아래 실험은 Taylor Series의 앞쪽 항을 차례대로 더합니다.
+theta, count = __tt__, __tn__
+point = 0j
+for n in range(count):
+    point += (1j * theta)**n / factorial(n)
+print("Approximation", point)
+print("Exact", np.exp(1j * theta))

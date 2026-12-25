@@ -1,0 +1,10 @@
+import numpy as np
+
+phi = np.deg2rad(__ph__)   # degree → radian
+t = np.arange(60000) * 4.5 / 60000
+a = 2 * np.pi * 3 * t
+g = np.cos(a + phi)
+center = (g * np.exp(-1j * a)).mean()
+print("x, y", center.real, center.imag)
+print("Magnitude", abs(center))
+print("Phase (°)", np.angle(center, deg=True))

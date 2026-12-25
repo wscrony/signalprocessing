@@ -1,0 +1,152 @@
+<section class="band" id="mix">
+  <div class="in">
+    <div class="head">
+      <h2>풀어야 할 문제는, 이미 섞여 버린 소리다</h2>
+      <p>
+        마이크는 음을 따로 듣지 못합니다. 매 순간의 공기압을 모두 더한 값 하나만 기록합니다. 섞인 물감에서 원래 색을
+        되찾는 일과 같습니다.
+        <a
+          class="vid"
+          href="https://www.youtube.com/watch?v=spUNpyF58BY&amp;t=50s"
+          rel="noopener noreferrer"
+          target="_blank"
+          >참고 영상 0:50</a
+        >
+      </p>
+    </div>
+    <div class="ctl notes" id="mn">
+      <button aria-pressed="true" data-i="0" style="--c: var(--red)"><i></i>레 D 294 Hz</button
+      ><button aria-pressed="false" data-i="1" style="--c: var(--rot)"><i></i>파 F 349 Hz</button
+      ><button aria-pressed="true" data-i="2" style="--c: var(--blue)"><i></i>라 A 440 Hz</button
+      ><button aria-pressed="false" data-i="3" style="--c: var(--sun)"><i></i>도 C 523 Hz</button
+      ><button class="go" id="mp">재생</button>
+    </div>
+    <div class="two">
+      <canvas aria-label="각 음의 파형과 합" id="mw" role="img"></canvas
+      ><canvas aria-label="합친 소리의 퓨리에 변환" id="mf" role="img"></canvas>
+    </div>
+    <p class="say">
+      왼쪽 맨 아래 보라색 선만 보고 음을 맞히기는 어렵습니다. 오른쪽에서는 음마다 봉우리가 하나씩 섭니다.
+    </p>
+    <p style="color: var(--mut); font-size: 15px; margin-top: 8px">
+      버튼에는 반올림한 값을 표시합니다. 계산에는 D 293.66, F 349.23, A 440, C 523.25 Hz를 씁니다. 변환은 0.1초
+      구간으로 계산했습니다.
+    </p>
+    <div class="ex">
+      <div>
+        <h3>그림 읽는 법</h3>
+        <p>
+          왼쪽의 가로는 시간이고 전체가 1000분의 25초입니다. 위의 각 줄은 음을 하나씩 그린 것, 맨 아래 보라색은 매
+          순간 선택한 높이를 더한 것입니다. 재생하면 세로선을 따라 점들이 움직입니다.
+          <b>보라색 점의 높이는 항상 위 점들의 합</b>입니다.
+        </p>
+      </div>
+      <div>
+        <h3>숫자로 해 보기</h3>
+        <p>처음 선택한 D와 A를 예로 들면 0초에는 두 음 모두 높이가 1이라 합은 2입니다.</p>
+        <p>
+          1/(4 × 440)초, 약 0.568밀리초 뒤에 A는 0이고 D는 약 0.499입니다. 합을 소수 첫째 자리로 반올림하면
+          0.5입니다. 마이크는 2, …, 0.5, … 라는 합만 적습니다. 0.5가 0 + 0.5인지 0.3 + 0.2인지는 적혀 있지 않습니다.
+        </p>
+      </div>
+      <div>
+        <h3>왜 오른쪽은 분리되나</h3>
+        <p>
+          라 음은 2.27밀리초마다, 레 음은 3.41밀리초마다 반복됩니다. 반복 간격이 다르므로 440바퀴로 감으면 라 음만
+          한쪽에 모이고, 294바퀴로 감으면 레 음만 모입니다.
+        </p>
+        <p>
+          오른쪽 그래프는 200부터 600까지 모든 속도로 감아 본 기록입니다. 파와 도를 켜면 봉우리가 그만큼 늘어납니다.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  {
+    const N = [
+        { f: 293.66, c: "red", n: "D" },
+        { f: 349.23, c: "rot", n: "F" },
+        { f: 440, c: "blue", n: "A" },
+        { f: 523.25, c: "sun", n: "C" },
+      ],
+      on = [1, 0, 1, 0];
+    let t = 0.0068;
+    const W = 0.025;
+    readExperiment = () => ({ notes: N.filter((q, i) => on[i]).map((q) => q.f) });
+    const S = () => ({ c: 0, p: N.filter((_, i) => on[i]).map((q) => ({ f: q.f, a: 1 })) });
+    const a = fig("mw", (g, w, h, k) => {
+      const rows = N.filter((_, i) => on[i]),
+        s = S(),
+        big = h * 0.42,
+        rh = (h - big - 22) / Math.max(rows.length, 1),
+        X = (u) => 30 + (u / W) * (w - 40);
+      rows.forEach((q, i) => {
+        const y = rh * (i + 0.5),
+          A = Math.min(rh * 0.36, 34);
+        seg2(g, 30, y, w - 10, y, k.line);
+        curve(g, w, (u) => [X(u * W), y - A * cos(TAU * q.f * u * W)], k[q.c], 2.4);
+        text(g, q.n, 8, y, k.ink, "left", "middle");
+        dot(g, X(t), y - A * cos(TAU * q.f * t), 5.5, k[q.c], k.ink, 2);
+      });
+      const y = h - 22 - big / 2,
+        A = (big * 0.44) / Math.max(rows.length, 1);
+      seg2(g, 30, y, w - 10, y, k.mut);
+      curve(g, w * 1.5, (u) => [X(u * W), y - A * val(s, u * W)], k.mix, 3);
+      text(g, "합", 4, y, k.ink, "left", "middle");
+      seg2(g, X(t), 4, X(t), h - 22, k.ink, 1.2);
+      dot(g, X(t), y - A * val(s, t), 8, k.mix, k.ink);
+      text(g, "0", 30, h - 4, k.mut);
+      text(g, "25 밀리초", w - 10, h - 4, k.mut, "right");
+    });
+    const b = fig("mf", (g, w, h, k) => {
+      const s = S(),
+        T = 0.1,
+        x = axes(g, w, h, k, {
+          x: [200, 600],
+          y: [0, 0.62],
+          xt: [200, 300, 400, 500, 600],
+          xn: " Hz",
+          yt: [0, 0.25, 0.5],
+          fy: (v) => v.toFixed(2),
+          title: "합친 소리의 변환 크기 (÷T)",
+          l: 44,
+          top: 44,
+        }),
+        F = (f) => pick(FT(s, f, T), "abs") / T;
+      g.beginPath();
+      g.moveTo(x.X(200), x.Y(0));
+      for (let i = 0; i <= w; i++) {
+        const f = 200 + (400 * i) / w;
+        g.lineTo(x.X(f), x.Y(F(f)));
+      }
+      g.lineTo(x.X(600), x.Y(0));
+      g.fillStyle = k.mix;
+      g.globalAlpha = 0.16;
+      g.fill();
+      g.globalAlpha = 1;
+      curve(g, w * 1.2, (u) => [x.X(200 + 400 * u), x.Y(F(200 + 400 * u))], k.mix, 2.6);
+      N.forEach(
+        (q, i) =>
+          on[i] &&
+          (dot(g, x.X(q.f), x.Y(F(q.f)), 6, k[q.c], k.ink, 2),
+          text(g, `${q.n} ${Math.round(q.f)}`, x.X(q.f), x.Y(F(q.f)) - 14, k.ink, "center"))
+      );
+    });
+    [...$("mn").querySelectorAll("[data-i]")].forEach(
+      (e) =>
+        (e.onclick = () => {
+          const i = +e.dataset.i;
+          on[i] ^= 1;
+          if (!on.some(Boolean)) on[i] = 1;
+          e.setAttribute("aria-pressed", !!on[i]);
+          redo(a, b);
+        })
+    );
+    player("mp", a, (dt) => {
+      t = (t + dt * 0.0025) % W;
+      redo(a);
+    });
+  }
+  wake();
+</script>

@@ -1,0 +1,8 @@
+import numpy as np
+
+T, f = __dT__, __df__
+t = (np.arange(60000) + 0.5) * T / 60000
+g = np.cos(2 * np.pi * 2 * t)
+z = g * np.exp(-2j * np.pi * f * t)
+print("Mean Magnitude", abs(z.mean()))
+print("Integral Magnitude ≈", abs(z.mean()) * T)

@@ -1,0 +1,290 @@
+<section class="band" id="clock">
+  <div class="in">
+    <div class="step">
+      <h3>시계는 반복되는 시간을 모아 보여 줍니다</h3>
+      <div class="two">
+        <div>
+          <p>
+            시간은 끝없이 앞으로만 갑니다. 그런데 시계는 그 긴 시간을 동그란 판에 돌려 감습니다. 그래서 어제의 7시와
+            오늘의 7시가 <b>같은 자리</b>에 옵니다.
+          </p>
+          <p>
+            매일 아침 7시에 일어나는 사람이 있습니다. 23일 동안 일어난 순간마다 시계판에 점을 찍어 봅시다. 한 바퀴가
+            24시간이면 점 23개가 모두 한곳에 겹칩니다.
+          </p>
+          <p>이번에는 한 바퀴가 23시간인 이상한 시계를 써 봅시다. 매일 1시간씩 밀려서 점이 판 전체로 흩어집니다.</p>
+          <p>
+            슬라이더를 23시간에서 24시간으로 바꿔 보세요.
+            <b>이 범위에서 23개 점이 한곳에 모이는 24시간이 바로 기상 간격입니다.</b>
+          </p>
+          <div class="ctl">
+            <button class="go" id="b1p">재생</button
+            ><label class="rg"
+              >시계 한 바퀴의 길이<output id="b1r-o"></output
+              ><input id="b1r" max="28" min="20" step="0.1" type="range" value="23"
+            /></label>
+          </div>
+        </div>
+        <canvas aria-label="일어난 시각 23개를 시계판에 찍은 그림" id="b1" role="img"></canvas>
+      </div>
+      <p class="say" id="b1say"></p>
+    </div>
+    <div class="step">
+      <h3>점 하나를 옮기는 규칙은 딱 두 개다</h3>
+      <div class="rules">
+        <div>
+          <b>방향</b>
+          <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-rot"><msup><mn>360</mn><mo>∘</mo></msup><mo>×</mo><mi>f</mi><mo>×</mo><mi>t</mi></mstyle></mrow><annotation encoding="application/x-tex">\rot{360^\circ\times f\times t}</annotation></semantics></math></span></div>
+          <p>
+            위 시계에서 0시는 맨 위에 있습니다. 이제는 좌표를 쉽게 읽도록 오른쪽을 0°로 정하고 시계 방향으로 돕니다.
+            f는 1초에 도는 바퀴 수로, 우리가 고릅니다.
+          </p>
+        </div>
+        <div>
+          <b>중심에서의 거리</b>
+          <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-sig"><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mstyle></mrow><annotation encoding="application/x-tex">\sg{g(t)}</annotation></semantics></math></span></div>
+          <p>
+            그 시각의 신호 높이를 그대로 씁니다. 높이 2는 거리 2입니다. 음수일 때는 절댓값만큼 반대 방향으로 갑니다.
+          </p>
+        </div>
+      </div>
+      <p>
+        여기서는 g(t) = 1 + cos(2π × 3t)입니다. cos은 한 바퀴마다 1, 0, −1, 0을 거쳐 다시 1로 돌아옵니다. 아래에서
+        왼쪽 막대와 오른쪽 막대는 항상 길이가 같습니다. 왼쪽 막대가 옆으로 가는 동안 오른쪽 막대는 일정한 빠르기로
+        돕니다. “한 칸 앞으로”를 눌러 점을 하나씩 찍어 보세요. 한 칸은 1/12초입니다.
+      </p>
+      <p>
+        그림에는 1초까지 그립니다. Python은 0초부터 11/12초까지 12개 Sample만 셉니다. 1초는 다음 구간의 첫 점이라 두
+        번 세지 않습니다.
+      </p>
+      <canvas aria-label="왼쪽 그래프의 점을 오른쪽 원 위로 옮겨 찍는 과정" id="b2" role="img"></canvas>
+      <p class="say" id="b2say"></p>
+      <div class="ctl">
+        <button class="go" id="b2n">한 칸 앞으로</button><button id="b2p">이어서 보기</button
+        ><button id="b2z">처음부터</button
+        ><label class="rg"
+          >시각 t<output id="b2r-o"></output><input id="b2r" max="1" min="0" step="0.005" type="range" value="0"
+        /></label>
+        <div aria-label="1초에 도는 바퀴 수 f" class="seg" id="b2f" role="group">
+          <button aria-pressed="true" data-v="3">f = 3</button><button aria-pressed="false" data-v="2">f = 2</button
+          ><button aria-pressed="false" data-v="1">f = 1</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  /* 감기란 */
+  {
+    const D = 23,
+      ps = [...Array(D)].map((_, i) => 7 + 24 * i),
+      P = range(
+        "b1r",
+        (v) => v.toFixed(1) + "시간",
+        () => up()
+      );
+    const avg = () => {
+      let x = 0,
+        y = 0;
+      for (const t of ps) {
+        x += sin((TAU * t) / P.v) / D;
+        y += cos((TAU * t) / P.v) / D;
+      }
+      return [x, y];
+    };
+    const a = fig("b1", (g, w, h, k) => {
+      text(g, "쭉 편 시간", 4, 16, k.mut);
+      seg2(g, 4, 42, w - 4, 42, k.mut, 2);
+      ps.forEach((t, i) => dot(g, 10 + ((w - 20) * t) / (24 * D), 42, 4.5, k.blue));
+      text(g, "1일째", 4, 66, k.mut);
+      text(g, "23일째", w - 4, 66, k.mut, "right");
+      const cx = w / 2,
+        cy = (h + 84) / 2,
+        R = Math.min(w / 2 - 64, (h - 84) / 2 - 26);
+      g.strokeStyle = k.ink;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(cx, cy, R, 0, TAU);
+      g.stroke();
+      for (let i = 0; i < 24; i++) {
+        const e = (TAU * i) / 24,
+          q = i % 6 ? 6 : 12;
+        seg2(
+          g,
+          cx + (R - q) * sin(e),
+          cy - (R - q) * cos(e),
+          cx + R * sin(e),
+          cy - R * cos(e),
+          k.mut,
+          i % 6 ? 1 : 2
+        );
+      }
+      [0, 1, 2, 3].forEach((i) =>
+        text(
+          g,
+          +((P.v * i) / 4).toFixed(1) + "시",
+          cx + (R + 20) * sin((TAU * i) / 4),
+          cy - (R + 16) * cos((TAU * i) / 4),
+          k.mut,
+          ["center", "left", "center", "right"][i],
+          "middle"
+        )
+      );
+      for (const t of ps) {
+        const e = (TAU * t) / P.v;
+        dot(g, cx + (R - 24) * sin(e), cy - (R - 24) * cos(e), 6.5, k.blue, k.bg, 1.5);
+      }
+      const z = avg();
+      arrow(g, cx, cy, cx + (R - 24) * z[0], cy - (R - 24) * z[1], k.ink, 4);
+      dot(g, cx + (R - 24) * z[0], cy - (R - 24) * z[1], 9, k.sun, k.ink);
+    });
+    const up = () => {
+      redo(a);
+      const r = Math.hypot(...avg());
+      $("b1say").textContent =
+        `한 바퀴 ${P.v.toFixed(1)}시간: ` +
+        (Math.abs(P.v - 24) < 0.05
+          ? "점 23개가 7시에 모두 겹칩니다. 노란 점(평균 위치)이 끝까지 끌려갔습니다."
+          : r > 0.6
+            ? "점들이 아직 한쪽에 몰려 있습니다. 24시간에 가깝습니다."
+            : r < 0.12
+              ? "점이 고르게 흩어져 노란 점(평균 위치)이 가운데에 머뭅니다."
+              : "점이 흩어지는 중이라 노란 점이 조금만 벗어났습니다.");
+    };
+    let d = 1;
+    const p = player("b1p", a, (dt) => {
+      let v = P.v + d * Math.max(0.02, dt * 0.7);
+      const hold = Math.abs(P.v - 24) < 0.06;
+      if (hold && (wait += dt) < 1.5) return;
+      acc += dt * 0.7;
+      if (acc < 0.1) return;
+      v = P.v + d * 0.1;
+      acc = 0;
+      wait = 0;
+      if (v >= 28 || v <= 20) d *= -1;
+      P.set(+v.toFixed(1));
+    });
+    let wait = 0,
+      acc = 0;
+    P.user = () => p.play(false);
+    up();
+  }
+  {
+    let f = 3;
+    const s = { c: 1, p: [{ f: 3, a: 1 }] },
+      T = range(
+        "b2r",
+        (v) => fr(v) + "초",
+        () => up()
+      );
+    const a = fig("b2", (g, w, h, k) => {
+      const nar = w < 620,
+        H = nar ? 52 : Math.min(66, (h - 90) / 4.4),
+        R = 2.2 * H,
+        gx = 30,
+        gw = nar ? w - 48 : w * 0.5 - 50,
+        gy = nar ? 46 + 2 * H : h / 2 + H,
+        cx = nar ? w / 2 : w * 0.76,
+        cy = nar ? gy + 62 + R : h / 2 + 4,
+        t = T.v,
+        X = (u) => gx + u * gw,
+        Y = (v) => gy - v * H;
+      for (const v of [0, 1, 2]) {
+        seg2(g, gx, Y(v), gx + gw, Y(v), v ? k.line : k.mut, 1.2);
+        text(g, v, gx - 9, Y(v), k.mut, "right", "middle");
+      }
+      for (const v of [0, 1 / 3, 2 / 3, 1]) text(g, fr(v) + (v == 1 ? "초" : ""), X(v), gy + 19, k.mut, "center");
+      text(g, "그래프", gx, Y(2) - 14, k.ink);
+      if (!nar) text(g, "원 위에 옮겨 찍은 것", cx - R, cy - R - 24 > 10 ? cy - R - 24 : 12, k.ink);
+      clockPlane(g, cx, cy, R, H, k);
+      const P = (u) => {
+        const v = val(s, u),
+          e = TAU * f * u;
+        return [cx + H * v * cos(e), cy + H * v * sin(e)];
+      };
+      g.globalAlpha = 0.3;
+      curve(g, 300, (u) => [X(u), Y(val(s, u))], k.blue, 2);
+      g.globalAlpha = 1;
+      if (t > 0) {
+        curve(g, 300 * t + 2, (u) => [X(u * t), Y(val(s, u * t))], k.blue, 3);
+        curve(g, 400 * t + 2, (u) => P(u * t), k.blue, 3);
+      }
+      const e = TAU * f * t,
+        part = e % TAU,
+        rr = H * 0.42;
+      if (e >= TAU - 1e-6) {
+        g.strokeStyle = k.rot;
+        g.globalAlpha = 0.3;
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(cx, cy, rr, 0, TAU);
+        g.stroke();
+        g.globalAlpha = 1;
+      }
+      if (part > 0.02 && TAU - part > 0.02) {
+        g.strokeStyle = k.rot;
+        g.lineWidth = 5;
+        g.beginPath();
+        g.arc(cx, cy, rr, 0, part);
+        g.stroke();
+      }
+      seg2(g, cx, cy, cx + R * cos(e), cy + R * sin(e), k.rot, 1.4, [4, 5]);
+      for (let i = 0; i <= 12 * t + 1e-6; i++) {
+        dot(g, X(i / 12), Y(val(s, i / 12)), 5, k.blue, k.bg, 1.5);
+        dot(g, ...P(i / 12), 5, k.blue, k.bg, 1.5);
+      }
+      const v = val(s, t);
+      seg2(g, X(t), gy, X(t), Y(v), k.red, 5);
+      seg2(g, cx, cy, ...P(t), k.red, 5);
+      dot(g, X(t), Y(v), 8, k.red, k.bg);
+      dot(g, ...P(t), 8, k.red, k.bg);
+    });
+    const up = () => {
+      redo(a);
+      const t = T.v,
+        d = 360 * f * t,
+        m = Math.floor(d / 360 + 1e-6),
+        q = Math.round(d - 360 * m);
+      $("b2say").textContent =
+        `시각 ${fr(t)}초: 방향은 360° × ${f} × ${fr(t)} = ${Math.round(d)}°` +
+        (m ? ` (${m}바퀴 돌고 ${q}°)` : "") +
+        `, 거리는 높이와 같은 ${val(s, t)
+          .toFixed(2)
+          .replace(/\.?0+$/, "")}`;
+    };
+    let acc = 0;
+    const p = player(
+      "b2p",
+      a,
+      (dt) => {
+        acc += dt * 0.12;
+        if (T.v + acc >= 1) {
+          T.set(1);
+          p.play(false);
+        } else if (acc >= 0.005) {
+          T.set(T.v + acc);
+          acc = 0;
+        }
+      },
+      () => {
+        if (T.v >= 0.999) T.set(0);
+      }
+    );
+    T.user = () => p.play(false);
+    $("b2n").onclick = () => {
+      p.play(false);
+      T.set(T.v >= 0.999 ? 0 : (Math.floor(T.v * 12 + 0.02) + 1) / 12);
+    };
+    $("b2z").onclick = () => {
+      p.play(false);
+      T.set(0);
+    };
+    seg("b2f", (v) => {
+      f = +v;
+      up();
+    });
+    T.e.step = "any";
+    T.set(0);
+  }
+  wake();
+</script>

@@ -1,0 +1,9 @@
+import numpy as np
+
+T, f = 4.5, __nf__
+for N in [__nn__, 60000]:  # 선택한 개수와 촘촘히 찍은 결과
+    t = np.arange(N) * T / N
+    g = 1 + np.cos(2 * np.pi * 3 * t)
+    z = g * np.exp(-2j * np.pi * f * t)
+    print("N", N, "Sum", z.sum(), "Mean", z.sum() / N)
+    print("Integral ≈", z.sum() * T / N)

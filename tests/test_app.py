@@ -107,8 +107,13 @@ def test_lecture1_section_renders(label):
     if label == cm.QUIZ:
         assert "topic=11" in video_links
     downloads = [item.proto for item in at.get("download_button")]
-    assert [item.label for item in downloads] == ["강의 노트 PDF", "정답과 풀이 PDF"]
-    assert all(item.url.endswith(".pdf") and item.ignore_rerun for item in downloads)
+    expected = ["강의 노트 PDF", "정답과 풀이 PDF"]
+    if label == cm.DISTORTION:
+        expected += ["wind.py", "실습 Notebook", "지금 설정으로 Python 코드 받기"]
+    assert [item.label for item in downloads] == expected
+    assert all(item.url.endswith(".pdf") for item in downloads[:2])
+    assert all(item.url and item.ignore_rerun for item in downloads)
+    assert any(link.proto.page == "lecture-01-fourier" for link in at.get("page_link"))
     text = "\n".join(m.value for m in at.markdown)
     assert SECTIONS[label] in text
     # only the open tab is rendered: no other section's body is present

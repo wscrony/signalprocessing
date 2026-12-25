@@ -1,0 +1,298 @@
+<section class="band night" id="euler">
+  <div class="in">
+    <div class="head">
+      <h2>지수함수 하나가 회전을 통째로 표현한다</h2>
+      <p>
+        평면의 점을 복소수로 보면 “감기”는 곱셈 한 번입니다. 열쇠는 오일러 공식으로, e<sup>iθ</sup>는 단위원을
+        오른쪽 끝에서 반시계로 θ만큼 걸어간 점입니다.
+        <a
+          class="vid"
+          href="https://www.youtube.com/watch?v=spUNpyF58BY&amp;t=752s"
+          rel="noopener noreferrer"
+          target="_blank"
+          >참고 영상 12:32</a
+        >
+      </p>
+    </div>
+    <div class="two">
+      <canvas aria-label="단위원 위의 점과 코사인, 사인 그림자" id="g1" role="img"></canvas
+      ><canvas aria-label="시간축을 따라 펼친 나선과 두 그림자" id="g2" role="img"></canvas>
+    </div>
+    <div class="ctl">
+      <button class="go" id="gp">재생</button
+      ><label class="rg"
+        >회전 주파수 f<output id="gf-o"></output
+        ><input id="gf" max="1" min="0.1" step="0.05" type="range" value="0.1"
+      /></label>
+      <div aria-label="회전 방향" class="seg" id="gd" role="group">
+        <button aria-pressed="false" data-v="-1">시계 방향 (퓨리에 관례)</button
+        ><button aria-pressed="true" data-v="1">반시계 방향</button>
+      </div>
+    </div>
+    <p class="say" id="gsay"></p>
+    <div class="ex">
+      <div>
+        <h3>그림 읽는 법</h3>
+        <p>
+          왼쪽은 원을 도는 점입니다. 파란 막대는 가로 위치 cos θ, 빨간 막대는 세로 위치 sin θ입니다. 노란 호가
+          지금까지 돈 각도입니다.
+        </p>
+        <p>
+          오른쪽은 같은 회전을 시간 방향으로 길게 늘인 것이라 용수철 모양이 됩니다. 바닥에 비친 그림자가 cos 그래프,
+          뒷벽의 그림자가 sin 그래프입니다. <b>cos과 sin은 하나의 회전을 두 방향에서 본 모습입니다.</b>
+        </p>
+      </div>
+      <div>
+        <h3>i를 곱하면 90° 돈다</h3>
+        <p>
+          오른쪽 화살표 1에 i를 곱하면 위쪽 i가 됩니다. 한 번 더 곱하면 i × i = −1, 왼쪽입니다. 90°를 두 번 돌면
+          180°이니 당연합니다. “제곱해서 −1”이라는 이상한 약속은 “두 번 돌면 뒤를 본다”는 말입니다.
+        </p>
+      </div>
+      <div>
+        <h3>숫자로 해 보기</h3>
+        <p>
+          θ = 60°면 cos은 0.5, sin은 0.87이므로 점은 0.50 + 0.87i입니다. θ = 90°면 i, θ = 180°면 −1입니다. 어느
+          경우든 원점까지의 거리는 1입니다. 그래서 이 수를 곱하면 크기는 그대로이고 방향만 돌아갑니다.
+        </p>
+      </div>
+      <div>
+        <h3>왜 굳이 지수함수인가</h3>
+        <p>
+          30° 돌고 45° 돌면 75°입니다. 회전을 이어서 하면 각도가 더해집니다. 지수도 2³ × 2⁴ = 2⁷처럼 곱하면 위가
+          더해집니다. 성질이 같기 때문에 회전을 지수로 쓰면 cos, sin의 복잡한 공식 없이 지수 법칙만으로 계산이
+          끝납니다.
+        </p>
+      </div>
+    </div>
+    <h3 class="dvh">수식으로 확인하기</h3>
+    <p class="dvn">위의 설명을 식으로 옮긴 것입니다. 그림만 이해하고 넘어가도 됩니다.</p>
+    <ol class="dv">
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><mi>π</mi><mi>i</mi><mi>t</mi></mrow></msup><mtext>  </mtext><mo>→</mo><mtext>  </mtext><msup><mi>e</mi><mrow><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup><mtext>  </mtext><mo>→</mo><mtext>  </mtext><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle></mrow><annotation encoding="application/x-tex">e^{2\pi it}\;\to\;e^{2\pi ift}\;\to\;\rot{e^{-2\pi ift}}</annotation></semantics></math></span></div>
+        <p>
+          한 바퀴는 2π입니다. 그래서 t초에 t바퀴, f를 곱해 ft바퀴, 음수 부호로 시계 방향이 됩니다. f = 1/10이면 한
+          바퀴에 10초가 걸립니다.
+        </p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>e</mi><mrow><mi>i</mi><mi>θ</mi></mrow></msup><mo>=</mo><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><mi mathvariant="normal">∞</mi></munderover><mfrac><mrow><mo stretchy="false">(</mo><mi>i</mi><mi>θ</mi><msup><mo stretchy="false">)</mo><mi>n</mi></msup></mrow><mrow><mi>n</mi><mo stretchy="false">!</mo></mrow></mfrac><mo>=</mo><mn>1</mn><mo>+</mo><mi>i</mi><mi>θ</mi><mo>−</mo><mfrac><msup><mi>θ</mi><mn>2</mn></msup><mrow><mn>2</mn><mo stretchy="false">!</mo></mrow></mfrac><mo>−</mo><mfrac><mrow><mi>i</mi><msup><mi>θ</mi><mn>3</mn></msup></mrow><mrow><mn>3</mn><mo stretchy="false">!</mo></mrow></mfrac><mo>+</mo><mo>⋯</mo></mrow><annotation encoding="application/x-tex">e^{i\theta}=\sum_{n=0}^{\infty}\frac{(i\theta)^n}{n!}=1+i\theta-\frac{\theta^2}{2!}-\frac{i\theta^3}{3!}+\cdots</annotation></semantics></math></span></div>
+        <p>i를 한 번 곱할 때마다 90° 꺾입니다. 아래 그림은 각 항을 화살표로 이어 붙인 것입니다.</p>
+      </li>
+    </ol>
+    <canvas
+      aria-label="테일러 급수의 항을 이어 붙인 화살표 사슬"
+      id="g3"
+      role="img"
+      style="margin-top: 22px"
+    ></canvas>
+    <div class="ctl">
+      <button class="go" id="tp">항 더하기</button
+      ><label class="rg"
+        >각도 θ<output id="tt-o"></output
+        ><input id="tt" max="3.14" min="0.2" step="0.01" type="range" value="2.4" /></label
+      ><label class="rg"
+        >더한 항의 수<output id="tn-o"></output><input id="tn" max="14" min="1" step="1" type="range" value="6"
+      /></label>
+    </div>
+    <div class="ex">
+      <div>
+        <h3>화살표 사슬 읽는 법</h3>
+        <p>
+          첫 화살표는 오른쪽으로 1입니다. 다음은 위로 θ, 다음은 왼쪽으로 θ²/2, 다음은 아래로 θ³/6입니다. 매번 90°씩
+          꺾으며 이어 붙입니다.
+        </p>
+      </div>
+      <div>
+        <h3>숫자로 해 보기</h3>
+        <p>
+          θ = 2.4면 길이는 1, 2.4, 2.88, 2.30, 1.38, 0.66으로 갑니다. 처음에는 커지지만 나누는 수(2, 6, 24, 120)가
+          훨씬 빨리 커져 곧 0에 가까워집니다. 그래서 사슬이 한 점으로 모이고, 그 점이 노란 점입니다.
+        </p>
+      </div>
+    </div>
+    <ol class="dv">
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><munder><mrow><mn>1</mn><mo>−</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><msup><mi>θ</mi><mn>2</mn></msup><mrow><mn>2</mn><mo stretchy="false">!</mo></mrow></mfrac></mstyle><mo>+</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><msup><mi>θ</mi><mn>4</mn></msup><mrow><mn>4</mn><mo stretchy="false">!</mo></mrow></mfrac></mstyle><mo>−</mo><mo>⋯</mo></mrow><mo stretchy="true">⏟</mo></munder><mrow><mi>cos</mi><mo>⁡</mo><mi>θ</mi></mrow></munder><mo>+</mo><mi>i</mi><mtext> </mtext><munder><munder><mrow><mo fence="true">(</mo><mi>θ</mi><mo>−</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><msup><mi>θ</mi><mn>3</mn></msup><mrow><mn>3</mn><mo stretchy="false">!</mo></mrow></mfrac></mstyle><mo>+</mo><mo>⋯</mo><mtext> </mtext><mo fence="true">)</mo></mrow><mo stretchy="true">⏟</mo></munder><mrow><mi>sin</mi><mo>⁡</mo><mi>θ</mi></mrow></munder><mo>=</mo><mi>cos</mi><mo>⁡</mo><mi>θ</mi><mo>+</mo><mi>i</mi><mi>sin</mi><mo>⁡</mo><mi>θ</mi></mrow><annotation encoding="application/x-tex">\underbrace{1-\tfrac{\theta^2}{2!}+\tfrac{\theta^4}{4!}-\cdots}_{\cos\theta}+i\,\underbrace{\left(\theta-\tfrac{\theta^3}{3!}+\cdots\right)}_{\sin\theta}=\cos\theta+i\sin\theta</annotation></semantics></math></span></div>
+        <p>가로 화살표만 모으면 코사인, 세로만 모으면 사인입니다. 그래서 사슬의 끝은 늘 단위원 위로 갑니다.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+<script>
+  /* 오일러 */
+  {
+    let t = 3.2,
+      d = 1;
+    readExperiment = () => ({ seconds: t });
+    const f = range(
+        "gf",
+        (v) => v.toFixed(2) + " Hz",
+        () => up()
+      ),
+      th = () => d * TAU * f.v * t;
+    const a = fig("g1", (g, w, h, k) => {
+      const m = plane(g, w, h, k, Math.min(w / 2 - 20, h / 2 - 24), 1.2),
+        e = th(),
+        p = m.P([cos(e), sin(e)]),
+        x = m.P([cos(e), 0]),
+        y = m.P([0, sin(e)]);
+      g.strokeStyle = k.ink;
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.arc(m.cx, m.cy, m.S, 0, TAU);
+      g.stroke();
+      const sp = Math.abs(e) > TAU ? Math.sign(e) * (Math.abs(e) % TAU) : e;
+      curve(g, 80, (u) => m.P([cos(sp * u), sin(sp * u)]), k.sun, 6);
+      seg2(g, ...p, ...x, k.line, 1.5, [4, 4]);
+      seg2(g, ...p, ...y, k.line, 1.5, [4, 4]);
+      seg2(g, m.cx, m.cy, ...x, k.blue, 6);
+      seg2(g, m.cx, m.cy, ...y, k.red, 6);
+      arrow(g, m.cx, m.cy, ...p, k.rot, 4);
+      dot(g, ...p, 7, k.rot, k.ink);
+      text(g, "실수축", w - 4, m.cy - 8, k.mut, "right");
+      text(g, "허수축", m.cx + 8, 14, k.mut);
+      text(g, "cos θ = " + n2(cos(e)), 6, h - 26, k.blue);
+      text(g, "sin θ = " + n2(sin(e)), 6, h - 6, k.red);
+    });
+    const b = fig("g2", (g, w, h, k) => {
+      const T = 10,
+        u = Math.min(h * 0.2, 70),
+        x0 = u * 0.95 + 10,
+        y0 = h * 0.42,
+        L = w - x0 - u * 0.7 - 14,
+        P = (s, r, i) => [x0 + (s / T) * L + r * u * 0.55, y0 + r * u * 0.42 - i * u + (s / T) * h * 0.08],
+        W = (s) => {
+          const e = d * TAU * f.v * s;
+          return [cos(e), sin(e)];
+        },
+        n = 400;
+      const fl = -2.05;
+      const face = (c, q) => {
+        g.beginPath();
+        q.forEach((v, i) => g[i ? "lineTo" : "moveTo"](...P(...v)));
+        g.closePath();
+        g.fillStyle = c;
+        g.globalAlpha = 0.13;
+        g.fill();
+        g.globalAlpha = 1;
+      };
+      face(k.red, [
+        [0, -1.7, fl],
+        [T, -1.7, fl],
+        [T, -1.7, 1.15],
+        [0, -1.7, 1.15],
+      ]);
+      face(k.blue, [
+        [0, -1.7, fl],
+        [T, -1.7, fl],
+        [T, 1.2, fl],
+        [0, 1.2, fl],
+      ]);
+      seg2(g, ...P(0, 0, 0), ...P(T, 0, 0), k.mut, 1.3);
+      g.globalAlpha = 0.85;
+      curve(g, n, (q) => P(q * T, W(q * T)[0], fl), k.blue, 1.6);
+      curve(g, n, (q) => P(q * T, -1.7, W(q * T)[1]), k.red, 1.6);
+      g.globalAlpha = 1;
+      curve(g, n, (q) => P(q * T, ...W(q * T)), k.rot, 1.4);
+      const tt = t % T;
+      curve(g, n, (q) => P(q * tt, ...W(q * tt)), k.rot, 4);
+      const z = W(tt),
+        p = P(tt, ...z);
+      arrow(g, ...P(tt, 0, 0), ...p, k.ink, 3);
+      seg2(g, ...p, ...P(tt, z[0], fl), k.line, 1.3, [4, 4]);
+      dot(g, ...P(tt, z[0], fl), 5, k.blue);
+      dot(g, ...P(tt, -1.7, z[1]), 5, k.red);
+      text(g, "바닥 그림자 = cos", 8, h - 8, k.blue);
+      text(g, "시간 10초", w - 6, h - 8, k.mut, "right");
+      text(g, "뒷벽 그림자 = sin", 8, 15, k.red);
+    });
+    const up = () => {
+      redo(a, b);
+      $("gsay").textContent =
+        `t = ${t.toFixed(1)}초, 지금까지 ${(f.v * t).toFixed(2)}바퀴. 한 바퀴에 ${(1 / f.v).toFixed(1)}초 걸립니다.`;
+    };
+    player("gp", a, (dt) => {
+      t = (t + dt) % 10;
+      up();
+    });
+    seg("gd", (v) => {
+      d = +v;
+      up();
+    });
+    up();
+    const tt = range(
+        "tt",
+        (v) => v.toFixed(2) + " rad",
+        () => redo(c)
+      ),
+      tn = range(
+        "tn",
+        (v) => v + "개",
+        () => redo(c)
+      );
+    const c = fig("g3", (g, w, h, k) => {
+      const D = [
+          [1, 0],
+          [0, 1],
+          [-1, 0],
+          [0, -1],
+        ],
+        pt = [[0, 0]];
+      let q = 1;
+      for (let n = 0; n < 14; n++) {
+        if (n) q *= tt.v / n;
+        const l = pt[n];
+        pt.push([l[0] + D[n % 4][0] * q, l[1] + D[n % 4][1] * q]);
+      }
+      const xs = pt.map((p) => p[0]).concat(1, -1),
+        ys = pt.map((p) => p[1]).concat(1, -1),
+        x0 = Math.min(...xs),
+        x1 = Math.max(...xs),
+        y0 = Math.min(...ys),
+        y1 = Math.max(...ys),
+        S = Math.min((w - 60) / (x1 - x0), (h - 76) / (y1 - y0)),
+        ox = w / 2 - (S * (x0 + x1)) / 2,
+        oy = h / 2 + 20 + (S * (y0 + y1)) / 2,
+        P = (p) => [ox + S * p[0], oy - S * p[1]];
+      const o = P([0, 0]);
+      seg2(g, 16, o[1], w - 16, o[1], k.line);
+      seg2(g, o[0], 8, o[0], h - 8, k.line);
+      g.strokeStyle = k.mut;
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.arc(...o, S, 0, TAU);
+      g.stroke();
+      const T = P([cos(tt.v), sin(tt.v)]);
+      dot(g, ...T, 9, k.sun, k.ink);
+      for (let n = 0; n < tn.v; n++) arrow(g, ...P(pt[n]), ...P(pt[n + 1]), n % 2 ? k.red : k.blue, 3.5);
+      const l = pt[tn.v];
+      text(g, `현재 합: ${n2(l[0])} ${l[1] < 0 ? "−" : "+"} ${Math.abs(l[1]).toFixed(2)}i`, 8, 18, k.ink);
+      text(
+        g,
+        `목표 e^(iθ): ${n2(cos(tt.v))} ${sin(tt.v) < 0 ? "−" : "+"} ${Math.abs(sin(tt.v)).toFixed(2)}i`,
+        8,
+        38,
+        k.sunt
+      );
+    });
+    let ac2 = 0;
+    const p = player(
+      "tp",
+      c,
+      (dt) => {
+        ac2 += dt;
+        if (ac2 > 0.7) {
+          ac2 = 0;
+          tn.v >= 14 ? p.play(false) : tn.set(tn.v + 1);
+        }
+      },
+      () => {
+        tn.set(1);
+        ac2 = 0;
+      }
+    );
+    tn.user = () => p.play(false);
+  }
+  wake();
+</script>

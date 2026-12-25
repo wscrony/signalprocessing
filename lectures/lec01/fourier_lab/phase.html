@@ -1,0 +1,126 @@
+<section class="band" id="phase">
+  <div class="in">
+    <div class="head">
+      <h2>x좌표는 절반일 뿐, 나머지는 방향에 들어 있다</h2>
+      <p>
+        영상은 이해를 위해 x좌표만 그렸지만 실제 출력은 복소수입니다. 신호의 출발 위치를 밀면 감긴 도형이 통째로
+        돌고, 무게중심은 거리를 지킨 채 방향만 바꿉니다.
+        <a
+          class="vid"
+          href="https://www.youtube.com/watch?v=spUNpyF58BY&amp;t=1051s"
+          rel="noopener noreferrer"
+          target="_blank"
+          >참고 영상 17:31</a
+        >
+      </p>
+    </div>
+    <div class="two">
+      <canvas aria-label="위상에 따라 도는 감긴 그래프" id="p1" role="img"></canvas
+      ><canvas aria-label="실수부, 허수부, 크기" id="p2" role="img"></canvas>
+    </div>
+    <div class="ctl">
+      <button class="go" id="pp">재생</button
+      ><label class="rg"
+        >위상 φ<output id="ph-o"></output><input id="ph" max="360" min="0" step="1" type="range" value="50"
+      /></label>
+    </div>
+    <p class="say" id="psay"></p>
+    <div class="ex">
+      <div>
+        <h3>그림 읽는 법</h3>
+        <p>
+          왼쪽은 f = 3으로 고정하고 옮겨 찍은 모습입니다. φ를 바꾸면 도형이 통째로 돌고, 노란 점은 점선 원 위를 따라
+          돕니다. 오른쪽의 파랑은 가로 위치, 빨강은 세로 위치, 검은 선은 원점까지의 거리입니다. φ를 바꿔도 f = 3에서
+          검은 봉우리의 높이는 그대로입니다.
+        </p>
+      </div>
+      <div>
+        <h3>위상이란</h3>
+        <p>
+          같은 박자라도 언제 시작했는지는 다를 수 있습니다. 두 사람이 같은 빠르기로 손뼉을 쳐도 반 박자 어긋날 수
+          있는 것과 같습니다. φ는 이 어긋남을 각도로 적은 것입니다. 3 Hz에서 90°는 한 주기의 1/4, 곧 1/12초입니다.
+        </p>
+      </div>
+      <div>
+        <h3>숫자로 해 보기</h3>
+        <p>
+          φ = 0°면 노란 점은 (0.5, 0)입니다. φ = 90°면 (0, 0.5)로 옮겨 갑니다. 이때 가로 위치만 기록하면 0이라서 “3
+          Hz가 없다”고 잘못 판단합니다. 그래서 가로와 세로를 모두 써서 거리를 재야 합니다.
+        </p>
+      </div>
+    </div>
+    <h3 class="dvh">수식으로 확인하기</h3>
+    <p class="dvn">위의 설명을 식으로 옮긴 것입니다. 그림만 이해하고 넘어가도 됩니다.</p>
+    <ol class="dv">
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-sig"><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mn>0</mn></msub><mi>t</mi><mo>+</mo><mi>φ</mi><mo stretchy="false">)</mo></mstyle><mtext>  </mtext><mo>⇒</mo><mtext>  </mtext><mstyle class="k-sum"><mi>c</mi><mo stretchy="false">(</mo><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mstyle><mo>≈</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><msup><mi>e</mi><mrow><mi>i</mi><mi>φ</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\sg{\cos(2\pi f_0t+\varphi)}\;\Rightarrow\;\sm{c(f_0)}\approx\tfrac12e^{i\varphi}</annotation></semantics></math></span></div>
+        <p>
+          실수부는 ½cos φ, 허수부는 ½sin φ, 크기는 φ와 무관하게 ½입니다. φ = 90°면 x좌표만으로는 봉우리를 놓칩니다.
+        </p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mrow><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>τ</mi><mo stretchy="false">)</mo></mrow><mo stretchy="true">^</mo></mover><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo>=</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>τ</mi></mrow></msup><mtext> </mtext><mover accent="true"><mi>g</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\widehat{g(t-\tau)}(f)=e^{-2\pi if\tau}\,\hat g(f)</annotation></semantics></math></span></div>
+        <p>
+          치환 s = t−τ 한 번이면 나옵니다. 시간 이동은 크기를 바꾸지 않고 각도만 돌립니다. 여기서 적분 구간은 실수
+          전체입니다.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+<script>
+  /* 위상 */
+  {
+    const T = 4.5,
+      ph = range(
+        "ph",
+        (v) => v + "°",
+        () => up()
+      ),
+      S = () => ({ c: 0, p: [{ f: 3, a: 1, p: (ph.v * PI) / 180 }] });
+    const a = fig("p1", (g, w, h, k) => {
+      const m = plane(g, w, h, k, Math.min(w / 2 - 14, h / 2 - 22), 1.05, "f = 3으로 감은 모습"),
+        z = FT(S(), 3, T).map((v) => v / T);
+      g.strokeStyle = k.sunt;
+      g.lineWidth = 1.5;
+      g.setLineDash([4, 5]);
+      g.beginPath();
+      g.arc(m.cx, m.cy, m.S / 2, 0, TAU);
+      g.stroke();
+      g.setLineDash([]);
+      wind(g, m, S(), 3, T, k.blue, 2.6);
+      com(g, m, k, z, 10);
+    });
+    const b = fig("p2", (g, w, h, k) => {
+      const x = axes(g, w, h, k, {
+          x: [1.5, 4.5],
+          y: [-0.6, 0.6],
+          xt: [2, 3, 4],
+          xn: " Hz",
+          yt: [-0.5, 0, 0.5],
+          l: 42,
+          title: "",
+        }),
+        n = w * 1.2;
+      [
+        ["abs", k.ink, 3.4, "크기"],
+        ["re", k.blue, 2.2, "실수부(x)"],
+        ["im", k.red, 2.2, "허수부(y)"],
+      ].forEach(([m, c, l, t], i) => {
+        curve(g, n, (u) => [x.X(1.5 + 3 * u), x.Y(pick(FT(S(), 1.5 + 3 * u, T), m) / T)], c, l);
+        text(g, t, x.l + i * 78, 15, c);
+      });
+      dot(g, x.X(3), x.Y(pick(FT(S(), 3, T), "abs") / T), 8, k.sun, k.ink);
+    });
+    const up = () => {
+      redo(a, b);
+      const z = FT(S(), 3, T).map((v) => v / T);
+      $("psay").textContent =
+        `c(3) = ${n2(z[0])} ${z[1] < 0 ? "−" : "+"} ${Math.abs(z[1]).toFixed(2)}i, 크기 ${Math.hypot(...z).toFixed(2)}, 각도 ${Math.round(((Math.atan2(z[1], z[0]) * 180) / PI + 360) % 360)}°`;
+    };
+    const p = player("pp", a, (dt) => ph.set((ph.v + Math.max(1, Math.round(dt * 50))) % 360));
+    ph.user = () => p.play(false);
+    up();
+  }
+  wake();
+</script>

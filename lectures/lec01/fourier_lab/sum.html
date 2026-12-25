@@ -1,0 +1,165 @@
+<section class="band" id="sum">
+  <div class="in">
+    <div class="head">
+      <h2>무게중심은 점을 많이 찍어 평균 낸 값의 극한이다</h2>
+      <p>
+        T = 4.5초 동안 g(t) = 1 + cos(2π·3t)를 같은 간격으로 N번 읽어 원에 감습니다. N을 늘리면 좌표의 평균은
+        Integral을 T로 나눈 값에 가까워집니다. 점이 너무 적으면 전혀 다른 곳을 가리킵니다.
+        <a
+          class="vid"
+          href="https://www.youtube.com/watch?v=spUNpyF58BY&amp;t=852s"
+          rel="noopener noreferrer"
+          target="_blank"
+          >참고 영상 14:12</a
+        >
+      </p>
+    </div>
+    <div class="two">
+      <canvas aria-label="감긴 그래프에서 뽑은 점들" id="n1" role="img"></canvas
+      ><canvas aria-label="점 개수에 따른 평균의 수렴" id="n2" role="img"></canvas>
+    </div>
+    <div class="ctl">
+      <button class="go" id="np">점 늘리기</button
+      ><label class="rg"
+        >점의 수 N<output id="nn-o"></output
+        ><input id="nn" max="160" min="3" step="1" type="range" value="24" /></label
+      ><label class="rg"
+        >감는 주파수 f<output id="nf-o"></output
+        ><input id="nf" max="5" min="0.2" step="0.05" type="range" value="3"
+      /></label>
+    </div>
+    <p class="say" id="nsay"></p>
+    <div class="ex">
+      <div>
+        <h3>그림 읽는 법</h3>
+        <p>
+          왼쪽의 파란 점 N개는 같은 시간 간격으로 뽑은 것입니다. 노란 점은 그 점들의 평균이고, 붉은 X는 끝없이 많이
+          뽑았을 때의 정답입니다. 오른쪽은 N을 바꾸면 평균이 어떻게 변하는지입니다.
+        </p>
+      </div>
+      <div>
+        <h3>숫자로 해 보기</h3>
+        <p>
+          평균은 다 더해서 개수로 나눈 것입니다. 점이 (2, 0), (0, −1), (0, 0), (0, 1)이면 가로 평균은 2 ÷ 4 = 0.5,
+          세로 평균은 0입니다. f = 3 Hz일 때 0초부터 1/12초 간격으로 뽑은 첫 네 점입니다. 이 네 점은 딱 한 주기를
+          나타냅니다.
+        </p>
+        <p>그림은 4.5초, 즉 13주기 반을 봅니다. 마지막 반 주기 때문에 붉은 X는 (0.50, −0.02)에 있습니다.</p>
+      </div>
+      <div>
+        <h3>점이 적으면 왜 틀리나</h3>
+        <p>
+          f = 3에 두고 N을 27로 맞춰 보세요. 4.5 ÷ 27 = 1/6초마다 높이 2와 0을 번갈아 뽑습니다. 2인 점 14개는 모두
+          오른쪽에, 0인 점 13개는 원점에 놓입니다. 평균의 x좌표는 (2 × 14 + 0 × 13) ÷ 27 ≈ 1.04로, 붉은 X의 0.50보다
+          두 배 이상 큽니다. 빠른 변화를 보려면 그보다 촘촘히 뽑아야 합니다.
+        </p>
+      </div>
+      <div>
+        <h3>Integral과 Mean의 차이</h3>
+        <p>
+          ∫는 합(Sum)의 S를 길게 늘인 글자입니다. 간격 Δt를 끝없이 줄이며 “값 × 간격”을 더한 것이 적분입니다. 이
+          Integral을 전체 시간 T로 나눠야 Mean이 됩니다.
+        </p>
+      </div>
+    </div>
+    <h3 class="dvh">수식으로 확인하기</h3>
+    <p class="dvn">위의 설명을 식으로 옮긴 것입니다. 그림만 이해하고 넘어가도 됩니다.</p>
+    <ol class="dv">
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow></munderover><mstyle class="k-sig"><mi>g</mi><mo stretchy="false">(</mo><msub><mi>t</mi><mi>k</mi></msub><mo stretchy="false">)</mo></mstyle><mtext> </mtext><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><msub><mi>t</mi><mi>k</mi></msub></mrow></msup></mstyle></mrow><annotation encoding="application/x-tex">\frac1N\sum_{k=0}^{N-1}\sg{g(t_k)}\,\rot{e^{-2\pi ift_k}}</annotation></semantics></math></span></div>
+        <p>Python의 range(N)처럼 k는 0에서 N−1까지입니다. t<sub>k</sub> = kT/N인 점 N개에 같은 무게를 줍니다.</p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi><mo>=</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>T</mi><mi>N</mi></mfrac></mstyle><mtext>  </mtext><mo>⇒</mo><mtext>  </mtext><mfrac><mn>1</mn><mi>N</mi></mfrac><mo>=</mo><mfrac><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><mi>T</mi></mfrac><mtext>  </mtext><mo>⇒</mo><mtext>  </mtext><mfrac><mn>1</mn><mi>T</mi></mfrac><munder><mo>∑</mo><mi>k</mi></munder><mstyle class="k-sig"><mi>g</mi><mo stretchy="false">(</mo><msub><mi>t</mi><mi>k</mi></msub><mo stretchy="false">)</mo></mstyle><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><msub><mi>t</mi><mi>k</mi></msub></mrow></msup></mstyle><mtext> </mtext><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t=\tfrac{T}{N}\;\Rightarrow\;\frac1N=\frac{\Delta t}{T}\;\Rightarrow\;\frac1T\sum_{k}\sg{g(t_k)}\rot{e^{-2\pi ift_k}}\,\Delta t</annotation></semantics></math></span></div>
+        <p>1/N을 Δt/T로 바꾸면 직사각형 넓이의 합, 곧 리만 합이 됩니다.</p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover><mo stretchy="true" minsize="3.0em">→</mo><mpadded width="+0.6em" lspace="0.3em"><mrow><mi>N</mi><mo>→</mo><mi mathvariant="normal">∞</mi></mrow></mpadded></mover><mtext>  </mtext><mfrac><mn>1</mn><mi>T</mi></mfrac><msubsup><mo>∫</mo><mn>0</mn><mi>T</mi></msubsup><mstyle class="k-sig"><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mstyle><mtext> </mtext><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle><mtext> </mtext><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\xrightarrow{N\to\infty}\;\frac1T\int_0^T\sg{g(t)}\,\rot{e^{-2\pi ift}}\,dt</annotation></semantics></math></span></div>
+        <p>붉은 X는 이 Mean입니다. 여기에 T를 곱하면 0초부터 T초까지 관측한 신호의 Fourier Transform이 됩니다.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+<script>
+  /* 평균 → 적분 */
+  {
+    const s = { c: 1, p: [{ f: 3, a: 1 }] },
+      T = 4.5,
+      A = (N, f) => {
+        let x = 0,
+          y = 0;
+        for (let i = 0; i < N; i++) {
+          const z = wpt(s, f, (i * T) / N);
+          x += z[0];
+          y += z[1];
+        }
+        return [x / N, y / N];
+      };
+    const N = range(
+        "nn",
+        (v) => v + "개",
+        () => up()
+      ),
+      f = range("nf", hz, () => up());
+    const a = fig("n1", (g, w, h, k) => {
+      const m = plane(g, w, h, k, Math.min(w / 2 - 14, h / 2 - 20), 2, "감긴 그래프 위의 점들");
+      g.globalAlpha = 0.3;
+      wind(g, m, s, f.v, T, k.blue, 1.5);
+      g.globalAlpha = 1;
+      for (let i = 0; i < N.v; i++) dot(g, ...m.P(wpt(s, f.v, (i * T) / N.v)), 4, k.blue);
+      const e = m.P(FT(s, f.v, T).map((v) => v / T));
+      com(g, m, k, A(N.v, f.v), 9);
+      seg2(g, e[0] - 7, e[1] - 7, e[0] + 7, e[1] + 7, k.red, 3);
+      seg2(g, e[0] - 7, e[1] + 7, e[0] + 7, e[1] - 7, k.red, 3);
+    });
+    const b = fig("n2", (g, w, h, k) => {
+      const x = axes(g, w, h, k, {
+          x: [3, 160],
+          y: [-1.1, 2.1],
+          xt: [3, 40, 80, 120, 160],
+          xn: "개",
+          yt: [-1, 0, 1, 2],
+          title: "점의 수에 따른 평균의 x좌표",
+        }),
+        L = FT(s, f.v, T)[0] / T;
+      curve(
+        g,
+        157,
+        (u) => {
+          const n = 3 + Math.round(u * 157);
+          return [x.X(n), x.Y(A(n, f.v)[0])];
+        },
+        k.blue,
+        2
+      );
+      seg2(g, x.l, x.Y(L), w - x.r, x.Y(L), k.red, 2, [7, 5]);
+      text(g, "적분 ÷ T " + n2(L), w - x.r, x.Y(L) - 10, k.red, "right");
+      dot(g, x.X(N.v), x.Y(A(N.v, f.v)[0]), 8, k.sun, k.ink);
+    });
+    const up = () => {
+      redo(a, b);
+      const z = A(N.v, f.v),
+        e = FT(s, f.v, T).map((v) => v / T),
+        d = Math.hypot(z[0] - e[0], z[1] - e[1]);
+      $("nsay").textContent =
+        `점 ${N.v}개 평균 (${n2(z[0])}, ${n2(z[1])}), 적분 ÷ T (${n2(e[0])}, ${n2(e[1])}), 차이 ${d.toFixed(3)}`;
+    };
+    let q = 0;
+    const p = player(
+      "np",
+      a,
+      (dt) => {
+        q += dt * 14;
+        if (q >= 1) {
+          N.set(Math.min(160, N.v + Math.floor(q)));
+          q %= 1;
+          if (N.v >= 160) p.play(false);
+        }
+      },
+      () => N.set(3)
+    );
+    N.user = () => p.play(false);
+    up();
+  }
+  wake();
+</script>

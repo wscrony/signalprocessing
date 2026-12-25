@@ -1,0 +1,102 @@
+<section class="band tint" id="dft">
+  <div class="in">
+    <div class="head">
+      <h2>FFT에서 합과 평균은 어떻게 다를까요?</h2>
+      <p>
+        f = k/T에서 회전시킨 N개 Sample을 더하면 Discrete Fourier Transform (DFT)입니다. 기본 설정에서 NumPy는 합
+        X[k]를 반환합니다. 평균은 X[k]/N, 적분 근사는 T·X[k]/N입니다. FFT는 같은 값을 훨씬 적은 곱셈으로 얻는
+        방법입니다.
+      </p>
+    </div>
+    <div class="two">
+      <div class="code"><button id="copy">코드 복사</button><pre><code id="py">import numpy as np
+
+T, N = 6.0, 600                 # 6초, 600점
+t = np.arange(N) * T / N
+g = np.cos(2*np.pi*2*t) + np.cos(2*np.pi*3*t)
+
+def fourier(f):                 # 정의 그대로
+    return np.sum(g * np.exp(-2j*np.pi*f*t)) * T / N
+
+print(abs(fourier(3.0)))        # 3.0  = T/2
+print(abs(fourier(2.5)))        # 0.0
+
+X = np.fft.rfft(g)              # 우선 합을 계산
+k = 18                          # 3 Hz × 6초
+print("Sum", abs(X[k]))          # 300
+print("Mean", abs(X[k]) / N)     # 0.5
+G = X * T / N                    # 구간 적분 근사
+print("Integral", abs(G[k]))     # 3
+f = np.fft.rfftfreq(N, T / N)   # f_k = k / T
+print(f[abs(G) &gt; 1])            # [2. 3.]</code></pre></div>
+      <div>
+        <h3>8192점일 때 곱셈 횟수</h3>
+        <div class="bars">
+          <div>
+            <span>정의대로</span><span><i style="width: 100%"></i>N² ≈ 6711만</span>
+          </div>
+          <div>
+            <span>FFT</span><span><i class="b" style="width: max(3px, 0.08%)"></i>½N log₂N ≈ 5만 3천</span>
+          </div>
+        </div>
+        <p style="margin-top: 18px">
+          표본을 1초에 F<sub>s</sub>번 뽑으면 f와 f + F<sub>s</sub>는 구별되지 않습니다. 그래서 신호의 최고
+          주파수보다 두 배 넘게 자주 뽑아야 합니다(나이퀴스트 조건).
+        </p>
+      </div>
+    </div>
+    <div class="ex">
+      <div>
+        <h3>코드 읽는 법</h3>
+        <p>
+          <code>t</code>는 6초를 600칸으로 나눈 시각입니다. <code>g</code>는 그 시각의 신호 높이 600개입니다.
+          <code>fourier(f)</code>는 각 높이를 방향으로 돌려 모두 더하고, 한 칸의 길이 T/N을 곱합니다. 이 페이지 내내
+          한 일이 한 줄에 다 들어 있습니다.
+        </p>
+      </div>
+      <div>
+        <h3>결과가 왜 3.0과 0.0인가</h3>
+        <p>
+          3 Hz는 신호 안에 있으므로 T/2 = 3이 나옵니다. 2.5 Hz는 2 Hz, 3 Hz와 각각 1초에 0.5바퀴 차이입니다. 6초면
+          정확히 3바퀴 차이라 완전히 지워집니다.
+        </p>
+      </div>
+      <div>
+        <h3>얼마나 촘촘히 뽑아야 하나</h3>
+        <p>
+          음악 CD는 1초에 44100번 뽑습니다. 사람이 듣는 소리는 약 20000 Hz까지라서 두 배인 40000번보다 조금 넉넉하게
+          잡은 것입니다. 더 적게 뽑으면 높은음이 엉뚱한 낮은음으로 둔갑합니다. 영화에서 바퀴가 거꾸로 도는 것처럼
+          보이는 현상과 같은 이유입니다.
+        </p>
+      </div>
+    </div>
+    <h3 class="dvh">수식으로 확인하기</h3>
+    <p class="dvn">위의 설명을 식으로 옮긴 것입니다. 그림만 이해하고 넘어가도 됩니다.</p>
+    <ol class="dv">
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>X</mi><mo stretchy="false">[</mo><mi>k</mi><mo stretchy="false">]</mo><mo>=</mo><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow></munderover><mi>g</mi><mo stretchy="false">(</mo><msub><mi>t</mi><mi>n</mi></msub><mo stretchy="false">)</mo><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>k</mi><mi>n</mi><mi mathvariant="normal">/</mi><mi>N</mi></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>g</mi><mo>^</mo></mover><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>k</mi><mi>T</mi></mfrac></mstyle><mo fence="true">)</mo></mrow><mo>≈</mo><mfrac><mi>T</mi><mi>N</mi></mfrac><mtext> </mtext><mi>X</mi><mo stretchy="false">[</mo><mi>k</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">X[k]=\sum_{n=0}^{N-1}g(t_n)\,e^{-2\pi ikn/N},\qquad \hat g\!\left(\tfrac kT\right)\approx\frac TN\,X[k]</annotation></semantics></math></span></div>
+        <p>
+          t<sub>n</sub> = nT/N과 f = k/T를 넣으면 지수의 T가 약분됩니다. 라이브러리 출력에 T/N을 곱하면 이 페이지의
+          값과 같습니다.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+<script>
+  for (const [b, c] of [["copy", "py"]])
+    $(b).onclick = async (e) => {
+      try {
+        await navigator.clipboard.writeText($(c).textContent);
+        e.target.textContent = "복사했습니다";
+      } catch {
+        const r = document.createRange();
+        r.selectNodeContents($(c));
+        getSelection().removeAllRanges();
+        getSelection().addRange(r);
+        e.target.textContent = "선택했습니다. 직접 복사하세요";
+      }
+      setTimeout(() => (e.target.textContent = "코드 복사"), 2500);
+    };
+  wake();
+</script>

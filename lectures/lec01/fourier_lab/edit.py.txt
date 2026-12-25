@@ -1,0 +1,31 @@
+import numpy as np
+
+center, width, keep = __ec__, __eb__, __ek__  # Hz, Hz, 남길 비율 (0~1)
+N = fs = 8192  # 1초 동안 8192개 Sample
+t = np.arange(N) / fs
+
+# 화면과 같은 Test Signal과 Noise를 만듭니다.
+gains = [1, 0.62, 0.45, 0.30, 0.16]
+wave = sum(a * np.sin(2*np.pi*220*(n+1)*t + n*n)
+           for n, a in enumerate(gains))
+wave *= 0.35 + 0.65 * np.sin(np.pi * 2.5 * t)**2
+seed = 7
+noise = np.empty(N)
+for i in range(N):
+    seed = seed * 16807 % 2147483647
+    noise[i] = seed / 2147483647 - 0.5
+g = wave + 0.16 * noise + 0.55 * np.sin(2*np.pi*2600*t)
+
+# 붉은 띠 안은 keep, 나머지는 1을 곱합니다.
+f = np.fft.rfftfreq(N, 1 / fs)
+H = np.where(abs(f - center) <= width / 2, keep, 1.0)
+G = np.fft.rfft(g)
+out = np.fft.irfft(H * G, n=N)
+
+# 1초를 관찰해 Bin의 간격이 1 Hz입니다.
+for k in [220, 2600]:
+    before = 2 * abs(G[k]) / N
+    print(f"{k} Hz  {before:.4f} → {H[k]*before:.4f}")
+# 아래 그래프의 왼쪽 끝은 Sample 1500입니다.
+print("Before", g[1500:1505].round(4))
+print("After ", out[1500:1505].round(4))

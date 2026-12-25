@@ -1,0 +1,21 @@
+import numpy as np
+
+count = __vn__  # 화살표 수
+P = 2.4  # Period (s)
+m = np.arange(1, 2 * count, 2)  # 1, 3, 5, … 배로 회전
+length = 4 / (np.pi * m)
+
+def heights(t):
+    angle = 2 * np.pi * m * t / P
+    return length * np.sin(angle)  # 각 화살표의 세로 성분
+
+# 본문의 예제는 Square Wave 윗면 가운데인 P/4초입니다.
+parts = heights(P / 4)
+print("Length", length.round(4))
+print("Height", parts.round(4))
+print("Sum", round(parts.sum(), 4), "Target", 1)
+
+# 현재 노란 점에서 오른쪽으로 갈수록 과거입니다.
+now = __seconds__
+for t in [now, now - 0.01, now - 0.02]:
+    print(f"{t:.2f} s  Height = {heights(t).sum():.4f}")

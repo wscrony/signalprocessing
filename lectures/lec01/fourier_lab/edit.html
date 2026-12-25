@@ -1,0 +1,231 @@
+<section class="band" id="edit">
+  <div class="in">
+    <div class="head">
+      <h2>2600 Hz 성분을 줄이면 파형이 어떻게 바뀔까요?</h2>
+      <p>
+        녹음에 거슬리는 2600 Hz 고음이 끼어 있습니다. 시간 그래프에서는 어디를 고쳐야 할지 모르지만, 주파수
+        그래프에서는 봉우리 하나만 낮추면 됩니다. 붉은 띠를 끌어 보세요.
+        <a
+          class="vid"
+          href="https://www.youtube.com/watch?v=spUNpyF58BY&amp;t=665s"
+          rel="noopener noreferrer"
+          target="_blank"
+          >참고 영상 11:05</a
+        >
+      </p>
+    </div>
+    <canvas aria-label="녹음의 주파수 그래프와 지울 구간" id="e1" role="img"></canvas>
+    <div class="ctl">
+      <button class="go" id="ep">고음 지우기</button
+      ><label class="rg"
+        >띠의 중심<output id="ec-o"></output
+        ><input id="ec" max="3300" min="100" step="10" type="range" value="2600" /></label
+      ><label class="rg"
+        >띠의 폭<output id="eb-o"></output
+        ><input id="eb" max="1200" min="40" step="20" type="range" value="200" /></label
+      ><label class="rg"
+        >띠 안에서 남길 비율<output id="ek-o"></output
+        ><input id="ek" max="1" min="0" step="0.01" type="range" value="0"
+      /></label>
+    </div>
+    <canvas aria-label="편집 전후 파형" id="e2" role="img"></canvas>
+
+    <div class="ex">
+      <div>
+        <h3>그림 읽는 법</h3>
+        <p>
+          위쪽은 녹음 1초를 주파수별로 나눈 것입니다. 220, 440, 660, 880, 1100 Hz의 다섯 막대가 원래 소리이고, 2600
+          Hz의 막대가 거슬리는 고음입니다. 붉은 띠 안의 막대만 “남길 비율”만큼 줄어듭니다.
+        </p>
+        <p>아래쪽은 그렇게 고친 막대들로 되만든 파형입니다. 회색이 고치기 전, 파랑이 고친 뒤입니다.</p>
+      </div>
+      <div>
+        <h3>해 볼 순서</h3>
+        <p>
+          “고음 지우기”를 누르고 파란 선의 잔떨림이 사라지는 것을 보세요. 회색 원본과 파란 결과의 높이를 같은
+          시각에서 비교하세요.
+        </p>
+        <p>
+          이번에는 띠를 220 Hz로 끌어 보세요. 가장 큰 막대가 사라지면서 파형의 큰 흐름이 바뀝니다. 낮은 주파수는 큰
+          모양을, 높은 주파수는 잔떨림을 맡고 있습니다.
+        </p>
+      </div>
+      <div>
+        <h3>한계도 있다</h3>
+        <p>
+          띠 안에 원하는 소리도 함께 있으면 같이 사라집니다. 원하는 성분은 보존하면서 잡음을 포함하도록 폭을
+          조절하세요. 스마트폰의 음질 조절(이퀄라이저)도 주파수마다 이 비율을 다르게 주는 장치입니다.
+        </p>
+      </div>
+    </div>
+    <h3 class="dvh">수식으로 확인하기</h3>
+    <p class="dvn">위의 설명을 식으로 옮긴 것입니다. 그림만 이해하고 넘어가도 됩니다.</p>
+    <ol class="dv">
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mtext>  </mtext><mover><mo stretchy="true" minsize="3.0em">→</mo><mpadded width="+0.6em" lspace="0.3em"><mrow><mtext>  </mtext><mi mathvariant="script">F</mi><mtext>  </mtext></mrow></mpadded></mover><mtext>  </mtext><mover accent="true"><mi>g</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mtext>  </mtext><mover><mo stretchy="true" minsize="3.0em">→</mo><mpadded width="+0.6em" lspace="0.3em"><mrow><mtext>  </mtext><mo>×</mo><mi>H</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mtext>  </mtext></mrow></mpadded></mover><mtext>  </mtext><mi>H</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mtext> </mtext><mover accent="true"><mi>g</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mtext>  </mtext><mover><mo stretchy="true" minsize="3.0em">→</mo><mpadded width="+0.6em" lspace="0.3em"><mrow><mtext>  </mtext><msup><mi mathvariant="script">F</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mtext>  </mtext></mrow></mpadded></mover><mtext>  </mtext><msub><mi>g</mi><mtext>편집</mtext></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">g(t)\;\xrightarrow{\;\mathcal F\;}\;\hat g(f)\;\xrightarrow{\;\times H(f)\;}\;H(f)\,\hat g(f)\;\xrightarrow{\;\mathcal F^{-1}\;}\;g_{\text{편집}}(t)</annotation></semantics></math></span></div>
+        <p>
+          H(f)는 띠 안에서 “남길 비율”, 밖에서 1입니다. 위 그래프는 실제로 8192점 FFT와 역변환을 계산한 결과입니다.
+        </p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>H</mi><mo>⋅</mo><mover accent="true"><mi>g</mi><mo>^</mo></mover><mtext>  </mtext><mo>⟷</mo><mtext>  </mtext><mo stretchy="false">(</mo><mi>h</mi><mo>∗</mo><mi>g</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mo>∫</mo><mi>h</mi><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo><mtext> </mtext><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo stretchy="false">)</mo><mtext> </mtext><mi>d</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">H\cdot\hat g\;\longleftrightarrow\;(h*g)(t)=\int h(s)\,g(t-s)\,ds</annotation></semantics></math></span></div>
+        <p>주파수 쪽의 곱셈은 시간 쪽의 합성곱입니다. 이것이 필터의 정의이기도 합니다.</p>
+      </li>
+    </ol>
+    <p style="color: var(--mut); font-size: 15px; margin-top: 14px">
+      220 Hz와 그 배수에 Noise를 더한 수치 예제입니다. 실제로는 같은 대역의 원하는 성분도 함께 줄어듭니다.
+    </p>
+  </div>
+</section>
+<script>
+  /* 소리 편집: 진짜 FFT */
+  {
+    const N = 8192,
+      fs = 8192,
+      fft = (re, im, sg) => {
+        for (let i = 1, j = 0; i < N; i++) {
+          let b = N >> 1;
+          for (; j & b; b >>= 1) j ^= b;
+          j ^= b;
+          if (i < j) {
+            [re[i], re[j]] = [re[j], re[i]];
+            [im[i], im[j]] = [im[j], im[i]];
+          }
+        }
+        for (let l = 2; l <= N; l <<= 1) {
+          const H = l >> 1;
+          for (let q = 0; q < H; q++) {
+            const c = cos((TAU * q) / l),
+              s = sg * sin((TAU * q) / l);
+            for (let i = q; i < N; i += l) {
+              const j = i + H,
+                x = re[j] * c - im[j] * s,
+                y = re[j] * s + im[j] * c;
+              re[j] = re[i] - x;
+              im[j] = im[i] - y;
+              re[i] += x;
+              im[i] += y;
+            }
+          }
+        }
+      };
+    const src = new Float64Array(N);
+    let sd = 7;
+    const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647 - 0.5;
+    for (let i = 0; i < N; i++) {
+      const t = i / fs,
+        e = 0.35 + 0.65 * sin(PI * 2.5 * t) ** 2;
+      src[i] =
+        e * [1, 0.62, 0.45, 0.3, 0.16].reduce((v, a, n) => v + a * sin(TAU * 220 * (n + 1) * t + n * n), 0) +
+        0.16 * rnd() +
+        0.55 * sin(TAU * 2600 * t);
+    }
+    const Re = src.slice(),
+      Im = new Float64Array(N);
+    fft(Re, Im, -1);
+    const mag = new Float64Array(N / 2);
+    for (let i = 0; i < N / 2; i++) mag[i] = (2 * Math.hypot(Re[i], Im[i])) / N;
+    let out = src.slice();
+    const c = range(
+        "ec",
+        (v) => v + " Hz",
+        () => go()
+      ),
+      b = range(
+        "eb",
+        (v) => v + " Hz",
+        () => go()
+      ),
+      q = range(
+        "ek",
+        (v) => Math.round(v * 100) + "%",
+        () => go()
+      ),
+      inb = (f) => Math.abs(f - c.v) <= b.v / 2;
+    const go = () => {
+      const r = new Float64Array(N),
+        m = new Float64Array(N);
+      for (let i = 0; i < N; i++) {
+        const f = i <= N / 2 ? i : N - i,
+          u = inb(f) ? q.v : 1;
+        r[i] = Re[i] * u;
+        m[i] = Im[i] * u;
+      }
+      fft(r, m, 1);
+      out = r.map((v) => v / N);
+      redo(a, w2);
+    };
+    const X1 = 3400;
+    const a = fig("e1", (g, w, h, k) => {
+      const x = axes(g, w, h, k, {
+          x: [0, X1],
+          y: [0, 0.74],
+          xt: w < 560 ? [0, 1000, 2000, 3000] : ints(0, 3000, 500),
+          xn: " Hz",
+          yt: [0, 0.25, 0.5],
+          fy: (v) => v.toFixed(2),
+          title: "녹음의 퓨리에 변환 크기",
+          l: 44,
+        }),
+        l = Math.max(x.l, x.X(c.v - b.v / 2)),
+        r = Math.min(w - x.r, x.X(c.v + b.v / 2));
+      g.fillStyle = k.red;
+      g.globalAlpha = 0.17;
+      g.fillRect(l, x.top, r - l, h - x.top - x.bot);
+      g.globalAlpha = 1;
+      seg2(g, l, x.top, l, h - x.bot, k.red, 2);
+      seg2(g, r, x.top, r, h - x.bot, k.red, 2);
+      const B = (i) => {
+        let m = 0;
+        const p = X1 / (w - x.l - x.r);
+        for (let f = Math.floor(i * p); f <= Math.ceil((i + 1) * p); f++) m = Math.max(m, mag[f] || 0);
+        return m;
+      };
+      for (let i = 0; i < w - x.l - x.r; i++) {
+        const v = B(i),
+          f = ((i + 0.5) * X1) / (w - x.l - x.r),
+          z = inb(f) ? v * q.v : v;
+        if (z < v) seg2(g, x.l + i, x.Y(z), x.l + i, x.Y(v), k.red, 1.6);
+        seg2(g, x.l + i, x.Y(0), x.l + i, x.Y(z), k.mix, 1.8);
+      }
+      text(g, "거슬리는 고음", x.X(2600), x.Y(0.55) - 10, k.ink, "center");
+    });
+    const w2 = fig("e2", (g, w, h, k) => {
+      const n0 = 1500,
+        n = 260,
+        x = axes(g, w, h, k, {
+          x: [0, (n / fs) * 1000],
+          y: [-2.4, 2.4],
+          xt: [0, 10, 20, 30],
+          xn: " 밀리초",
+          yt: [0],
+          title: "편집 전",
+          top: 26,
+        }),
+        P = (d, c, l) => curve(g, n, (u) => [x.X(((u * n) / fs) * 1000), x.Y(d[n0 + Math.round(u * n)])], c, l);
+      P(src, k.mut, 1.2);
+      P(out, k.blue, 3);
+      text(g, "편집 후", x.l + 58, 15, k.blue);
+    });
+    player(
+      "ep",
+      a,
+      (dt) => {
+        q.set(q.v - dt * 0.7);
+        if (q.v <= 0) players.find((p) => p.o == a).play(false);
+      },
+      () => {
+        c.set(2600);
+        b.set(200);
+        q.set(1);
+      }
+    );
+    drag($("e1"), (x) => {
+      const w = $("e1").clientWidth;
+      c.set(Math.max(100, Math.min(3300, Math.round((((x - 44) / (w - 58)) * X1) / 10) * 10)));
+      if (q.v > 0.98) q.set(0);
+    });
+    go();
+  }
+  wake();
+</script>

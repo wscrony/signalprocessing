@@ -1,0 +1,141 @@
+<section class="band tint" id="limit">
+  <div class="in">
+    <div class="head">
+      <h2>이론에서는 시간 구간을 무한히 늘린다</h2>
+      <p>
+        값이 관측 시간 T에 좌우되지 않도록 적분을 −∞에서 ∞까지 합니다. 잦아드는 신호라면 값이 깔끔하게 정해집니다.
+        짧은 신호일수록 봉우리가 퍼지는 것도 보입니다.
+        <a
+          class="vid"
+          href="https://www.youtube.com/watch?v=spUNpyF58BY&amp;t=1116s"
+          rel="noopener noreferrer"
+          target="_blank"
+          >참고 영상 18:36</a
+        >
+      </p>
+    </div>
+    <div class="two">
+      <canvas aria-label="잦아드는 3 Hz 신호" id="l1" role="img"></canvas
+      ><canvas aria-label="그 퓨리에 변환" id="l2" role="img"></canvas>
+    </div>
+    <div class="ctl">
+      <button class="go" id="lmp">재생</button
+      ><label class="rg"
+        >신호의 길이 s<output id="ls-o"></output
+        ><input id="ls" max="3" min="0.2" step="0.01" type="range" value="0.8"
+      /></label>
+    </div>
+    <p class="say" id="limsay"></p>
+    <div class="ex">
+      <div>
+        <h3>그림 읽는 법</h3>
+        <p>
+          왼쪽은 가운데에서 크게 떨다가 양쪽으로 잦아드는 신호입니다. 점선이 잦아드는 모양이고, s가 그 폭입니다.
+          오른쪽은 이 신호의 변환입니다. 모양을 비교하기 쉽게 높이를 1로 맞췄습니다.
+        </p>
+      </div>
+      <div>
+        <h3>왜 무한히 늘리나</h3>
+        <p>
+          관측 시간 T를 정하면 결과에 T의 흔적이 섞입니다. 3초 본 것과 6초 본 것의 봉우리 높이가 다릅니다. 신호
+          자체의 성질만 남기려고 처음부터 끝까지 전부 봅니다. 신호가 잦아들면 먼 곳은 더해도 0이라 값이 하나로
+          정해집니다.
+        </p>
+      </div>
+      <div>
+        <h3>짧은 소리는 음이 흐릿하다</h3>
+        <p>
+          s = 0.2로 줄여 보세요. 신호가 한 번도 제대로 못 떨고 끝납니다. 이것이 3 Hz인지 2 Hz인지 4 Hz인지 말할
+          근거가 부족해서 봉우리가 넓게 퍼집니다. s = 2면 여러 번 떨어 3 근처로 좁아집니다. 계산기의 한계가 아니라
+          신호 자체의 성질입니다.
+        </p>
+      </div>
+    </div>
+    <h3 class="dvh">수식으로 확인하기</h3>
+    <p class="dvn">위의 설명을 식으로 옮긴 것입니다. 그림만 이해하고 넘어가도 됩니다.</p>
+    <ol class="dv">
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>g</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo>=</mo><msubsup><mo>∫</mo><mrow><mo>−</mo><mi mathvariant="normal">∞</mi></mrow><mi mathvariant="normal">∞</mi></msubsup><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\hat g(f)=\int_{-\infty}^{\infty}g(t)\,e^{-2\pi ift}dt</annotation></semantics></math></span></div>
+        <p>∫|g| dt가 유한하면 모든 f에서 수렴합니다.</p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-sig"><msup><mi>e</mi><mrow><mo>−</mo><mi>π</mi><msup><mi>t</mi><mn>2</mn></msup><mi mathvariant="normal">/</mi><msup><mi>s</mi><mn>2</mn></msup></mrow></msup><mi>cos</mi><mo>⁡</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mn>0</mn></msub><mi>t</mi></mstyle><mtext>  </mtext><mo>⟷</mo><mtext>  </mtext><mstyle class="k-sum"><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>s</mi><mn>2</mn></mfrac></mstyle><mrow><mo fence="true">(</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>π</mi><msup><mi>s</mi><mn>2</mn></msup><mo stretchy="false">(</mo><mi>f</mi><mo>−</mo><msub><mi>f</mi><mn>0</mn></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></msup><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>π</mi><msup><mi>s</mi><mn>2</mn></msup><mo stretchy="false">(</mo><mi>f</mi><mo>+</mo><msub><mi>f</mi><mn>0</mn></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></msup><mo fence="true">)</mo></mrow></mstyle></mrow><annotation encoding="application/x-tex">\sg{e^{-\pi t^2/s^2}\cos 2\pi f_0t}\;\longleftrightarrow\;\sm{\tfrac s2\left(e^{-\pi s^2(f-f_0)^2}+e^{-\pi s^2(f+f_0)^2}\right)}</annotation></semantics></math></span></div>
+        <p>
+          위 그림의 공식입니다. 폭이 시간에서 s면 주파수에서는 1/s입니다. 다음 영상의 주제인 불확정성 원리의
+          뿌리입니다.
+        </p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>cos</mi><mo>⁡</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mn>0</mn></msub><mi>t</mi><mtext>  </mtext><mo>⟷</mo><mtext>  </mtext><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">[</mo><mi>δ</mi><mo stretchy="false">(</mo><mi>f</mi><mo>−</mo><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mo>+</mo><mi>δ</mi><mo stretchy="false">(</mo><mi>f</mi><mo>+</mo><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">]</mo></mrow><annotation encoding="application/x-tex">\cos 2\pi f_0t\;\longleftrightarrow\;\tfrac12\big[\delta(f-f_0)+\delta(f+f_0)\big]</annotation></semantics></math></span></div>
+        <p>
+          끝없이 이어지는 코사인은 적분이 수렴하지 않습니다. 봉우리가 폭 0, 넓이 ½인 디랙 델타가 된다고 약속합니다.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+<script>
+  /* 무한 구간 */
+  {
+    const s = range(
+        "ls",
+        (v) => v.toFixed(2) + " s",
+        () => up()
+      ),
+      a = fig("l1", (g, w, h, k) => {
+        const x = axes(g, w, h, k, {
+            x: [-3, 3],
+            y: [-1.1, 1.1],
+            xt: ints(-3, 3),
+            xn: " 초",
+            yt: [-1, 0, 1],
+            title: "신호: 종 모양으로 잦아드는 3 Hz",
+          }),
+          e = (t) => Math.exp((-PI * t * t) / s.v ** 2);
+        for (const q of [1, -1])
+          curve(g, 200, (u) => [x.X(-3 + 6 * u), x.Y(q * e(-3 + 6 * u))], k.mut, 1.3, [4, 4]);
+        curve(
+          g,
+          w * 1.5,
+          (u) => {
+            const t = -3 + 6 * u;
+            return [x.X(t), x.Y(e(t) * cos(TAU * 3 * t))];
+          },
+          k.blue,
+          2.4
+        );
+      });
+    const b = fig("l2", (g, w, h, k) => {
+      const x = axes(g, w, h, k, {
+          x: [0, 6],
+          y: [0, 1.15],
+          xt: ints(0, 6),
+          xn: " Hz",
+          yt: [0, 1],
+          title: "변환 ĝ(f), 최고 높이를 1로 맞춤",
+        }),
+        F = (f) => Math.exp(-PI * s.v ** 2 * (f - 3) ** 2) + Math.exp(-PI * s.v ** 2 * (f + 3) ** 2);
+      g.beginPath();
+      g.moveTo(x.X(0), x.Y(0));
+      for (let i = 0; i <= w; i++) g.lineTo(x.X((6 * i) / w), x.Y(F((6 * i) / w)));
+      g.lineTo(x.X(6), x.Y(0));
+      g.fillStyle = k.sun;
+      g.fill();
+      curve(g, w * 1.2, (u) => [x.X(6 * u), x.Y(F(6 * u))], k.ink, 2.4);
+    });
+    const up = () => {
+      redo(a, b);
+      $("limsay").textContent =
+        `시간 폭 ${s.v.toFixed(2)}초 × 주파수 폭 ${(1 / s.v).toFixed(2)} Hz = 1. 한쪽을 좁히면 다른 쪽이 넓어집니다.`;
+    };
+    let d = 1;
+    const p = player("lmp", a, (dt) => {
+      let v = s.v + d * Math.max(0.01, dt * 0.5);
+      if (v >= 3 || v <= 0.2) d *= -1;
+      s.set(v);
+    });
+    s.user = () => p.play(false);
+    up();
+  }
+  wake();
+</script>

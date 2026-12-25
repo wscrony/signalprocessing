@@ -6,6 +6,7 @@ from urllib.parse import quote
 
 import streamlit as st
 
+from lectures.lec01 import fourier_lab
 from sp.captions import transcript
 
 HERE = Path(__file__).parent
@@ -19,6 +20,7 @@ st.html(SHARED / "guide.css")
 st.html(HERE / "guide.css")
 with st.container(key="guide-nav", horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
     st.page_link("lectures/fourier/page.py", label="시뮬레이터", icon=":material/arrow_back:")
+    fourier_lab.link(label="Python 실습")
     st.page_link("lectures/home.py", label="홈", icon=":material/home:")
 
 vtt = SUBTITLES.read_text(encoding="utf-8")

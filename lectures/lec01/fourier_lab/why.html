@@ -1,0 +1,189 @@
+<section class="band tint" id="why">
+  <div class="in">
+    <div class="head">
+      <h2>속도가 맞으면 높은 곳이 모두 오른쪽에 쌓인다</h2>
+      <p>
+        3 Hz 신호를 여섯 속도로 감았습니다. f = 3에서만 한 바퀴와 한 주기가 정확히 겹쳐, 큰 값이 늘 같은 방향에
+        놓입니다. 원은 1 + cos(2π·3t)를 감은 모습입니다. 아래 그래프는 평균 높이 1을 뺀 뒤 3초 동안 cos 두 개를
+        곱합니다. 원 하나를 선택하면 그 속도에 맞춰 아래 그래프가 바뀝니다.
+        <a
+          class="vid"
+          href="https://www.youtube.com/watch?v=spUNpyF58BY&amp;t=281s"
+          rel="noopener noreferrer"
+          target="_blank"
+          >참고 영상 4:41</a
+        >
+      </p>
+    </div>
+    <div class="snaps" id="sn"></div>
+    <canvas aria-label="신호와 회전의 곱, 양의 넓이와 음의 넓이" id="cp" role="img"></canvas>
+    <div class="ctl">
+      <button class="go" id="cpl">재생</button
+      ><label class="rg"
+        >감는 주파수 f<output id="cf-o"></output
+        ><input id="cf" max="6" min="0.2" step="0.01" type="range" value="2.6"
+      /></label>
+    </div>
+    <p class="say" id="csay"></p>
+    <div class="ex">
+      <div>
+        <h3>여섯 그림의 규칙</h3>
+        <p>
+          한 바퀴에 들어가는 꽃잎 수는 3 ÷ f입니다. f = 1.5면 두 장, f = 3이면 한 장입니다. f = 2면 한 바퀴에
+          1.5장이라 두 바퀴를 돌아야 세 장이 완성됩니다.
+        </p>
+        <p>
+          꽃잎이 원 둘레에 고르게 놓이면 서로 반대쪽에서 당겨 노란 점은 가운데에 남습니다. f = 3이면 큰 값이 모두
+          한쪽으로 향합니다. f = 0.2에서는 3초 동안 0.6바퀴만 돌아, 평균 높이 1이 만든 쏠림도 남습니다.
+        </p>
+      </div>
+      <div>
+        <h3>아래 넓이 그래프 읽는 법</h3>
+        <p>
+          찍힌 점이 오른쪽으로 간 거리는 <b>신호 높이 × cos(방향)</b>입니다. 이 값을 시간에 따라 그린 것이 아래
+          그래프입니다. 파랑은 오른쪽으로 당기는 순간, 빨강은 왼쪽으로 당기는 순간입니다.
+        </p>
+        <p>
+          파랑 넓이에서 빨강 넓이를 빼고 3으로 나눈 값은 평균 높이를 뺀 신호의 x좌표입니다. 위 원과는 0 Hz 성분이
+          다릅니다.
+        </p>
+      </div>
+      <div>
+        <h3>숫자로 해 보기</h3>
+        <p>
+          여기서는 평균이 0인 신호를 씁니다. f = 3이고 t = 0이면 1 × 1 = 1, t = 1/6초면 (−1) × (−1) = 1입니다.
+          신호가 음수일 때 방향도 반대쪽이라, 곱은 0 또는 양수가 됩니다.
+        </p>
+        <p>
+          f = 2이고 t = 1/2초면 신호는 −1, cos(방향)은 cos 360° = 1이라 곱은 −1입니다. 부호가 어긋나는 순간이 생겨
+          서로 지웁니다.
+        </p>
+      </div>
+      <div>
+        <h3>왜 하필 절반인가</h3>
+        <p>
+          f = 3이면 곱은 cos²입니다. cos² + sin² = 1이고, 두 그래프는 옆으로 민 것일 뿐 모양이 같아 평균도 같습니다.
+          둘을 더한 평균이 1이니 각각 1/2입니다.
+        </p>
+      </div>
+    </div>
+    <h3 class="dvh">수식으로 확인하기</h3>
+    <p class="dvn">
+      위에서 그림으로 본 내용을 식으로 다시 확인합니다. 첫 줄은 Euler 공식을 이용해 cos을 두 방향의 회전으로
+      나눕니다.
+    </p>
+    <ol class="dv">
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mn>0</mn></msub><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mrow><mo fence="true">(</mo><msup><mi>e</mi><mrow><mn>2</mn><mi>π</mi><mi>i</mi><msub><mi>f</mi><mn>0</mn></msub><mi>t</mi></mrow></msup><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><msub><mi>f</mi><mn>0</mn></msub><mi>t</mi></mrow></msup><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\cos(2\pi f_0t)=\tfrac12\left(e^{2\pi i f_0t}+e^{-2\pi i f_0t}\right)</annotation></semantics></math></span></div>
+        <p>코사인은 서로 반대로 도는 바늘 두 개의 평균입니다.</p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-sum"><mi>c</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo></mstyle><mo>=</mo><mfrac><mn>1</mn><mi>T</mi></mfrac><msubsup><mo>∫</mo><mn>0</mn><mi>T</mi></msubsup><mtext> ⁣</mtext><mstyle class="k-sig"><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mn>0</mn></msub><mi>t</mi><mo stretchy="false">)</mo></mstyle><mtext> </mtext><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle><mi>d</mi><mi>t</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>T</mi></mrow></mfrac><msubsup><mo>∫</mo><mn>0</mn><mi>T</mi></msubsup><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><msup><mi>e</mi><mrow><mn>2</mn><mi>π</mi><mi>i</mi><mo stretchy="false">(</mo><msub><mi>f</mi><mn>0</mn></msub><mo>−</mo><mi>f</mi><mo stretchy="false">)</mo><mi>t</mi></mrow></msup><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mo stretchy="false">(</mo><msub><mi>f</mi><mn>0</mn></msub><mo>+</mo><mi>f</mi><mo stretchy="false">)</mo><mi>t</mi></mrow></msup><mo fence="true">)</mo></mrow><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\sm{c(f)}=\frac1T\int_0^T\!\sg{\cos(2\pi f_0t)}\,\rot{e^{-2\pi ift}}dt=\frac1{2T}\int_0^T\!\left(e^{2\pi i(f_0-f)t}+e^{-2\pi i(f_0+f)t}\right)dt</annotation></semantics></math></span></div>
+        <p>감기를 곱하면 두 바늘의 속도가 f만큼 바뀝니다. 하나는 f<sub>0</sub>−f로 느려집니다.</p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><mn>1</mn><mi>T</mi></mfrac><msubsup><mo>∫</mo><mn>0</mn><mi>T</mi></msubsup><msup><mi>e</mi><mrow><mn>2</mn><mi>π</mi><mi>i</mi><mi>u</mi><mi>t</mi></mrow></msup><mi>d</mi><mi>t</mi><mo>=</mo><mrow><mo fence="true">{</mo><mtable rowspacing="0.36em" columnalign="left left" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi>u</mi><mo>=</mo><mn>0</mn></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msup><mi>e</mi><mrow><mn>2</mn><mi>π</mi><mi>i</mi><mi>u</mi><mi>T</mi></mrow></msup><mo>−</mo><mn>1</mn></mrow><mrow><mn>2</mn><mi>π</mi><mi>i</mi><mi>u</mi><mi>T</mi></mrow></mfrac></mstyle></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi>u</mi><mo mathvariant="normal">≠</mo><mn>0</mn></mrow></mstyle></mtd></mtr></mtable></mrow><mspace width="2em"/><mrow><mo fence="true">∣</mo><mtext> </mtext><mo>⋅</mo><mtext> </mtext><mo fence="true">∣</mo></mrow><mo>≤</mo><mfrac><mn>1</mn><mrow><mi>π</mi><mi mathvariant="normal">∣</mi><mi>u</mi><mi mathvariant="normal">∣</mi><mi>T</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\frac1T\int_0^T e^{2\pi iut}dt=\begin{cases}1&amp;u=0\\[2pt]\dfrac{e^{2\pi iuT}-1}{2\pi iuT}&amp;u\ne0\end{cases}\qquad\left|\,\cdot\,\right|\le\frac1{\pi|u|T}</annotation></semantics></math></span></div>
+        <p>
+          u = 0이면 바늘이 멈춰 평균은 1입니다. 오른쪽 부등식은 u ≠ 0일 때만 씁니다. 이때 1/(π|u|T)가 작아질 만큼
+          오래 관측하면 평균은 0에 가까워집니다.
+        </p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-sum"><mi>c</mi><mo stretchy="false">(</mo><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mstyle><mo>=</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mo>+</mo><munder><munder><mrow><mo stretchy="false">(</mo><mtext>도는 바늘</mtext><mo stretchy="false">)</mo></mrow><mo stretchy="true">⏟</mo></munder><mrow><mo>≈</mo><mn>0</mn></mrow></munder><mo separator="true">,</mo><mspace width="2em"/><mstyle class="k-sum"><mi>c</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo></mstyle><mo>≈</mo><mn>0</mn><mtext>  </mtext><mtext>  </mtext><mo stretchy="false">(</mo><mo>∣</mo><mi>f</mi><mo>−</mo><msub><mi>f</mi><mn>0</mn></msub><mo>∣</mo><mi>T</mi><mo>≫</mo><mn>1</mn><mo separator="true">,</mo><mi>f</mi><mo>≥</mo><mn>0</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\sm{c(f_0)}=\tfrac12+\underbrace{(\text{도는 바늘})}_{\approx0},\qquad \sm{c(f)}\approx0\;\;(|f-f_0|T\gg1,\ f\ge0)</annotation></semantics></math></span></div>
+        <p>
+          f = f<sub>0</sub>에서 한 바늘이 멈춰 진폭의 절반이 남습니다. 두 속도의 차이가 작다면 그 차이만으로 여러
+          바퀴를 돌 만큼 오래 봐야 나머지 값이 0에 가까워집니다. 여기서는 f ≥ 0인 쪽을 봅니다. cos은
+          −f<sub>0</sub>에도 같은 크기의 봉우리가 있습니다.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+<script>
+  /* 왜 쏠리나 */
+  {
+    const s = { c: 1, p: [{ f: 3, a: 1 }] },
+      s0 = { c: 0, p: [{ f: 3, a: 1 }] },
+      T = 3,
+      fs = [0.2, 1.5, 2, 3, 4, 5];
+    $("sn").innerHTML = fs
+      .map(
+        (v) =>
+          `<button data-v="${v}" aria-pressed="false" aria-label="f = ${v}로 감기"><canvas></canvas>f = ${v}</button>`
+      )
+      .join("");
+    [...$("sn").children].forEach((b, i) => {
+      fig(b.firstChild, (g, w, h, k) => {
+        const m = plane(g, w, h, k, Math.min(w, h) / 2 - 6, 2);
+        wind(g, m, s, fs[i], T, k.blue, 1.5);
+        com(
+          g,
+          m,
+          k,
+          FT(s, fs[i], T).map((v) => v / T),
+          6
+        );
+      });
+      b.onclick = () => {
+        p.play(false);
+        f.set(fs[i]);
+      };
+    });
+    const a = fig("cp", (g, w, h, k) => {
+      const TT = 3,
+        x = axes(g, w, h, k, {
+          x: [0, TT],
+          y: [-1.05, 1.05],
+          xt: [0, 1, 2, 3],
+          xn: " 초",
+          yt: [-1, 0, 1],
+          title: "",
+          top: w < 560 ? 46 : 34,
+        }),
+        P = (t) => cos(TAU * 3 * t) * cos(TAU * f.v * t);
+      for (const [c, sg] of [
+        [k.blue, 1],
+        [k.red, -1],
+      ]) {
+        g.beginPath();
+        g.moveTo(x.X(0), x.Y(0));
+        const n = (w * 1.5) | 0;
+        for (let i = 0; i <= n; i++) {
+          const t = (TT * i) / n;
+          g.lineTo(x.X(t), x.Y(sg > 0 ? Math.max(0, P(t)) : Math.min(0, P(t))));
+        }
+        g.lineTo(x.X(TT), x.Y(0));
+        g.fillStyle = c;
+        g.globalAlpha = 0.75;
+        g.fill();
+        g.globalAlpha = 1;
+      }
+      curve(g, w, (u) => [x.X(TT * u), x.Y(cos(TAU * (3 - f.v) * TT * u) / 2)], k.ink, 2, [6, 5]);
+      text(
+        g,
+        w < 560 ? "신호 × 회전의 가로 성분" : "신호 × 회전의 가로 성분 = cos(2π·3t) · cos(2πft)",
+        x.l,
+        15,
+        k.ink
+      );
+      text(g, "점선: 느린 바늘 ½cos 2π(3−f)t", w - 14, w < 560 ? 31 : 15, k.ink, "right");
+    });
+    const f = range("cf", hz, () => up()),
+      up = () => {
+        redo(a);
+        const z = FT(s0, f.v, 3)[0] / 3;
+        [...$("sn").children].forEach((b, i) => b.setAttribute("aria-pressed", Math.abs(fs[i] - f.v) < 0.005));
+        $("csay").textContent =
+          `3초 평균 = ${n2(z)}. ` +
+          (Math.abs(f.v - 3) < 0.005
+            ? "곱이 cos²이 되어 음의 넓이가 하나도 없습니다."
+            : Math.abs(z) < 0.08
+              ? "파란 넓이와 붉은 넓이가 거의 지워졌습니다."
+              : "아직 한쪽 넓이가 남습니다.");
+      };
+    const p = player("cpl", a, (dt) => f.set(f.v >= 5.99 ? 0.2 : f.v + Math.max(0.01, dt * 0.35)));
+    f.user = () => p.play(false);
+    up();
+  }
+  wake();
+</script>

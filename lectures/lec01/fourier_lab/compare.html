@@ -1,0 +1,269 @@
+<section class="band" id="compare">
+  <div class="in">
+    <div class="step">
+      <h3>높은 곳 세 개만 손으로 옮겨 보면 차이가 보인다</h3>
+      <p>
+        g(t) = 1 + cos(2π·3t)는 1초 동안 세 번 높아집니다. 최고 높이 2가 되는 0초, 1/3초, 2/3초에서 방향을 비교해
+        보세요.
+      </p>
+      <div class="two">
+        <div>
+          <table class="hand">
+            <thead>
+              <tr>
+                <th>높은 곳</th>
+                <th>시각</th>
+                <th>1초에 3바퀴</th>
+                <th>1초에 2바퀴</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1번</td>
+                <td>0초</td>
+                <td>0바퀴<b class="b">0°</b></td>
+                <td>0바퀴<b class="r">0°</b></td>
+              </tr>
+              <tr>
+                <td>2번</td>
+                <td>⅓초</td>
+                <td>1바퀴<b class="b">0°</b></td>
+                <td>⅔바퀴<b class="r">240°</b></td>
+              </tr>
+              <tr>
+                <td>3번</td>
+                <td>⅔초</td>
+                <td>2바퀴<b class="b">0°</b></td>
+                <td>1⅓바퀴<b class="r">120°</b></td>
+              </tr>
+            </tbody>
+          </table>
+          <p style="margin-top: 14px">
+            딱 떨어지는 바퀴 수는 제자리로 돌아온 것이니 0°입니다. 남은 ⅔바퀴는 360° × ⅔ = 240°입니다. 4번째부터는
+            같은 일이 되풀이됩니다.
+          </p>
+        </div>
+        <div>
+          <div class="pull">
+            <div>
+              <canvas aria-label="세 화살표가 같은 방향으로 당기는 그림" id="b3" role="img"></canvas>
+              <p>3바퀴: 셋이 같은 쪽으로 당긴다</p>
+            </div>
+            <div>
+              <canvas aria-label="세 화살표가 세 방향으로 당겨 상쇄되는 그림" id="b4" role="img"></canvas>
+              <p>2바퀴: 세 방향으로 당겨 비긴다</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p style="margin-top: 18px">
+        줄다리기와 같습니다. 모두 같은 쪽으로 당기면 가운데 매듭이 끌려가고, 사방에서 고르게 당기면 움직이지
+        않습니다. <b>무게중심은 이 매듭의 위치</b>입니다. 실제로는 높은 곳 세 개만이 아니라 그래프의 모든 점을 같은
+        방법으로 더합니다.
+      </p>
+    </div>
+    <div class="step">
+      <h3>화면에서 움직이는 것은 세 가지이고, 이유가 서로 다르다</h3>
+      <div class="two">
+        <div>
+          <ul class="moves">
+            <li>
+              <b>시간 t가 흐를 때 (Python의 t 배열)</b>막대가 일정한 빠르기로 돌며 선을 그립니다. 이미 찍힌 점은
+              움직이지 않습니다.
+            </li>
+            <li>
+              <b>감는 속도 f를 바꿀 때 (wind(f)를 다시 실행)</b>모든 점이 중심에서의 거리는 그대로 두고 방향만
+              바꿉니다. <em>늦은 시각의 점일수록 더 많이 돕니다.</em> f가 Δf만큼 늘면 t초의 점은 360° × Δf × t만큼
+              더 돕니다. 그래서 도형 전체가 꽃처럼 벌어지고 오므라듭니다.
+            </li>
+            <li>
+              <b>노란 점 (x.mean(), y.mean())</b>스스로 움직이는 규칙은 없습니다. 찍힌 모든 점의 평균이라서 점들이
+              옮겨 가면 따라갈 뿐입니다.
+            </li>
+          </ul>
+        </div>
+        <canvas aria-label="f를 바꾸면 늦은 시각의 점이 더 많이 도는 모습" id="b5" role="img"></canvas>
+      </div>
+      <div class="ctl">
+        <button class="go" id="b5p">재생</button
+        ><label class="rg"
+          >감는 속도 f<output id="b5r-o"></output
+          ><input id="b5r" max="3.5" min="2.5" step="0.01" type="range" value="3.25"
+        /></label>
+      </div>
+      <p class="say" id="b5say"></p>
+    </div>
+    <div class="step">
+      <h3>그래서 퓨리에 변환은 “모든 속도로 한 번씩 감아 보기”다</h3>
+      <p>
+        처음에는 숨은 박자를 모릅니다. 그래서 1초에 1바퀴, 2바퀴, 3바퀴, 중간 속도까지 모두 감아 보고, 매번 매듭이
+        얼마나 끌려갔는지 적습니다. 많이 끌려간 속도가 신호 속에 있는 박자입니다. Frequency Sweep의 “f 올려 보기”가
+        바로 이 일을 합니다.
+      </p>
+      <ul class="words">
+        <li>
+          <span>1초에 f바퀴 돌 때, t초 뒤의 각도</span>
+          <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-rot"><msup><mn>360</mn><mo>∘</mo></msup><mo>×</mo><mi>f</mi><mo>×</mo><mi>t</mi></mstyle></mrow><annotation encoding="application/x-tex">\rot{360^\circ\times f\times t}</annotation></semantics></math></span></div>
+        </li>
+        <li>
+          <span>그 방향으로 신호의 높이만큼 나간 점</span>
+          <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>x</mi><mo>=</mo><mstyle class="k-sig"><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mstyle><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><mstyle class="k-rot"><msup><mn>360</mn><mo>∘</mo></msup><mi>f</mi><mi>t</mi></mstyle><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><mi>y</mi><mo>=</mo><mo>−</mo><mstyle class="k-sig"><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mstyle><mi>sin</mi><mo>⁡</mo><mo stretchy="false">(</mo><mstyle class="k-rot"><msup><mn>360</mn><mo>∘</mo></msup><mi>f</mi><mi>t</mi></mstyle><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">x=\sg{g(t)}\cos(\rot{360^\circ ft}),\quad y=-\sg{g(t)}\sin(\rot{360^\circ ft})</annotation></semantics></math></span></div>
+        </li>
+        <li>
+          <span>모든 점의 평균, 곧 매듭의 위치</span>
+          <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mstyle class="k-sum"><mo stretchy="false">(</mo><mtext> </mtext><mi>x</mi><mtext>의 평균</mtext><mo separator="true">,</mo><mtext>  </mtext><mi>y</mi><mtext>의 평균</mtext><mtext> </mtext><mo stretchy="false">)</mo></mstyle></mrow><annotation encoding="application/x-tex">\sm{(\,x\text{의 평균},\;y\text{의 평균}\,)}</annotation></semantics></math></span></div>
+        </li>
+      </ul>
+      <p style="margin-top: 16px">
+        y 앞의 마이너스는 시계 방향으로 돈다는 표시입니다. Python에서는 각도를 radian으로 넣으므로 360° 대신 2π를
+        씁니다. 관측 시간 T에 이 평균을 곱하면 해당 구간의 Fourier Transform을 근사합니다.
+      </p>
+    </div>
+  </div>
+</section>
+<section class="band">
+  <div class="in">
+    <h3>Python · 전체 궤적 그리기</h3>
+    <p>
+      한 줄 실행에서는 1초를 12개로 나누었습니다. 여기서는 같은 1초를 1,200개로 나눕니다. f를 3.25에서 3과 2로 바꿔
+      보세요. 왼쪽 노란 점의 x좌표가 오른쪽 그래프의 노란 점 높이입니다.
+    </p>
+    <div class="code"><button id="copy2">코드 복사</button><pre><code id="py2">import numpy as np
+import matplotlib.pyplot as plt
+
+def g(t):                                  # 신호: 1초에 3번 오르내린다
+    return 1 + np.cos(2*np.pi*3*t)
+
+def wind(f, T=1, N=1200):                  # 속도 f로 감기
+    t = np.arange(N) * T / N               # 시각 N개
+    r = g(t)                               # 거리 = 신호 높이
+    a = 2*np.pi * f * t                    # 방향 = f × t 바퀴
+    x, y = r*np.cos(a), -r*np.sin(a)       # 찍을 자리 (시계 방향)
+    return x, y
+
+fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4))
+
+f = 3.25                                   # 현재 회전 속도 (Hz)
+x, y = wind(f)
+left.plot(x, y)
+left.plot(x.mean(), y.mean(), "o", color="gold", markeredgecolor="black")
+left.set_aspect("equal")
+
+fs = np.arange(0, 6, 0.01)                 # f를 조금씩 올리며 다시 감기
+right.plot(fs, [wind(freq)[0].mean() for freq in fs])
+right.plot(f, x.mean(), "o", color="gold", markeredgecolor="black")
+left.set(xlabel="x", ylabel="y")
+right.set(xlabel="Frequency (Hz)", ylabel="Mean of x")
+plt.tight_layout()
+plt.show()</code></pre></div>
+  </div>
+</section>
+<script>
+  {
+    const s = { c: 1, p: [{ f: 3, a: 1 }] },
+      F = range(
+        "b5r",
+        (v) => v.toFixed(2),
+        () => up()
+      );
+    const a = fig("b5", (g, w, h, k) => {
+      const H = Math.min((w - 90) / 4.9, (h - 60) / 4.9),
+        R = 2.2 * H,
+        cx = w / 2 - 8,
+        cy = h / 2 + 4,
+        P = (f, u, q) => {
+          const v = q ?? val(s, u),
+            e = TAU * f * u;
+          return [cx + H * v * cos(e), cy + H * v * sin(e)];
+        };
+      clockPlane(g, cx, cy, R, H, k);
+      curve(g, 500, (u) => P(3, u), k.mut, 1.2, [4, 4]);
+      curve(g, 600, (u) => P(F.v, u), k.blue, 2.8);
+      const df = F.v - 3;
+      [1 / 3, 2 / 3, 1].forEach((u, i) => {
+        const r = H * (0.75 + 0.42 * i),
+          e = TAU * df * u;
+        if (Math.abs(e) > 0.03) {
+          g.strokeStyle = k.rot;
+          g.lineWidth = 3.5;
+          g.beginPath();
+          g.arc(cx, cy, r, 0, e, e < 0);
+          g.stroke();
+          const y = e / 2;
+        }
+      });
+      [0, 1 / 3, 2 / 3, 1].forEach((u, i) => {
+        const q = P(F.v, u),
+          o = P(F.v, u, 2 + 17 / H);
+        seg2(g, cx, cy, ...q, k.ink, 1.6);
+        dot(g, ...o, 12, k.ink);
+        text(g, i + 1, o[0], o[1] + 0.5, k.bg, "center", "middle");
+      });
+      const z = FT(s, F.v, 1),
+        c = [cx + H * z[0], cy - H * z[1]];
+      dot(g, ...c, 10, k.sun, k.ink);
+      text(g, "점선: f = 3일 때", 4, 16, k.mut);
+    });
+    const original = $("py2").textContent;
+    const up = () => {
+      $("py2").textContent = original.replace("f = 3.25", "f = " + F.v);
+      redo(a);
+      const mean = FT(s, F.v, 1);
+      const d = F.v - 3,
+        n = (u) => (Math.round(360 * d * u) + "°").replace("-", "−");
+      $("b5say").textContent =
+        Math.abs(d) < 0.005
+          ? "f = 3: 1, 2, 3, 4번이 모두 0° 방향에 겹쳐 있습니다."
+          : `f를 3에서 ${F.v.toFixed(2)}로 바꾸면 더 도는 각도: 1번(0초) 0°, 2번(1/3초) ${n(1 / 3)}, 3번(2/3초) ${n(2 / 3)}, 4번(1초) ${n(1)}`;
+      $("b5say").textContent += "　·　Mean ≈ (" + n2(mean[0]) + ", " + n2(mean[1]) + ")";
+    };
+    let d = 1,
+      acc = 0;
+    const p = player("b5p", a, (dt) => {
+      acc += dt * 0.12;
+      if (acc < 0.01) return;
+      let v = F.v + d * 0.01;
+      acc = 0;
+      if (v >= 3.5 || v <= 2.5) d *= -1;
+      F.set(+v.toFixed(2));
+    });
+    F.user = () => p.play(false);
+    up();
+  }
+  for (const [id, f] of [
+    ["b3", 3],
+    ["b4", 2],
+  ])
+    fig(id, (g, w, h, k) => {
+      const cx = w / 2,
+        cy = h / 2,
+        R = Math.min(w / 2 - 26, h / 2 - 24),
+        x = f == 3 ? cx - R * 0.55 : cx;
+      for (let j = 0; j < 3; j++) {
+        const e = (TAU * f * j) / 3,
+          dy = f == 3 ? (j - 1) * 24 : 0,
+          r = f == 3 ? R * 1.25 : R * 0.86,
+          X = x + r * cos(e),
+          Y = cy + r * sin(e) + dy;
+        arrow(g, x, cy + dy * 0.35, X, Y, k[f == 3 ? "blue" : "red"], 4);
+        dot(g, X + 13 * cos(e), Y + 13 * sin(e), 11, k.ink);
+        text(g, j + 1, X + 13 * cos(e), Y + 13 * sin(e) + 0.5, k.bg, "center", "middle");
+      }
+      dot(g, x, cy, 10, k.sun, k.ink);
+    });
+  for (const [b, c] of [["copy2", "py2"]])
+    $(b).onclick = async (e) => {
+      try {
+        await navigator.clipboard.writeText($(c).textContent);
+        e.target.textContent = "복사했습니다";
+      } catch {
+        const r = document.createRange();
+        r.selectNodeContents($(c));
+        getSelection().removeAllRanges();
+        getSelection().addRange(r);
+        e.target.textContent = "선택했습니다. 직접 복사하세요";
+      }
+      setTimeout(() => (e.target.textContent = "코드 복사"), 2500);
+    };
+  wake();
+</script>

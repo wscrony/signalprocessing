@@ -1,0 +1,15 @@
+import numpy as np
+
+T, f = __hT__, __hfr__     # 관찰 시간, 회전 속도
+t = np.arange(60000) * T / 60000
+g = np.full_like(t, __offset__)  # 바탕 높이
+for rate, height in __waves__:
+    g += height * np.cos(2 * np.pi * rate * t)
+
+# x와 y는 회전한 점의 가로·세로 좌표입니다.
+a = 2 * np.pi * f * t
+x, y = g * np.cos(a), -g * np.sin(a)
+center = np.array([x.mean(), y.mean()])
+print("Mean", center)
+print("Integral ≈", T * center)
+print("Mean Magnitude", np.hypot(*center))

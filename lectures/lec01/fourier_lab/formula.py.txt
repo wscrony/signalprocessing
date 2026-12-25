@@ -1,0 +1,14 @@
+import numpy as np
+
+f, T = __af__, __seconds__
+def point(t):
+    g = 1 + np.cos(2 * np.pi * 3 * t)
+    return g * np.exp(-2j * np.pi * f * t)  # x + iy
+
+print("Point", point(T))
+# 각 구간의 가운데 값을 이용해 Integral을 근사합니다.
+N = 60000
+t = (np.arange(N) + 0.5) * T / N
+z = point(t)
+print("Mean" if T else "Start", z.mean())
+print("Integral ≈", z.sum() * T / N)

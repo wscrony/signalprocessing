@@ -1,0 +1,364 @@
+/* Match the Streamlit lesson, keeping the same color for each frequency. */
+:root {
+  --ink: light-dark(#142942, #e3ecfc);
+  --line: light-dark(#d3dfed, #394961);
+  --mut: light-dark(#4d627d, #aec1d7);
+  --blue: light-dark(#1d59c2, #7fb8ff);
+  --bg: light-dark(#fff, #101824);
+  --tint: light-dark(#f3f7fc, #142439);
+  --field: light-dark(#f1f7fe, #142439);
+}
+body {
+  font:
+    16px/1.66 -apple-system,
+    BlinkMacSystemFont,
+    "Apple SD Gothic Neo",
+    "Noto Sans KR",
+    sans-serif;
+  letter-spacing: -0.012em;
+}
+.band {
+  padding: 24px 26px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.band + .band {
+  margin-top: 16px;
+}
+h1,
+h2,
+.step h3 {
+  font:
+    720 clamp(21px, 2.35vw, 28px)/1.32 -apple-system,
+    BlinkMacSystemFont,
+    "Apple SD Gothic Neo",
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.step:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+.head {
+  align-items: start;
+  gap: 10px 25px;
+}
+.vid {
+  color: var(--blue);
+}
+.night {
+  background: #10223c;
+}
+button {
+  font-size: 14px;
+  border-radius: 8px;
+  padding: 7px 14px;
+  min-height: 39px;
+  border: 1px solid var(--mut);
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+button.go {
+  background: var(--blue);
+  color: var(--bg);
+  border-color: var(--blue);
+}
+button:not(:disabled):hover {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+button[aria-pressed="true"] {
+  border-color: var(--ink);
+}
+.seg button {
+  margin-left: -1px;
+}
+input[type="range"] {
+  min-width: 0;
+}
+pre {
+  max-width: 100%;
+  tab-size: 4;
+}
+.tex math {
+  margin: 0;
+  min-width: max-content;
+  font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math;
+}
+.tex {
+  padding-block: 10px;
+}
+#trace .intro {
+  display: flex;
+  gap: 15px 45px;
+  align-items: start;
+  justify-content: space-between;
+  margin: 4px 0 17px;
+}
+#trace .intro p {
+  font-size: 15px;
+  max-width: 42em;
+  margin: 0;
+}
+#trace .intro h2 {
+  flex: 1 0 32%;
+}
+#trace .choose,
+#trace .walk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#trace .choose {
+  margin-bottom: 12px;
+}
+#count {
+  margin-left: auto;
+  color: var(--mut);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#trace .monitor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  gap: 20px;
+}
+#trace .source {
+  background: #10223c;
+  color: #deecff;
+  border-radius: 14px;
+  overflow: auto;
+  font:
+    clamp(12px, 1.46vw, 15px)/1.62 ui-monospace,
+    "SFMono-Regular",
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: -0.02em;
+}
+#listing li {
+  white-space: pre;
+}
+#trace .sourceHead {
+  display: flex;
+  justify-content: space-between;
+  color: #9eccff;
+  font-size: 13px;
+  padding: 10px 15px;
+  border-bottom: 1px solid #324761;
+}
+#trace .module {
+  color: #8cdcc9;
+  padding: 9px 0 0 3.4em;
+}
+#listing {
+  margin: 0 0 13px;
+  padding: 0;
+  list-style-position: inside;
+  counter-reset: row;
+}
+#listing li {
+  display: block;
+  padding-inline: 10px;
+  counter-increment: row;
+}
+#listing li:before {
+  content: counter(row);
+  display: inline-block;
+  width: 1.7em;
+  text-align: right;
+  margin-right: 1em;
+  color: #87a2c3;
+}
+#listing .current {
+  background: #244978;
+  box-shadow: inset 3px 0 #ffbd18;
+  color: white;
+}
+#listing .current:before {
+  color: #ffd364;
+}
+#trace .charts {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+#path {
+  height: clamp(194px, 22vw, 242px);
+}
+#values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  margin-top: 12px;
+}
+#values div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--tint);
+  padding: 7px 11px;
+  font:
+    14px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+}
+#values span {
+  color: var(--mut);
+  font-size: 12px;
+}
+#values b {
+  font-weight: 600;
+}
+#trace .walk {
+  margin: 14px 0 10px;
+}
+#explain {
+  background: var(--tint);
+  padding: 14px 16px;
+  border-left: 4px solid var(--blue);
+  border-radius: 0 9px 9px 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#trace .instructions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 258px), 1fr));
+  gap: 22px;
+  margin-top: 24px;
+}
+#trace .instructions h3 {
+  color: var(--blue);
+  font-size: 16px;
+}
+#trace .instructions p,
+#trace details {
+  font-size: 15px;
+}
+#trace summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 10px 0;
+}
+#trace .tableBox {
+  overflow-x: auto;
+  margin: 8px 0 12px;
+}
+#trace .hand td {
+  min-width: 70px;
+}
+#trace .hand .active {
+  background: var(--tint);
+  color: var(--blue);
+}
+@media (max-width: 850px) {
+  #trace .intro {
+    display: block;
+  }
+  #trace .intro h2 {
+    margin-bottom: 8px;
+  }
+  #trace .monitor {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  #trace .source {
+    font-size: 14px;
+  }
+}
+@media (max-width: 520px) {
+  body {
+    font-size: 15px;
+  }
+  .band {
+    padding: 15px 12px;
+  }
+  .ctl {
+    gap: 9px 12px;
+  }
+  #trace .source {
+    font-size: clamp(10px, 2.97vw, 13.5px);
+    line-height: 1.55;
+  }
+  #trace .choose,
+  #trace .walk {
+    gap: 6px;
+  }
+  button {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+  #count {
+    display: none;
+  }
+  #values div {
+    padding: 5px 7px;
+    font-size: 13px;
+  }
+  #values span {
+    font-size: 11px;
+  }
+  #trace .walk {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #trace .instructions {
+    gap: 7px;
+  }
+  #trace .instructions p {
+    line-height: 1.6;
+  }
+  #trace .sourceHead {
+    padding: 5px 10px;
+  }
+}
+#snippet {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin: 20px 0 8px;
+  background: var(--bg);
+}
+#snippet summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--blue);
+}
+#snippet p {
+  margin: 10px 0;
+  font-size: 14px;
+  max-width: none;
+}
+#snippet .code pre,
+.code pre {
+  padding-top: 56px;
+  background: #10223c;
+  font-size: 14px;
+  border-radius: 10px;
+}
+#snippet .code button,
+.code button {
+  background: #203752;
+  border-color: #587696;
+  color: #fff;
+}
+@media (max-width: 520px) {
+  #snippet {
+    padding: 9px;
+  }
+  #snippet .code pre,
+  .code pre {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+}

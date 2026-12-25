@@ -36,7 +36,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;m
 </style>
 <header class="band hero"><div class="in">
 <div class="head"><h1>신호를 원에 감으면 숨은 주파수가 드러난다</h1>
-<p>퓨리에 변환은 “감는 속도”를 하나 고를 때마다 감긴 도형의 무게중심을 재는 기계입니다. 신호 속에 실제로 있는 주파수로 감을 때만 무게중심이 원점에서 크게 벗어납니다.</p></div>
+<p>감는 속도 f를 바꿀 때마다 점들의 평균 위치가 달라집니다. 먼저 3 Hz에서 노란 점을 찾아보세요. 아래 ‘Python 한 줄씩’에서 좌표를 직접 계산할 수 있습니다.</p></div>
 <div class="lab">
 <canvas id="hs" role="img" aria-label="시간에 따른 신호 그래프"></canvas>
 <div class="pair"><canvas id="hw" role="img" aria-label="원에 감긴 신호와 무게중심"></canvas><canvas id="hf" role="img" aria-label="감는 주파수에 따른 무게중심 그래프. 끌어서 주파수를 바꿀 수 있습니다"></canvas></div>
@@ -50,7 +50,13 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;m
 </div></div></header>
 
 <style>.nav{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}.nav div{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:auto}.nav a{flex:none;padding:12px 13px;text-decoration:none;font-size:15px}.nav a:hover{background:var(--sun);color:#1b1730}</style>
-<nav class="nav" aria-label="목차"><div><a href="#formula">공식</a><a href="#mix">섞인 소리</a><a href="#why">왜 쏠리나</a><a href="#offset">0의 봉우리</a><a href="#linear">선형성</a><a href="#edit">소리 편집</a><a href="#euler">오일러 공식</a><a href="#sum">평균과 적분</a><a href="#time">시간 길이</a><a href="#phase">위상</a><a href="#limit">무한 구간</a><a href="#inverse">역변환</a><a href="#dft">컴퓨터 계산</a><a href="#quiz">확인 문제</a></div></nav>
+<nav class="nav" aria-label="목차"><div><a href="#clock">시계로 시작</a><a href="#trace">Python 한 줄씩</a><a href="#compare">2 Hz vs. 3 Hz</a><a href="#formula">공식</a><a href="#mix">섞인 소리</a><a href="#why">왜 쏠리나</a><a href="#offset">0의 봉우리</a><a href="#linear">선형성</a><a href="#edit">소리 편집</a><a href="#euler">오일러 공식</a><a href="#sum">평균과 적분</a><a href="#time">시간 길이</a><a href="#phase">위상</a><a href="#limit">무한 구간</a><a href="#inverse">역변환</a><a href="#dft">컴퓨터 계산</a><a href="#quiz">확인 문제</a></div></nav>
+<style>
+#guided{padding:24px max(5vw,16px);max-width:1440px;margin:auto}
+#guided #trace{padding-block:32px}
+#guided .tex .katex{font-family:math;font-size:1.12em}
+</style>
+<div id="guided"><!-- PYTHON_LAB --></div>
 
 <style>.big{font-size:clamp(19px,3.3vw,36px);margin:4px 0 26px}.big .tex{padding:10px 0}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}.three canvas{height:clamp(220px,25vw,310px)}.three .tex{font-size:19px;min-height:48px}.three p{font-size:16px;margin:0}
 @media(max-width:640px){.three{grid-template-columns:minmax(0,1fr)}.three canvas{height:250px}}</style>
@@ -111,7 +117,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;m
 
 <style>#e1{height:300px;cursor:ew-resize}#e2{height:260px}</style>
 <section class="band tint" id="edit"><div class="in">
-<div class="head"><h2>봉우리 하나를 누르면 그 소리만 사라진다</h2><p>녹음에 거슬리는 2600 Hz 고음이 끼어 있습니다. 시간 그래프에서는 어디를 고쳐야 할지 모르지만, 주파수 그래프에서는 봉우리 하나만 낮추면 됩니다. 붉은 띠를 끌어 보세요. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=665s">영상 11:05</a></p></div>
+<div class="head"><h2>2600 Hz를 줄이면 파형이 어떻게 바뀔까요?</h2><p>녹음에 거슬리는 2600 Hz 고음이 끼어 있습니다. 시간 그래프에서는 어디를 고쳐야 할지 모르지만, 주파수 그래프에서는 봉우리 하나만 낮추면 됩니다. 붉은 띠를 끌어 보세요. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=665s">영상 11:05</a></p></div>
 <canvas id="e1" role="img" aria-label="녹음의 주파수 그래프와 지울 구간"></canvas>
 <div class="ctl"><button class="go" id="ep">고음 지우기</button><label class="rg">띠의 중심<output id="ec-o"></output><input type="range" id="ec" min="100" max="3300" step="10" value="2600"></label><label class="rg">띠의 폭<output id="eb-o"></output><input type="range" id="eb" min="40" max="1200" step="20" value="200"></label><label class="rg">띠 안에서 남길 비율<output id="ek-o"></output><input type="range" id="ek" min="0" max="1" step="0.01" value="0"></label></div>
 <canvas id="e2" role="img" aria-label="편집 전후 파형"></canvas>
@@ -138,7 +144,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;m
 
 <style>#n1,#n2{height:340px}</style>
 <section class="band" id="sum"><div class="in">
-<div class="head"><h2>무게중심은 점을 많이 찍어 평균 낸 값의 극한이다</h2><p>감긴 그래프에서 N개의 점을 뽑아 좌표를 평균 냅니다. N을 늘리면 평균은 적분으로 수렴합니다. 점이 너무 적으면 전혀 다른 곳을 가리킵니다. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=852s">영상 14:12</a></p></div>
+<div class="head"><h2>무게중심은 점을 많이 찍어 평균 낸 값의 극한이다</h2><p>감긴 그래프에서 N개의 점을 뽑아 좌표를 평균 냅니다. N을 늘리면 평균은 적분을 관찰 시간 T로 나눈 값에 가까워집니다. 점이 너무 적으면 전혀 다른 곳을 가리킵니다. <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY&t=852s">영상 14:12</a></p></div>
 <div class="two"><canvas id="n1" role="img" aria-label="감긴 그래프에서 뽑은 점들"></canvas><canvas id="n2" role="img" aria-label="점 개수에 따른 평균의 수렴"></canvas></div>
 <div class="ctl"><button class="go" id="np">점 늘리기</button><label class="rg">점의 수 N<output id="nn-o"></output><input type="range" id="nn" min="3" max="160" step="1" value="24"></label><label class="rg">감는 주파수 f<output id="nf-o"></output><input type="range" id="nf" min="0.2" max="5" step="0.05" value="3"></label></div>
 <p class="say" id="nsay"></p>
@@ -197,7 +203,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;m
 
 <style>.code{position:relative}.code pre{margin:0;padding:20px;background:#1b1730;color:#f3effd;overflow-x:auto;font:14.5px/1.65 ui-monospace,Menlo,Consolas,monospace}.code button{margin-bottom:10px}.bars{display:grid;gap:10px;margin-top:8px}.bars div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;align-items:center;font-size:15px}.bars i{display:block;height:26px;background:var(--red)}.bars i.b{background:var(--blue)}</style>
 <section class="band tint" id="dft"><div class="in">
-<div class="head"><h2>컴퓨터는 적분 대신 점들의 평균으로 계산한다</h2><p>“점 N개의 평균” 식을 f = k/T에서만 계산하면 그대로 이산 퓨리에 변환(DFT)입니다. FFT는 같은 값을 훨씬 적은 곱셈으로 얻는 방법입니다.</p></div>
+<div class="head"><h2>DFT의 합에서 평균과 적분 구하기</h2><p>f = k/T에서 감은 점 N개의 합이 Discrete Fourier Transform (DFT)의 X[k]입니다. 평균은 X[k]/N이고 적분의 근삿값은 T·X[k]/N입니다. FFT는 같은 값을 훨씬 적은 곱셈으로 얻는 방법입니다.</p></div>
 <div class="two"><div class="code"><button id="copy">코드 복사</button><pre><code id="py">import numpy as np
 
 T, N = 6.0, 600                 # 6초, 600점
@@ -227,7 +233,7 @@ print(f[abs(G) > 1])            # [2. 3.]</code></pre></div>
 {
 const $=i=>document.getElementById(i),TAU=2*Math.PI,cos=Math.cos,sin=Math.sin,PI=Math.PI,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* 수식 */
-if(self.katex)document.querySelectorAll('.tex').forEach(e=>katex.render(e.textContent,e,{displayMode:true,throwOnError:false,strict:false,trust:true,macros:{'\\rot':'\\htmlClass{k-rot}{#1}','\\sg':'\\htmlClass{k-sig}{#1}','\\sm':'\\htmlClass{k-sum}{#1}','\\kr':'\\htmlClass{k-red}{#1}'}}));
+if(self.katex)document.querySelectorAll('.tex:not(#guided .tex)').forEach(e=>katex.render(e.textContent,e,{displayMode:true,throwOnError:false,strict:false,trust:true,macros:{'\\rot':'\\htmlClass{k-rot}{#1}','\\sg':'\\htmlClass{k-sig}{#1}','\\sm':'\\htmlClass{k-sum}{#1}','\\kr':'\\htmlClass{k-red}{#1}'}}));
 
 /* 신호 = c + Σ a cos(2πft+p). 변환은 닫힌 식으로 정확히 계산 */
 const val=(s,t)=>s.p.reduce((v,q)=>v+q.a*cos(TAU*q.f*t+(q.p||0)),s.c||0);

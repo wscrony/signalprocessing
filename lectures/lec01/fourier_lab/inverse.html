@@ -1,0 +1,132 @@
+<section class="band" id="inverse">
+  <div class="in">
+    <div class="head">
+      <h2>거꾸로 감으면 원래 신호가 다시 나온다</h2>
+      <p>
+        변환이 “주파수마다 화살표 하나”라면, 역변환은 그 화살표들을 각자의 속도로 돌리며 이어 붙이는 일입니다.
+        영상은 이 부분을 다음 편으로 미뤘고, 여기서는 사각파로 보여 줍니다.
+      </p>
+    </div>
+    <canvas aria-label="회전하는 화살표 사슬이 그리는 사각파" id="v1" role="img"></canvas>
+    <div class="ctl">
+      <button class="go" id="vp">재생</button
+      ><label class="rg"
+        >쓰는 화살표 수<output id="vn-o"></output><input id="vn" max="30" min="1" step="1" type="range" value="4"
+      /></label>
+    </div>
+    <div class="ex">
+      <div>
+        <h3>그림 읽는 법</h3>
+        <p>
+          왼쪽에서 화살표들이 꼬리를 물고 이어져 있습니다. 첫 번째는 느리게, 두 번째는 3배, 세 번째는 5배 빠르게
+          돕니다. 마지막 끝점의 높이를 오른쪽으로 옮겨 그린 것이 검은 선이고, 회색이 목표인 사각파입니다.
+        </p>
+      </div>
+      <div>
+        <h3>요리로 생각하기</h3>
+        <p>
+          변환은 주스를 맛보고 “사과 3, 당근 1”이라는 재료표를 알아내는 일입니다. 역변환은 재료표대로 다시 섞어
+          주스를 만드는 일입니다. 재료표에 양(크기)과 넣는 때(각도)가 모두 있으면 똑같은 주스가 나옵니다.
+        </p>
+      </div>
+      <div>
+        <h3>숫자로 해 보기</h3>
+        <p>
+          화살표 길이는 1.27, 0.42, 0.25, 0.18로 줄어듭니다. 사각파의 윗면 한가운데에서는 위, 아래로 번갈아 향해
+          1.27 − 0.42 + 0.25 − 0.18 = 0.92입니다. 목표인 1에 벌써 가깝습니다. 화살표 수를 늘리면 더 가까워집니다.
+        </p>
+      </div>
+    </div>
+    <h3 class="dvh">수식으로 확인하기</h3>
+    <p class="dvn">위의 설명을 식으로 옮긴 것입니다. 그림만 이해하고 넘어가도 됩니다.</p>
+    <ol class="dv">
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msubsup><mo>∫</mo><mrow><mo>−</mo><mi mathvariant="normal">∞</mi></mrow><mi mathvariant="normal">∞</mi></msubsup><mover accent="true"><mi>g</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mtext> </mtext><msup><mi>e</mi><mrow><mo>+</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup><mtext> </mtext><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">g(t)=\int_{-\infty}^{\infty}\hat g(f)\,e^{+2\pi ift}\,df</annotation></semantics></math></span></div>
+        <p>부호만 반대입니다. 감을 때 시계 방향이었으니 풀 때는 반시계 방향입니다.</p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mo>∫</mo><mrow><mo>−</mo><mi>F</mi></mrow><mi>F</mi></msubsup><mtext> ⁣</mtext><mover accent="true"><mi>g</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><msup><mi>e</mi><mrow><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup><mi>d</mi><mi>f</mi><mo>=</mo><mo>∫</mo><mi>g</mi><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo><mrow><mo fence="true">[</mo><msubsup><mo>∫</mo><mrow><mo>−</mo><mi>F</mi></mrow><mi>F</mi></msubsup><mtext> ⁣</mtext><msup><mi>e</mi><mrow><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo stretchy="false">)</mo></mrow></msup><mi>d</mi><mi>f</mi><mo fence="true">]</mo></mrow><mi>d</mi><mi>s</mi><mo>=</mo><mo>∫</mo><mi>g</mi><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo><mtext> </mtext><mfrac><mrow><mi>sin</mi><mo>⁡</mo><mn>2</mn><mi>π</mi><mi>F</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo stretchy="false">)</mo></mrow><mrow><mi>π</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo stretchy="false">)</mo></mrow></mfrac><mtext> </mtext><mi>d</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">\int_{-F}^{F}\!\hat g(f)e^{2\pi ift}df=\int g(s)\left[\int_{-F}^{F}\!e^{2\pi if(t-s)}df\right]ds=\int g(s)\,\frac{\sin 2\pi F(t-s)}{\pi(t-s)}\,ds</annotation></semantics></math></span></div>
+        <p>정의를 넣고 적분 순서를 바꿉니다. 대괄호 안은 s = t에서만 뾰족하고 넓이가 1인 함수입니다.</p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover><mo stretchy="true" minsize="3.0em">→</mo><mpadded width="+0.6em" lspace="0.3em"><mrow><mi>F</mi><mo>→</mo><mi mathvariant="normal">∞</mi></mrow></mpadded></mover><mtext>  </mtext><mi>g</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\xrightarrow{F\to\infty}\;g(t)</annotation></semantics></math></span></div>
+        <p>F가 커지면 s = t 한 점의 값만 남습니다. g가 매끄럽고 충분히 빨리 잦아들면 정확히 성립합니다.</p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="script">F</mi><mo stretchy="false">{</mo><mi mathvariant="script">F</mi><mo stretchy="false">{</mo><mi>g</mi><mo stretchy="false">}</mo><mo stretchy="false">}</mo><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mi>g</mi><mo stretchy="false">(</mo><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathcal F\{\mathcal F\{g\}\}(t)=g(-t)</annotation></semantics></math></span></div>
+        <p>영상에서 “변환을 두 번 하면 거의 원래대로”라고 한 말의 정확한 뜻입니다. 시간이 뒤집혀 나옵니다.</p>
+      </li>
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>사각파</mtext><mo>=</mo><mfrac><mn>4</mn><mi>π</mi></mfrac><mrow><mo fence="true">(</mo><mi>sin</mi><mo>⁡</mo><mi>ω</mi><mi>t</mi><mo>+</mo><mfrac><mrow><mi>sin</mi><mo>⁡</mo><mn>3</mn><mi>ω</mi><mi>t</mi></mrow><mn>3</mn></mfrac><mo>+</mo><mfrac><mrow><mi>sin</mi><mo>⁡</mo><mn>5</mn><mi>ω</mi><mi>t</mi></mrow><mn>5</mn></mfrac><mo>+</mo><mo>⋯</mo><mtext> </mtext><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\text{사각파}=\frac4\pi\left(\sin\omega t+\frac{\sin3\omega t}3+\frac{\sin5\omega t}5+\cdots\right)</annotation></semantics></math></span></div>
+        <p>
+          주기 신호는 띄엄띄엄한 주파수만 가지므로 적분이 합이 됩니다. +n과 −n 화살표 한 쌍을 화살표 하나의 세로
+          높이로 그렸습니다. 모서리의 튐은 도약 크기의 약 9%로 남습니다(깁스 현상).
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+<script>
+  /* 역변환 */
+  {
+    let t = 0.62;
+    readExperiment = () => ({ seconds: t });
+    const n = range(
+        "vn",
+        (v) => v + "개",
+        () => redo(a)
+      ),
+      a = fig("v1", (g, w, h, k) => {
+        const left = Math.min(w * 0.4, h),
+          R = left * 0.3,
+          cx = left / 2,
+          cy = h / 2,
+          P = 2.4;
+        let x = cx,
+          y = cy;
+        seg2(g, 0, cy, w, cy, k.line);
+        for (let i = 0; i < n.v; i++) {
+          const m = 2 * i + 1,
+            r = (R * 4) / PI / m,
+            e = (TAU * m * t) / P;
+          g.strokeStyle = k.line;
+          g.lineWidth = 1.2;
+          g.beginPath();
+          g.arc(x, y, r, 0, TAU);
+          g.stroke();
+          const X = x + r * cos(e),
+            Y = y - r * sin(e);
+          arrow(g, x, y, X, Y, [k.red, k.rot, k.blue, k.mix][i % 4], i < 4 ? 3 : 2);
+          x = X;
+          y = Y;
+        }
+        const x0 = left + 18,
+          W = w - x0 - 10,
+          V = (u) => {
+            let v = 0;
+            for (let i = 0; i < n.v; i++) {
+              const m = 2 * i + 1;
+              v += (4 / PI / m) * sin((TAU * m * u) / P);
+            }
+            return v;
+          },
+          sp = 6;
+        const Q = (u) => {
+          const v = ((u % P) + P) % P;
+          return v < P / 2 ? 1 : -1;
+        };
+        curve(g, W | 0, (u) => [x0 + u * W, cy - R * Q(t - u * sp)], k.line, 2);
+        curve(g, (W * 2) | 0, (u) => [x0 + u * W, cy - R * V(t - u * sp)], k.ink, 3);
+        seg2(g, x, y, x0, y, k.mut, 1.3, [4, 4]);
+        dot(g, x, y, 7, k.sun, k.ink);
+        dot(g, x0, y, 7, k.sun, k.ink);
+        text(g, "왼쪽 끝이 지금, 오른쪽이 과거", w - 10, h - 6, k.mut, "right");
+        text(g, "주파수마다 화살표 하나", 6, 15, k.ink);
+      });
+    player("vp", a, (dt) => {
+      t += dt * 0.55;
+      redo(a);
+    });
+  }
+  wake();
+</script>

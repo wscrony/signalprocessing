@@ -1,0 +1,13 @@
+import numpy as np
+
+t = np.arange(60000) * 4.5 / 60000
+a = np.cos(2 * np.pi * 2 * t)
+b = np.cos(2 * np.pi * 3 * t)
+f = __lf__
+def center(g):
+    return (g * np.exp(-2j * np.pi * f * t)).mean()
+
+print("합을 한 번에", center(a + b))
+print("각각 계산한 뒤 더하기", center(a) + center(b))
+# 복소수를 먼저 더해야 합니다. 크기를 먼저 구하면 방향을 잃습니다.
+print("Magnitude", abs(center(a) + center(b)))

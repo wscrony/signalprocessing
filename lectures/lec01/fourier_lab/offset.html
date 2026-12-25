@@ -1,0 +1,123 @@
+<section class="band" id="offset">
+  <div class="in">
+    <div class="head">
+      <h2>0 근처의 봉우리는 신호의 평균값이 만든 것이다</h2>
+      <p>
+        T = 3초 동안 g(t) = c + cos(2π·3t)를 관찰합니다. 처음에는 c = 1이어서 높이가 0과 2 사이를 오갑니다. c를
+        0으로 내리면 오른쪽 그래프에서 노란 부분 전체가 사라집니다.
+        <a
+          class="vid"
+          href="https://www.youtube.com/watch?v=spUNpyF58BY&amp;t=427s"
+          rel="noopener noreferrer"
+          target="_blank"
+          >참고 영상 7:07</a
+        >
+      </p>
+    </div>
+    <div class="two">
+      <canvas aria-label="평균값이 다른 신호" id="o1" role="img"></canvas
+      ><canvas aria-label="평균값 성분과 진동 성분으로 나눈 변환" id="o2" role="img"></canvas>
+    </div>
+    <div class="ctl">
+      <button class="go" id="op">재생</button
+      ><label class="rg"
+        >신호의 평균값 c<output id="oc-o"></output
+        ><input id="oc" max="1" min="0" step="0.01" type="range" value="1"
+      /></label>
+    </div>
+    <div class="ex">
+      <div>
+        <h3>그림 읽는 법</h3>
+        <p>
+          왼쪽의 굵은 가로선이 신호의 평균 높이 c입니다. 슬라이더로 c를 줄이면 파동 전체가 아래로 내려옵니다.
+          오른쪽의 노란 면은 평균값이 만든 몫, 파란 선은 진동이 만든 몫입니다. 실제 결과는 둘의 합입니다.
+        </p>
+      </div>
+      <div>
+        <h3>왜 0에 생기나</h3>
+        <p>
+          f = 0은 막대가 전혀 돌지 않는다는 뜻입니다. 양수는 오른쪽, 음수는 왼쪽에 찍힙니다. 여기서는 3초 동안 cos이
+          정확히 아홉 바퀴 돌아 평균이 0입니다. 그래서 0 Hz의 x좌표는 c입니다.
+        </p>
+      </div>
+      <div>
+        <h3>실제로 쓸 때</h3>
+        <p>
+          0 근처의 큰 봉우리는 박자가 아니라 “신호가 전체적으로 떠 있다”는 정보입니다. 다른 봉우리가 가려진다면
+          신호의 평균을 먼저 빼 보세요. DFT는 f = k/T인 칸만 읽습니다. 노란 부분이 0이 아닌 칸은 k = 0뿐이므로
+          DFT에서는 0 Hz만 바뀝니다.
+        </p>
+      </div>
+    </div>
+    <h3 class="dvh">수식으로 확인하기</h3>
+    <p class="dvn">위의 설명을 식으로 옮긴 것입니다. 그림만 이해하고 넘어가도 됩니다.</p>
+    <ol class="dv">
+      <li>
+        <div class="tex"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><mn>1</mn><mi>T</mi></mfrac><msubsup><mo>∫</mo><mn>0</mn><mi>T</mi></msubsup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mstyle class="k-sum"><mi>c</mi></mstyle><mo>+</mo><mstyle class="k-sig"><mi>cos</mi><mo>⁡</mo><mn>2</mn><mi>π</mi><msub><mi>f</mi><mn>0</mn></msub><mi>t</mi></mstyle><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mstyle class="k-rot"><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>f</mi><mi>t</mi></mrow></msup></mstyle><mi>d</mi><mi>t</mi><mo>=</mo><mstyle class="k-sum"><mi>c</mi></mstyle><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><mi>π</mi><mi>i</mi><mi>f</mi><mi>T</mi></mrow></msup><mfrac><mrow><mi>sin</mi><mo>⁡</mo><mi>π</mi><mi>f</mi><mi>T</mi></mrow><mrow><mi>π</mi><mi>f</mi><mi>T</mi></mrow></mfrac><mo>+</mo><mo stretchy="false">(</mo><mtext>3 Hz 봉우리</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\frac1T\int_0^T\big(\sm{c}+\sg{\cos 2\pi f_0t}\big)\rot{e^{-2\pi ift}}dt=\sm{c}\,e^{-\pi ifT}\frac{\sin\pi fT}{\pi fT}+(\text{3 Hz 봉우리})</annotation></semantics></math></span></div>
+        <p>상수도 “0 Hz로 진동하는 신호”입니다. 봉우리 높이는 c이고 f = 1/T, 2/T, …에서 정확히 0이 됩니다.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+<script>
+  /* 평균값 */
+  {
+    const T = 3,
+      c = range(
+        "oc",
+        (v) => v.toFixed(2),
+        () => redo(a, b)
+      ),
+      S = () => ({ c: c.v, p: [{ f: 3, a: 1 }] });
+    const a = fig("o1", (g, w, h, k) => {
+      const x = axes(g, w, h, k, {
+          x: [0, T],
+          y: [-1.1, 2.1],
+          xt: [0, 1, 2, 3],
+          xn: " 초",
+          yt: [-1, 0, 1, 2],
+          title: "신호 g(t)",
+        }),
+        s = S();
+      curve(g, w, (u) => [x.X(T * u), x.Y(val(s, T * u))], k.blue, 2.6);
+      seg2(g, x.l, x.Y(c.v), w - x.r, x.Y(c.v), k.sunt, 3);
+      text(g, "굵은 가로선 = 평균 " + c.v.toFixed(2), w - x.r, 15, k.sunt, "right");
+    });
+    const b = fig("o2", (g, w, h, k) => {
+      const x = axes(g, w, h, k, {
+          x: [0, 6],
+          y: [-0.32, 1.1],
+          xt: ints(0, 6),
+          xn: " Hz",
+          yt: [0, 0.5, 1],
+          title: "무게중심의 x좌표",
+          l: 40,
+        }),
+        d = { c: c.v, p: [] },
+        o = { c: 0, p: [{ f: 3, a: 1 }] },
+        n = w * 1.2;
+      g.beginPath();
+      g.moveTo(x.X(0), x.Y(0));
+      for (let i = 0; i <= n; i++) g.lineTo(x.X((6 * i) / n), x.Y(FT(d, (6 * i) / n, T)[0] / T));
+      g.lineTo(x.X(6), x.Y(0));
+      g.fillStyle = k.sun;
+      g.globalAlpha = 0.8;
+      g.fill();
+      g.globalAlpha = 1;
+      curve(g, n, (u) => [x.X(6 * u), x.Y(FT(o, 6 * u, T)[0] / T)], k.blue, 2.6);
+      if (c.v > 0.25) text(g, "평균값이 만든 봉우리", x.X(0.35), x.Y(c.v * 0.86), k.ink);
+      text(g, "3 Hz", x.X(3), x.Y(0.5) - 10, k.blue, "center");
+    });
+    let d = -1;
+    const p = player("op", a, (dt) => {
+      let v = c.v + d * Math.max(0.01, dt * 0.4);
+      if (v <= 0 || v >= 1) {
+        d *= -1;
+        v = Math.max(0, Math.min(1, v));
+      }
+      c.set(v);
+    });
+    c.user = () => p.play(false);
+  }
+  wake();
+</script>
