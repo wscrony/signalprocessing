@@ -1,0 +1,7 @@
+import numpy as np
+f, t = 0.1, 2.5
+a = 2*np.pi*f*t
+x, y = np.cos(a), -np.sin(a)
+z = x + 1j*y
+w = np.exp(-1j*a)
+print(z.round(4), w.round(4))

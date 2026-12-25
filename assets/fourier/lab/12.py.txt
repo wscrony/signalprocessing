@@ -1,0 +1,7 @@
+import numpy as np
+t = np.arange(54) / 12
+a = 2*np.pi*3*t
+p = np.deg2rad([0,90])[:,None]
+g = np.cos(a + p)
+z = (g * np.exp(-1j*a)).mean(axis=1)
+print(z.round(3)+0j, np.abs(z).round(3))

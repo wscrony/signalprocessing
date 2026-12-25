@@ -1,0 +1,8 @@
+import numpy as np
+n = np.arange(23)
+t = 7 + 24*n
+P = np.array([23, 24])
+a = 2*np.pi*t[:, None]/P
+x = np.sin(a).mean(axis=0)
+y = np.cos(a).mean(axis=0)
+print(np.hypot(x,y).round(3))

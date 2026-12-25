@@ -1,0 +1,7 @@
+import numpy as np
+m = np.array([1, 3, 5, 7])
+r = 4 / (np.pi*m)
+a = m * np.pi / 2
+y = r * np.sin(a)
+h = np.cumsum(y)
+print(h[[0,3]].round(4))

@@ -2,6 +2,7 @@
 
 import streamlit as st
 
+from lectures.fourier import player
 from lectures.lec01 import common as cm
 from lectures.lec01 import fourier_lab as lab
 from lectures.lec01 import pattern_lab
@@ -24,8 +25,8 @@ def back() -> None:
 
 def contents() -> None:
     for i, (key, label) in enumerate(lab.LABS.items()):
-        if i in (0, 4, 9, 14):
-            st.caption({0: "시계에서 코드로", 4: "회전에서 수식으로", 9: "시간과 크기", 14: "계산과 응용"}[i])
+        if i in player.GROUPS:
+            st.caption(player.GROUPS[i])
         title = f"{i + 1:02d}　{label}"
         if i == pos:
             st.markdown(f"**:blue[{title}]**")
@@ -55,17 +56,20 @@ def pager() -> None:
 
 with st.sidebar:
     back()
-    st.page_link("lectures/fourier/guide.py", label="Fourier 영상 해설", icon=":material/play_circle:")
+    st.page_link("lectures/fourier/guide.py", label="Fourier 입문 영상", icon=":material/play_circle:")
     st.subheader("Fourier Lab")
     contents()
 with st.container(horizontal=True, vertical_alignment="center", gap="small"):
     with st.popover("실험 목차", icon=":material/menu_book:"):
         contents()
+    player.video_link(topic, label="이 주제 영상")
+    with st.popover("강의 자료", icon=":material/download:"):
+        player.materials(pos + 1)
+        lab.downloads(script=topic == "code")
     if topic != "code":
         lab.link(label="한 줄 실행")
     if topic != "image":
         lab.link("image", "8×8 사진")
-    lab.downloads(script=topic == "code")
 st.markdown(f"**:blue[Fourier Lab]**　/　{pos + 1:02d} of {len(keys)}　/　**{lab.LABS[topic]}**")
 if topic == "image":
     st.subheader("한 줄에서 사진 한 장으로")

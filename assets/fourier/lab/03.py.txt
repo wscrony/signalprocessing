@@ -1,0 +1,7 @@
+import numpy as np
+t = np.arange(3) / 3
+f = np.array([[2], [3]])
+a = 2*np.pi*f*t
+x = 2*np.cos(a)
+s = x.sum(axis=1)
+print(s.round(3))

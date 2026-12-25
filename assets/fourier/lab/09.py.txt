@@ -1,0 +1,8 @@
+import numpy as np
+t = np.arange(4500) / 1000
+a = np.cos(2*np.pi*2*t)
+b = np.cos(2*np.pi*3*t)
+r = np.exp(-2j*np.pi*3*t)
+u = ((a+b)*r).mean()
+v = (a*r).mean() + (b*r).mean()
+print(np.allclose(u,v), u.real.round(2))

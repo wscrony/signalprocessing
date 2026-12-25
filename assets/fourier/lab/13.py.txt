@@ -1,0 +1,6 @@
+import numpy as np
+s = np.array([1.0, 0.5])
+d = 1 / s
+f = 3 + d
+A = np.exp(-np.pi * (s*d)**2)
+print(d, f, A.round(4))

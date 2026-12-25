@@ -1,0 +1,8 @@
+N, T = 600, 6
+f = 3
+k = f * T
+Xk = 300
+mean = Xk / N
+dt = T / N
+area = Xk * dt
+print(k, mean, area)

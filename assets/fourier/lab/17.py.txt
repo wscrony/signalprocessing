@@ -1,0 +1,7 @@
+import numpy as np
+f = np.array([220, 2600])
+center, width = 2600, 200
+d = np.abs(f - center)
+inside = d <= width / 2
+H = np.where(inside, 0, 1)
+print(H)

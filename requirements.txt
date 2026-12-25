@@ -3,7 +3,8 @@
 streamlit==1.69.0
 starlette>=0.46,<2
 
-# Interactive signal and image labs. The lecture PDFs and MP4s are built offline.
+# Interactive signal and image labs. The lecture and Fourier Lab PDFs, MP4s
+# and WebVTT tracks are built offline. Playback uses Streamlit's video player.
 # The downloadable Fourier notebook also uses Matplotlib in Jupyter or Colab.
 plotly==7.3.0
 numpy>=2.1,<3

@@ -1,0 +1,8 @@
+from math import pi, sin, cos
+k, N, f = 1, 12, 3
+t = k / N
+r = 1 + cos(2*pi*3*t)
+a = 2*pi*f*t
+x = r * cos(a)
+y = -r * sin(a)
+print(round(x, 6), round(y, 6))

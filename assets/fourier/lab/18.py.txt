@@ -1,0 +1,7 @@
+import numpy as np
+F = np.array([.60, .20, .20])
+H = np.array([.50, .50, .25])
+W = np.array([.02, 0, 0])
+G = H*F + W
+g44 = .5 + G.sum()/2
+print(G.round(2), round(g44, 3))

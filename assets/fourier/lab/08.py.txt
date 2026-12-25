@@ -1,0 +1,8 @@
+import numpy as np
+t = np.arange(300) / 100
+c = np.array([[1], [0]])
+v = np.cos(2*np.pi*3*t)
+g = c + v
+dc = g.mean(axis=1)
+m = (g*v).mean(axis=1)
+print(dc.round(3), m.round(3))

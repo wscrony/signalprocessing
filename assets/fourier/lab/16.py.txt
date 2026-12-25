@@ -1,0 +1,6 @@
+import numpy as np
+f = np.array([440, 293.66])
+t = 1 / (4*440)
+a = 2*np.pi*f*t
+h = np.cos(a)
+print(h.round(4), round(h.sum(), 4))

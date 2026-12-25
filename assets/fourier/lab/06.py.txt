@@ -1,0 +1,8 @@
+import numpy as np
+dt = 1/12
+t = np.arange(4) * dt
+a = 2*np.pi*3*t
+g = 1 + np.cos(a)
+z = g * np.exp(-1j*a)
+I = z.sum() * dt
+print(z.round(3), I.round(4))

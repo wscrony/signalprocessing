@@ -1,0 +1,8 @@
+import numpy as np
+T, N = 6, 600
+t = np.arange(N) * T/N
+a = 2*np.pi*t
+g = np.cos(2*a) + np.cos(3*a)
+X = np.fft.rfft(g)
+k = 3 * T
+print(k, round(abs(X[k]), 3))

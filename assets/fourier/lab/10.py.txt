@@ -1,0 +1,8 @@
+import numpy as np
+t = np.arange(54) * 4.5 / 54
+a = 2*np.pi*3*t
+g = 1 + np.cos(a)
+x = g * np.cos(a)
+few = x[::6]
+print(few.sum(), x.sum().round(3))
+print(np.round([few.mean(),x.mean()],3))

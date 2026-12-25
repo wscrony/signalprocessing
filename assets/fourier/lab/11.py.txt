@@ -1,0 +1,7 @@
+import numpy as np
+t = np.arange(600) / 100
+a = 2*np.pi*2*t
+x = np.cos(a) * np.cos(a)
+M = np.array([x[:300].mean(), x.mean()])
+T = np.array([3, 6])
+print(M.round(2), (M*T).round(2))
