@@ -5,6 +5,7 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse
 from starlette.routing import Route
 
+from lectures.fourier.episodes import lesson_file
 from sp import course, ui
 
 GUIDE_PATH = "lecture-01-subtitle"
@@ -44,9 +45,14 @@ def main() -> None:
         "": [
             st.Page("lectures/home.py", title="Signal Processing", icon=":material/home:", default=True),
             st.Page("lectures/lec01/guide.py", title="1강 영상 해설", url_path=GUIDE_PATH, visibility="hidden"),
-            st.Page("lectures/lec01/fourier.py", title="Fourier Lab", url_path="lecture-01-fourier", visibility="hidden"),
             st.Page(
-                "lectures/fourier/videos.py", title="Fourier Lab 영상", url_path=FOURIER_VIDEOS_PATH, visibility="hidden"
+                "lectures/lec01/fourier.py", title="Fourier Lab", url_path="lecture-01-fourier", visibility="hidden"
+            ),
+            st.Page(
+                "lectures/fourier/videos.py",
+                title="Fourier Lab 영상",
+                url_path=FOURIER_VIDEOS_PATH,
+                visibility="hidden",
             ),
             st.Page(
                 "lectures/fourier/guide.py",
@@ -93,5 +99,6 @@ else:
         routes=[
             Route("/lecture-01/subtitle", guide_redirect),
             Route("/fourier/subtitle", fourier_redirect),
+            Route("/fourier-media/{asset}", lesson_file),
         ],
     )

@@ -1,0 +1,124 @@
+"""실험 5 · 관측 시간 | 표본 배열에서 주파수 칸과 스펙트로그램까지
+
+Python 3에서 실행하세요. 별도 패키지는 필요 없습니다.
+먼저 실험실에서 3.5 Hz를 1초와 2초로 바꿔 보세요.
+아래 표에서 주황색 점의 위치와 높이를 찾을 수 있습니다.
+"""
+from math import cos, sin, pi, hypot
+
+FS = 64  # 매초 64개씩 읽습니다.
+
+
+def wave(seconds, pair=False):
+    x = []
+    for n in range(FS * seconds):
+        t = n / FS
+        height = cos(2 * pi * 3.5 * t)
+        if pair:
+            height += 0.8 * cos(2 * pi * 4 * t)
+        x.append(height)
+    return x
+
+
+def amplitude(x, f, weights):
+    """입력 표본 x에 검사 주파수 f가 얼마나 들어 있을까요?"""
+    horizontal = 0
+    vertical = 0
+    for n in range(len(x)):
+        # 시계 방향 화살표에 현재 표본과 그 칸의 가중치를 곱합니다.
+        angle = -2 * pi * f * n / FS
+        value = x[n] * weights[n]
+        horizontal += value * cos(angle)
+        vertical += value * sin(angle)
+
+    # 두 합을 좌표로 삼았을 때의 길이를 가중치 합으로 나눕니다.
+    # 실수 신호이므로 양과 음의 짝을 모아 한쪽 진폭으로 표시합니다.
+    length = hypot(horizontal, vertical)
+    factor = 1 if f in (0, FS / 2) else 2
+    return factor * length / sum(weights)
+
+
+def inspect(x, hann=False):
+    count = len(x)
+    seconds = count / FS
+    weights = [1.0] * count
+    if hann:
+        for n in range(count):
+            weights[n] = 0.5 - 0.5 * cos(2 * pi * n / count)
+
+    print(f"\n{count}개 표본 · {seconds:g}초 · 간격 {1 / seconds:g} Hz")
+    print("주파수    진폭    그래프")
+    scores = {}
+    for k in range(1, count // 2 + 1):
+        f = k / seconds  # 배열 길이 안에서 k바퀴 도는 속도
+        if 1 <= f <= 6:
+            a = amplitude(x, f, weights)
+            scores[f] = a
+            print(f"{f:5.2f}   {a:5.3f}   " + "█" * round(32 * a))
+    probe = amplitude(x, 3.5, weights)
+    print(f"보라색 곡선에서 3.5 Hz를 별도로 검사한 값은 {probe:.3f}입니다.")
+    return scores
+
+
+def spectrum(x):
+    weights = [1.0] * len(x)
+    return [amplitude(x, k / 4, weights) for k in range(89)]
+
+
+def spectrogram(x):
+    """실험실의 0.75초 이동 창을 사용합니다. 가장자리에서는 있는 표본만 씁니다."""
+    length = 48
+    rows = [""] * 23  # 0부터 22 Hz까지. 글자로 출력하기 위해 1 Hz씩 표시합니다.
+    for mid in range(len(x)):  # 한 칸씩 옮깁니다.
+        chunk = []
+        weights = []
+        for j in range(length):
+            n = mid - length // 2 + j
+            if 0 <= n < len(x):
+                chunk.append(x[n])
+                weights.append(0.5 - 0.5 * cos(2 * pi * (j + 0.5) / length))
+        for f in range(len(rows)):
+            a = amplitude(chunk, f, weights)
+            # 4번째마다 한 줄을 남기면 256칸이 화면 너비 64칸에 들어갑니다.
+            if mid % 4 == 0:
+                rows[f] += " ·░▒▓█"[min(5, round(a * 5))]
+
+    for f in reversed(range(len(rows))):
+        print(f"{f:2d} Hz  {rows[f]}")
+    print("       0초" + " " * 57 + "4초")
+
+
+def main():
+    print("1. 같은 파동을 1초와 2초씩 관찰합니다.")
+    x = wave(2)
+    one = inspect(x[:64])
+    two = inspect(x[:128])
+    assert 3.5 not in one and abs(two[3.5] - 1) < 1e-10
+    assert all(a < 1e-10 for f, a in two.items() if f != 3.5)
+
+    print("\n2. 두 주파수를 섞습니다. 4초면 14번 칸과 16번 칸에 들어갑니다.")
+    mixed = inspect(wave(4, pair=True))
+    assert abs(mixed[3.5] - 1) < 1e-10 and abs(mixed[4] - 0.8) < 1e-10
+
+    print("\n3. 1초짜리 3.5 Hz 신호에 Hann 창을 적용합니다.")
+    tapered = inspect(x[:64], hann=True)
+    print("1 Hz로 새는 양이 얼마나 줄었나요?", round(one[1], 4), "→", round(tapered[1], 4))
+    print("3 Hz와 4 Hz의 폭도 첫 그래프와 비교하세요.")
+
+    print("\n4. 4초 동안 진동이 빨라지는 배열과 그 역순입니다.")
+    sweep = []
+    for n in range(4 * FS):
+        t = n / FS
+        sweep.append(sin(2 * pi * (3 * t + 2 * t * t)))
+    back = sweep[::-1]
+    before, after = spectrum(sweep), spectrum(back)
+    biggest = max(abs(a - b) for a, b in zip(before, after))
+    assert biggest < 1e-10
+    print(f"전체 크기 스펙트럼의 최대 차이 {biggest:.2e}")
+    print("스펙트로그램에서 띠가 기울어지는 방향은 어떻게 달라질까요?")
+    spectrogram(sweep)
+    spectrogram(back)
+
+
+if __name__ == "__main__":
+    main()

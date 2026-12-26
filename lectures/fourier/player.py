@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 import streamlit as st
 
+from lectures.fourier import episodes
 from lectures.lec01 import fourier_lab as lab
 from sp.captions import seconds, transcript
 
@@ -114,12 +115,15 @@ def watch(
     question: str = "",
     review: bool = False,
     winding: bool = False,
+    experiment: int | None = None,
     exercise: "Exercise | None" = None,
 ) -> None:
     """Load only this episode. The video contains captions, with a separate clickable WebVTT transcript."""
     folder = FILES if review else LESSONS
     stem = MEDIA / "guide" if number is None else folder / f"{number:02}"
-    if winding:
+    if experiment:
+        stem = MEDIA / episodes.stem(experiment)
+    elif winding:
         stem = MEDIA / "fourier-winding"
     if exercise:
         stem = FILES / "solutions" / exercise.key
@@ -138,6 +142,10 @@ def watch(
         cover = escape(title).replace(" · ", "<br>")
         filename = f"fourier-{exercise.key}.ko.vtt"
         duration = f"손계산 풀이 · 노트 {exercise.page}쪽 · {duration}"
+    elif experiment:
+        tag, kicker, prefix = f"lab-explorer-{experiment}", f"FOURIER LAB &nbsp; / &nbsp; 실험 {experiment:02}", ""
+        cover = escape(title)
+        filename = subtitles.name
     elif winding:
         tag, kicker, prefix = "lab-winding", "FOURIER LAB &nbsp; / &nbsp; PYTHON", ""
         cover, filename = "표본 여덟 개로<br>푸리에 변환 시작하기", "fourier-winding.ko.vtt"
@@ -198,7 +206,7 @@ def watch(
             if guided:
                 html = html.replace("</script>", (HERE / "writing.js").read_text(encoding="utf-8") + "</script>")
             art = (HERE / "wound.svg").read_text(encoding="utf-8")
-            if number or exercise or winding:
+            if number or exercise or winding or experiment:
                 art = art.replace("#1b1730", "#66f4d9").replace("#c78f00", "#779ed3")
             st.html(
                 html.replace("1강 영상", f"{escape(title)} 영상")

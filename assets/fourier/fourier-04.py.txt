@@ -1,0 +1,85 @@
+"""실험 04 · 음의 주파수와 관찰자
+
+Python 3에서 실행하세요. 추가 설치가 필요 없습니다.
+길이 0.5의 두 화살표가 1초 동안 서로 반대 방향으로 3바퀴씩 돕니다.
+관찰자의 속도를 빼고 나면 어느 화살표가 멈추는지 예측하세요.
+"""
+
+from math import cos, pi, sin
+
+
+def observe(observer, phase_degrees=0, N=24):
+    # 각도의 양수 방향은 반시계입니다. 시작 각도를 라디안으로 바꿉니다.
+    phase = phase_degrees * pi / 180
+    xs = []
+    ys = []
+    for n in range(N):
+        t = n / N
+        # 카메라가 observer Hz로 돌 때 보이는 속도는 원래 속도 - 관찰자 속도.
+        a = 2 * pi * (3 - observer) * t + phase
+        b = 2 * pi * (-3 - observer) * t - phase
+
+        # 두 화살표의 좌표를 가로끼리, 세로끼리 더합니다.
+        x = 0.5 * cos(a) + 0.5 * cos(b)
+        y = 0.5 * sin(a) + 0.5 * sin(b)
+        xs.append(x)
+        ys.append(y)
+
+    # 두 좌표의 평균점을 complex(가로, 세로) 형식으로 돌려줍니다.
+    mean = complex(sum(xs) / N, sum(ys) / N)
+    return xs, ys, mean
+
+
+def frequency_score(x, q):
+    """같은 계산을 표본 배열 x만으로 해 봅니다. 실험 03에서 배운 감기입니다."""
+    N = len(x)
+    sx = 0
+    sy = 0
+    for n in range(N):
+        theta = -2 * pi * q * n / N
+        sx += x[n] * cos(theta)
+        sy += x[n] * sin(theta)
+    return complex(sx / N, sy / N)
+
+
+def tidy(values):
+    # 아주 작은 계산 잔차는 출력할 때만 0으로 표시합니다.
+    return [round(v, 3) + 0 for v in values]
+
+
+def main():
+    print("1. 관찰자가 +3 Hz라면 초록은 0 Hz, 보라는 -6 Hz입니다.")
+    xs, ys, avg = observe(3)
+    print("처음 네 가로 값", tidy(xs[:4]))
+    print("처음 네 세로 값", tidy(ys[:4]))
+    print("네 칸이 한 묶음입니다. 24칸에 여섯 묶음이 들어갑니다.")
+    print("가로 평균", round(avg.real, 3), "세로 평균", round(avg.imag, 3) + 0)
+    assert abs(avg - 0.5) < 1e-9
+
+    for phase, name in [(0, "코사인파"), (-90, "사인파")]:
+        print(f"\n2. {name}   시작 위상 {phase}도")
+        # 정지한 관찰자에게는 가로만 남습니다.
+        signal, vertical, _ = observe(0, phase)
+        assert max(abs(v) for v in vertical) < 1e-9
+        print("정지해서 본 가로 배열의 처음 8칸", tidy(signal[:8]))
+        print("관찰자(Hz)   초록(Hz)   보라(Hz)      평균점(가로, 세로)     크기")
+        for q in [0, 2, 3, -3]:
+            _, _, z = observe(q, phase)
+            center = tidy([z.real, z.imag])
+            print(f"{q:8d}     {3-q:5d}     {-3-q:5d}       {str(center):>15}     {abs(z):.2f}")
+            # 정지 상태의 파동을 감은 결과가 움직이는 카메라로 본 평균과 일치합니다.
+            assert abs(z - frequency_score(signal, q)) < 1e-9
+
+        positive = frequency_score(signal, 3)
+        negative = frequency_score(signal, -3)
+        # 두 평균점은 가로가 같고 세로의 부호가 반대입니다. 이 관계를 켤레라고 합니다.
+        assert abs(positive.conjugate() - negative) < 1e-9
+        print("두 방향을 합친 진폭", round(abs(positive) + abs(negative), 3))
+
+    print("\n직접 해 보기  |  시작 위상을 45도로 바꾸면 평균점의 크기와 방향은 어떻게 될까요?")
+    _, _, z = observe(3, 45)
+    print("확인  |  +3 Hz 평균점", tidy([z.real, z.imag]), "크기", round(abs(z), 3))
+
+
+if __name__ == "__main__":
+    main()

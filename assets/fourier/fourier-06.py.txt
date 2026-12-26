@@ -1,0 +1,80 @@
+"""실험 6  |  소리 편집
+
+Python 3으로 실행하세요. 이 예제는 음성을 재생하지 않고 파형의 수를 검증합니다.
+실험실과 마찬가지로 네 성분의 주파수와 진폭을 미리 알고 시작합니다.
+실제 녹음에서 주파수 성분을 구하려면 먼저 푸리에 변환이 필요합니다.
+"""
+
+from math import pi, sin
+
+
+def stop_band(freq, amp, center, width, depth):
+    """제거 대역에 들어오는 성분만 줄입니다. depth는 0에서 1 사이의 비율입니다."""
+    assert len(freq) == len(amp)
+    assert width >= 0 and 0 <= depth <= 1
+    edited = []
+    for i in range(len(freq)):
+        f = freq[i]
+        inside = abs(f - center) <= width / 2
+        if inside:
+            edited.append(amp[i] * (1 - depth))
+        else:
+            edited.append(amp[i])
+    return edited
+
+
+def waveform(freq, amp):
+    """20밀리초를 초당 8000개씩 읽습니다. 네 사인파의 시작 위상은 모두 0입니다."""
+    x = []
+    for n in range(160):
+        t = n / 8000
+        total = 0
+        for i in range(len(freq)):
+            total += amp[i] * sin(2 * pi * freq[i] * t)
+        x.append(total)
+    return x
+
+
+def main():
+    freq = [260, 330, 390, 500]
+    amp = [1.0, 0.80, 0.65, 0.65]
+    print("주파수(Hz)", freq)
+    print("원래 진폭 ", amp)
+
+    cases = [
+        ("처음 설정", 450, 60, 1.0),
+        ("80% 줄이기", 500, 60, 0.8),
+        ("잡음에 맞추기", 500, 60, 1.0),
+        ("미까지 지우면?", 415, 180, 1.0),
+    ]
+    for name, center, width, depth in cases:
+        out = stop_band(freq, amp, center, width, depth)
+        values = [round(v, 3) for v in out]
+        print(name, f"{center - width/2:g}~{center + width/2:g} Hz", values)
+
+    # 편집 전과 후의 차이가 지운 500 Hz 사인파와 같은지 직접 확인합니다.
+    before = waveform(freq, amp)
+    filtered = stop_band(freq, amp, 500, 60, 1.0)
+    after = waveform(freq, filtered)
+    removed = [before[n] - after[n] for n in range(len(before))]
+    target = waveform([500], [0.65])
+    largest_error = max(abs(removed[n] - target[n]) for n in range(len(target)))
+    print("\n제거한 처음 6개 값", [round(v, 4) for v in removed[:6]])
+    print("500 Hz 파동과의 최대 차이", largest_error)
+    assert largest_error < 1e-10
+
+    # 두 번째 실습. 현재 잡음을 2600 Hz로 바꾸고 중심을 조절합니다.
+    freq[3] = 2600
+    for center in [2200, 2600]:
+        out = stop_band(freq, amp, center, 300, 1.0)
+        print(f"중심 {center} Hz일 때", out)
+
+    # 이퀄라이저의 '370 Hz 초과'를 50%로 낮추면 어느 음이 작아질까요?
+    for i in range(len(freq)):
+        if freq[i] > 370:
+            out[i] *= 0.5
+    print("높은 구간을 절반으로 줄인 결과", out)
+
+
+if __name__ == "__main__":
+    main()
