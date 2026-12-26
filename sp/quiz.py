@@ -12,6 +12,8 @@ from typing import Sequence
 
 import streamlit as st
 
+from sp.transfer import ITEMS
+
 _STORE = "_sp_quiz"
 
 
@@ -124,6 +126,24 @@ def ask(q: Question) -> None:
     _render(q, None)
 
 
+def application(number: int):
+    prompt, solution = ITEMS[number]
+    st.markdown("#### 조건을 바꿔 설명해 보세요")
+    st.markdown(prompt)
+    with st.expander("풀이와 내 설명 비교하기", icon=":material/school:"):
+        st.markdown(solution)
+        st.caption(
+            "수치와 결론을 확인한 뒤, 그 결과가 나오는 이유를 자기 말로 설명해 보세요. 이 문항은 스스로 점검합니다."
+        )
+
+
+def _reset(questions: Sequence[Question]) -> None:
+    # A callback runs before the widgets are created on either type of rerun.
+    for q in questions:
+        _results().pop(q.qid, None)
+        st.session_state.pop(f"quiz_in_{q.qid}", None)
+
+
 @st.fragment
 def quiz(questions: Sequence[Question], key: str) -> None:
     """A numbered set of questions with a running score."""
@@ -133,16 +153,22 @@ def quiz(questions: Sequence[Question], key: str) -> None:
     for i, q in enumerate(questions, start=1):
         _render(q, i)
 
-    done = [q for q in questions if q.qid in results]
+    # Editing a graded answer invalidates its score until it is graded again.
+    done = [
+        q for q in questions if q.qid in results and results[q.qid]["given"] == st.session_state.get(f"quiz_in_{q.qid}")
+    ]
     right = sum(1 for q in done if results[q.qid]["correct"])
     with head:
         with st.container(horizontal=True, vertical_alignment="center"):
             st.markdown(f"**{len(questions)}문제 중 {len(done)}문제 채점, {right}문제 정답**")
-            if st.button("처음부터 다시 풀기", key=f"{key}_reset", type="tertiary", icon=":material/restart_alt:"):
-                for q in questions:
-                    results.pop(q.qid, None)
-                    st.session_state.pop(f"quiz_in_{q.qid}", None)
-                st.rerun(scope="fragment")
+            st.button(
+                "처음부터 다시 풀기",
+                key=f"{key}_reset",
+                type="tertiary",
+                icon=":material/restart_alt:",
+                on_click=_reset,
+                args=(questions,),
+            )
         st.progress(len(done) / max(len(questions), 1))
 
     if len(done) == len(questions):
@@ -150,7 +176,7 @@ def quiz(questions: Sequence[Question], key: str) -> None:
             st.success("모든 문제를 맞혔습니다. 다음 강의로 넘어가도 좋습니다.", icon=":material/verified:")
         else:
             st.info(
-                f"{len(questions) - right}문제가 남았습니다. 틀린 문제의 해설을 읽고, 관련 section의 simulator로 "
+                f"{len(questions) - right}문제가 남았습니다. 틀린 문제의 해설을 읽고, 관련 주제의 실험으로 "
                 "돌아가 직접 확인해 보세요.",
                 icon=":material/replay:",
             )

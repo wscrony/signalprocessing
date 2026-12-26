@@ -8,6 +8,7 @@ import streamlit as st
 
 from lectures.lec01 import common as cm
 from sp import course, dsp, theme, ui
+from sp.handouts import course_downloads
 
 FIRST = course.lecture(1)
 POSTER = "assets/fourier/poster.jpg"
@@ -27,13 +28,13 @@ def _hero_demo() -> None:
         sl = slice(cm.ECG_MARGIN, -cm.ECG_MARGIN)
         snr = dsp.snr_db(s[sl], y[sl])
         if M == 1:
-            note = "Slider를 오른쪽으로 옮겨 보세요. 들쭉날쭉한 noise가 사라지기 시작합니다."
+            note = "심전도(ECG)를 측정한 예입니다. 슬라이더를 오른쪽으로 옮기면 잔잔한 잡음이 줄어듭니다."
         elif M <= 11:
-            note = f"Noise가 줄었습니다 (SNR {snr:.1f} dB). 조금 더 옮기면 어떻게 될까요?"
+            note = f"신호 대 잡음비(SNR)는 {snr:.1f} dB입니다. 더 많은 값을 평균 내면 뾰족한 봉우리는 어떻게 될까요?"
         else:
             note = (
-                f"Noise는 더 줄었지만 뾰족한 peak까지 주저앉았습니다 (SNR {snr:.1f} dB). "
-                "왜 그런지, 얼마가 가장 좋은지는 1강에서 다룹니다."
+                f"평균을 내면 잡음과 함께 뾰족한 봉우리도 낮아집니다. 신호 대 잡음비는 {snr:.1f} dB입니다. "
+                "1강에서 어떤 길이가 적절한지 비교합니다."
             )
         st.caption(note)
 
@@ -42,9 +43,14 @@ def _syllabus() -> str:
     rows = []
     for lec in course.LECTURES:
         if lec.ready:
-            title = f'<a href="{lec.url_path}" target="_self">{html.escape(lec.title)}</a>'
+            label = "신호 처리 입문" if lec.number == 1 else lec.short
+            title = f'<a href="{lec.url_path}" target="_self">{html.escape(label)}</a>'
+            title += f'<div class="sp-topic">{html.escape(lec.title)}</div>'
             topics = f'<div class="sp-topic">{html.escape(lec.topics)}</div>'
             state, cls = "공부할 수 있음", "open"
+            if lec.number > 1:
+                state = f'<a href="{lec.url_path}?watch=1" target="_self" aria-label="{lec.number}강 영상 보기">영상 13편</a>'
+
         else:
             title, topics, state, cls = html.escape(lec.title), "", "준비 중", ""
         rows.append(
@@ -53,7 +59,7 @@ def _syllabus() -> str:
         )
     return (
         '<table class="sp-syllabus sp-html"><thead><tr><th>강</th><th>제목</th>'
-        '<th class="d">원 강의 길이</th><th>상태</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table>"
+        '<th class="d">원 강의 길이</th><th>학습 자료</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table>"
     )
 
 
@@ -74,14 +80,19 @@ with right:
     _hero_demo()
 
 st.space("medium")
+with st.container(horizontal=True, vertical_alignment="center"):
+    st.page_link("lectures/lec02/page.py", label="2강 · 신호 처리의 역사", icon=":material/history_edu:")
+    st.page_link("lectures/lec07/page.py", label="7강 · 시스템의 성질", icon=":material/tune:")
+    st.page_link("lectures/lec11/page.py", label="11강 · 임펄스 응답", icon=":material/graphic_eq:")
+
 ui.heading("한 강의를 공부하는 순서")
 st.markdown(
-    "모든 강의 페이지는 같은 다섯 단계로 되어 있습니다. 순서대로 따라가면 됩니다.\n\n"
+    "먼저 강의 노트를 열어 예측을 적어 보세요. 2~14강에는 같은 계산을 코드로 확인할 파이썬 실습 노트북도 있습니다.\n\n"
     "1. **개념** 무엇을 왜 하는지 그림과 함께 읽습니다. 결론을 먼저 보고 세부로 들어갑니다.\n"
-    "2. **수식** 기호가 무엇을 뜻하는지부터 적고, 유도는 한 단계씩 그림과 함께 따라갑니다.\n"
-    "3. **Simulator** Slider를 움직여 식이 말하는 대로 되는지 확인합니다. 무엇을 해 볼지 안내가 붙어 있습니다.\n"
+    "2. **실험** 결과를 예상하고 슬라이더를 움직입니다. 그림에서 예상과 다른 점을 찾아보세요.\n"
+    "3. **수식** 기호가 무엇을 뜻하는지 확인하고, 계산을 한 단계씩 따라갑니다.\n"
     "4. **예제** 작은 숫자로 처음부터 끝까지 손으로 풉니다.\n"
-    "5. **확인 문제와 quiz** 바로 채점되고 해설이 나옵니다. 난이도는 중과 상입니다."
+    "5. **확인 문제와 종합 문제** 답을 채점하고 해설을 읽습니다. 틀렸다면 실험에서 조건 하나를 바꿔 확인하세요."
 )
 
 ui.heading("특별 시뮬레이터")
@@ -100,8 +111,9 @@ with words:
 ui.heading("강의 목록")
 st.markdown(
     f"순서는 Barry Van Veen 교수의 공개 강의 시리즈 [Introduction and Background]({course.PLAYLIST_URL})를 따릅니다. "
-    "강의 페이지는 한 강씩 추가됩니다."
+    "2~14강에는 강의마다 실험 영상 3편과 문제별 풀이 영상 10편이 있습니다. 강의 제목을 누르면 실험을 직접 할 수 있습니다."
 )
+course_downloads()
 st.html(_syllabus())
 
 ui.footer(

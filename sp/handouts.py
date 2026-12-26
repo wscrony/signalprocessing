@@ -28,3 +28,29 @@ def lecture_downloads(lecture: Lecture) -> None:
                     help=hint,
                     on_click="ignore",
                 )
+
+
+def course_downloads() -> None:
+    """Offer the two collected editions together with the combined NumPy lab."""
+    from sp.series import demo_book
+
+    with st.container(horizontal=True, gap="xsmall"):
+        for kind, label in (("notes", "전체 강의 노트"), ("solutions", "전체 정답과 풀이")):
+            path = _PDF_DIR / f"signal-processing-{kind}.pdf"
+            if path.is_file():
+                st.download_button(
+                    label + " PDF",
+                    path.read_bytes(),
+                    file_name=path.name,
+                    mime="application/pdf",
+                    on_click="ignore",
+                    icon=":material/download:",
+                )
+        st.download_button(
+            "2~14강 실습 노트북",
+            demo_book(),
+            file_name="signal-processing-practice.ipynb",
+            mime="application/x-ipynb+json",
+            on_click="ignore",
+            icon=":material/code:",
+        )
