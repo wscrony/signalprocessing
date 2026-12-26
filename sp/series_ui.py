@@ -11,7 +11,7 @@ from sp.captions import transcript
 from sp.handouts import lecture_downloads
 from sp.lesson import Lesson
 from sp.quick_checks import PYTHON_CHECKS
-from sp.series import ROOT, TERMS, Episode, demo_book, module, trace
+from sp.series import ROOT, TERMS, Episode, board, demo_book, module, trace
 from sp.source_topics import TOPICS
 
 SHARED = ROOT / "lectures/lec01"
@@ -92,12 +92,14 @@ def python_demo(n, i):
     with b:
         st.caption(f"{current}번째 줄 실행 결과")
         st.code(trace(n, i)[current - 1], language="text", wrap_lines=True)
+    st.info(board(n, i)["formulas"][current - 1], icon=":material/functions:")
     st.markdown(code[current - 1][1])
 
 
-def example(n, i):
+def example(n, i, *, with_paper=True):
     term, question, steps, _, blank = module(n, "walk").LABS[i - 1]
     ui.heading(term, "영상 예제")
+    st.code(board(n, i)["model"], language="text", wrap_lines=True)
     st.markdown(f"**{question}**")
     for j, line in enumerate(steps, 1):
         st.markdown(f"**{j}.** {line}")
@@ -105,15 +107,62 @@ def example(n, i):
         st.markdown("**Python · 한 줄씩 따라가기**")
         st.caption("영상의 고정 입력으로 미리 실행한 결과입니다. 값을 바꿀 때는 위의 실습 노트북을 이용하세요.")
         python_demo(n, i)
-    st.markdown(f"**노트 6쪽 · 필기 {i}**　{blank[0]}")
-    st.markdown("보기　" + "　 /　".join(blank[1].split()))
-    with st.expander("빈칸 풀이 보기", icon=":material/edit_note:"):
+    if with_paper:
+        paper(n, i)
+
+
+@st.fragment
+def paper(n, i):
+    blank = module(n, "walk").LABS[i - 1][-1]
+    item = board(n, i)
+    options = blank[1].split()
+    st.markdown(f"**노트 6쪽 · 필기 {i}**")
+    st.write(blank[0])
+    pick = st.radio(
+        "먼저 종이에 식을 적고 값을 골라 보세요.",
+        range(3),
+        index=None,
+        format_func=lambda j: f"{'ABC'[j]}　{options[j]}",
+        horizontal=True,
+        key=f"paper-{n}-{i}",
+    )
+    if pick is not None:
+        if pick == item["answer"]:
+            st.success(blank[0].replace("□", options[pick]))
+            st.write(blank[2])
+        else:
+            st.info("첫 단계부터 다시 확인하세요. " + item["working"][0])
+    with st.expander("계산 과정과 정답 확인"):
+        for j, line in enumerate(item["working"], 1):
+            st.write(f"{j}. {line}")
         st.write(blank[2])
     expr, prompt, result = PYTHON_CHECKS[n][i - 1]
     st.markdown("**Python으로 확인하기**　" + prompt)
     st.code(f"print({expr})", language="python")
     with st.expander("실행 결과와 비교하기"):
         st.write(result)
+
+
+def _apply_settings(values):
+    st.session_state.update(values)
+
+
+@st.fragment
+def replay(lesson, i):
+    n = lesson.number
+    item = board(n, i)
+    topic = lesson.topics[i - 1]
+    st.caption("버튼을 차례로 눌러 영상 속 설정을 불러오세요. 마지막 설정이 Python 예제와 같습니다.")
+    with st.container(horizontal=True, gap="xsmall"):
+        for j, step in enumerate(item["steps"]):
+            st.button(
+                f"{j}　{step['label']}",
+                key=f"preset-{n}-{i}-{j}",
+                on_click=_apply_settings,
+                args=(step["values"],),
+            )
+    with ui.sim(topic.lab_title, f"l{n:02}-p{i}"):
+        topic.lab()
 
 
 def _panel(ep, title, vtt):
@@ -141,6 +190,8 @@ def _panel(ep, title, vtt):
         f'<div class="guide-title"><h1><span>{ep.n:02}</span>{display}</h1>'
         f"<p>{ep.label}　·　{pages}　·　{duration}　·　한국어 AI 해설과 자막</p></div>"
     )
+    if ep.i <= 3:
+        st.caption("목차에서 Simulator 조작이나 원하는 Python 줄을 선택하세요. 영상 아래에서 같은 실험과 필기를 따라 할 수 있습니다.")
     with st.container(key=f"walkthrough-{tag}"):
         screen, side = st.columns([2.1, 1], gap="medium")
         with screen:
@@ -196,8 +247,12 @@ def watch(lesson: Lesson, i: int):
     downloads(n)
     if i <= 3:
         video_link(Episode(n, i + 3), f"확인 문제 {i} 풀이로 이동")
+        with st.expander("Simulator · 영상과 같은 조건으로 실험하기"):
+            replay(lesson, i)
+        with st.expander("노트 6쪽 · 빈칸 직접 채우기"):
+            paper(n, i)
         with st.expander("영상 속 예제와 Python 다시 보기"):
-            example(n, i)
+            example(n, i, with_paper=False)
     else:
         if i <= 12:
             quiz.ask(lesson.problems[i - 4])

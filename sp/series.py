@@ -105,3 +105,9 @@ def demo_book(n=None):
 def trace(number, index):
     path = ROOT / "lectures" / f"lec{number:02}" / "trace.json"
     return json.loads(path.read_text(encoding="utf-8"))[index - 1]
+
+
+def board(n, i):
+    """Teaching steps from the recorded lab. Keep widget values in their original types."""
+    data = json.loads((ROOT / "sp" / "board.json").read_text(encoding="utf-8"))
+    return data[Episode(n, i).slug]

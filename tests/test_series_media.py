@@ -74,3 +74,25 @@ def test_player_has_one_video_and_four_downloads(monkeypatch, n, i):
     assert not app.exception
     assert len(app.get("video")) == 1
     assert len(app.get("download_button")) == 4
+
+
+@pytest.mark.parametrize("n", range(2, 15))
+def test_lab_recording_matches_paper_and_code(n):
+    from sp.series import board
+
+    for i, (_, _, _, code, blank) in enumerate(module(n, "walk").LABS, 1):
+        plan = board(n, i)
+        vtt = Episode(n, i).stem.with_suffix(".ko.vtt").read_text(encoding="utf-8")
+        assert "NOTE Simulator · 직접 조작" in vtt
+        assert len(plan["steps"]) >= 3
+        for step in plan["steps"]:
+            assert step["label"] in vtt
+            assert step["values"].keys() == plan["steps"][0]["values"].keys()
+        assert plan["model"] in vtt
+        for j, ((line, _), formula) in enumerate(zip(code, plan["formulas"], strict=True), 1):
+            assert f"NOTE {j}행 · " in vtt
+            assert f"{line}  →  {formula}" in vtt
+        choice = plan["answer"]
+        after = vtt.split("NOTE 빈칸 풀이와 검산")[1]
+        assert all(calc in after for calc in plan["working"])
+        assert f"{'ABC'[choice]}  {blank[1].split()[choice]}" in after
