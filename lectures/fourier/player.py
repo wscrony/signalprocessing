@@ -86,10 +86,14 @@ def mark_prompts(sentences: str) -> str:
     )
 
 
-def watch(title: str, *, number: int | None = None, question: str = "", review: bool = False) -> None:
+def watch(
+    title: str, *, number: int | None = None, question: str = "", review: bool = False, winding: bool = False
+) -> None:
     """Load only this episode. The video contains captions, with a separate clickable WebVTT transcript."""
     folder = FILES if review else LESSONS
     stem = MEDIA / "guide" if number is None else folder / f"{number:02}"
+    if winding:
+        stem = MEDIA / "fourier-winding"
     video = stem.with_suffix(".mp4")
     subtitles = stem.with_suffix(".ko.vtt")
     if not video.is_file() or not subtitles.is_file():
@@ -99,7 +103,10 @@ def watch(title: str, *, number: int | None = None, question: str = "", review: 
         return
     vtt = subtitles.read_text(encoding="utf-8")
     sentences, duration = transcript(vtt)
-    if number is None:
+    if winding:
+        tag, kicker, prefix = "lab-winding", "FOURIER LAB &nbsp; / &nbsp; PYTHON", ""
+        cover, filename = "표본 여덟 개로<br>푸리에 변환 시작하기", "fourier-winding.ko.vtt"
+    elif number is None:
         tag, kicker, prefix = "fourier", "특별 시뮬레이터", ""
         cover, filename = "퓨리에 변환,<br>원에 감아 보기", "fourier.ko.vtt"
     else:
@@ -153,7 +160,7 @@ def watch(title: str, *, number: int | None = None, question: str = "", review: 
             if guided:
                 html = html.replace("</script>", (HERE / "writing.js").read_text(encoding="utf-8") + "</script>")
             art = (HERE / "wound.svg").read_text(encoding="utf-8")
-            if number:
+            if number or winding:
                 art = art.replace("#1b1730", "#66f4d9").replace("#c78f00", "#779ed3")
             st.html(
                 html.replace("1강 영상", f"{escape(title)} 영상")

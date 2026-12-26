@@ -72,6 +72,12 @@ def main() -> None:
                 url_path=FOURIER_PATH,
                 icon=":material/graphic_eq:",
             ),
+            st.Page(
+                "lectures/fourier/explorer.py",
+                title="푸리에 변환 실험실",
+                url_path="fourier-explorer",
+                icon=":material/waves:",
+            ),
         ],
     }
     st.navigation(pages).run()

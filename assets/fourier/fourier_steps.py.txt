@@ -1,0 +1,169 @@
+"""푸리에 변환 실습 | 배열을 한 칸씩 읽으며 주파수 찾기
+
+터미널에서 python3 fourier_steps.py 를 실행하세요. 추가 설치는 필요 없습니다.
+먼저 wind 함수의 for 문만 읽으세요. 나머지는 실행 결과와 함께 보면 됩니다.
+
+자료를 읽는 순서
+    n    배열의 인덱스. 0부터 시작합니다.
+    N    배열 길이. 1초를 8칸으로 나누면 표본 시각은 0, 1/8, ..., 7/8초입니다.
+    k    그 구간에서 검사할 회전 수. 구간이 T초라면 주파수는 k/T Hz입니다.
+
+종이에 오른쪽을 +가로, 위쪽을 +세로로 표시하세요.
+한 바퀴는 360도, 즉 2π 라디안입니다. 시계 방향은 각도가 줄어듭니다.
+"""
+
+from math import cos, degrees, pi, sin
+
+
+def wind(x, k, trace=False):
+    """주파수 한 칸을 계산합니다. trace=True이면 반복문 안의 값도 출력합니다."""
+    N = len(x)
+    sum_re = 0.0  # 가로 합
+    sum_im = 0.0  # 세로 합
+    if trace:
+        print(f"\nk = {k}   |   한 칸마다 시계 방향으로 {360 * k / N:g}도")
+        print(" n   x[n]    각도      단위 화살표        곱한 화살표           누적합")
+
+    for n in range(N):
+        # ① 매번 오른쪽에서 출발해 n번째 방향을 계산합니다.
+        # cos는 단위 화살표 끝의 가로 좌표, sin은 세로 좌표입니다.
+        theta = -2 * pi * k * n / N
+        u = cos(theta)
+        v = sin(theta)
+
+        # ② 두 좌표에 현재 값을 곱합니다. 음수면 뒤집히고 0이면 사라집니다.
+        re = x[n] * u
+        im = x[n] * v
+
+        # ③ 가로끼리, 세로끼리 더합니다.
+        sum_re += re
+        sum_im += im
+        if trace:
+            print(f"{n:2}  {x[n]:5g}  {round(degrees(theta)):5d}°    "
+                  f"{pair(u, v)}    {pair(re, im)}    {pair(sum_re, sum_im)}")
+
+    # Python의 complex(a, b)는 좌표 (a, b)를 a + bj라는 한 값으로 담습니다.
+    # j는 수학에서 쓰는 i와 같습니다. .real과 .imag로 좌표를 다시 꺼냅니다.
+    return complex(sum_re, sum_im)
+
+
+def pair(a, b):
+    """화면에서만 소수 둘째 자리로 반올림합니다. -0.00도 0.00으로 보입니다."""
+    return f"({round(a, 2) + 0.0:5.2f}, {round(b, 2) + 0.0:5.2f})"
+
+
+def dft(x):
+    """모든 k에 대해 위 반복문을 실행한 결과가 이산 푸리에 변환(DFT)입니다."""
+    X = []
+    for k in range(len(x)):
+        X.append(wind(x, k))
+    return X
+
+
+def restore(X):
+    """실수 신호를 복원합니다. 회전 방향을 바꾸고 N으로 한 번만 나눕니다."""
+    N = len(X)
+    y = []
+    for n in range(N):
+        total = 0.0
+        for k in range(N):
+            theta = 2 * pi * k * n / N
+            # (a, b)를 theta만큼 돌린 뒤 가로 좌표를 읽으면 a cosθ − b sinθ입니다.
+            a = X[k].real
+            b = X[k].imag
+            total += a * cos(theta) - b * sin(theta)
+        y.append(total / N)
+    return y
+
+
+def check(x, X):
+    """선택 실습. 복소수로 한 번 더 계산해 부호와 복원값을 검증합니다."""
+    from cmath import exp
+
+    N = len(x)
+    for k in range(N):
+        # 오일러 공식에 따라 exp(1j * θ)는 complex(cos(θ), sin(θ))입니다.
+        z = 0j
+        for n in range(N):
+            z += x[n] * exp(-2j * pi * k * n / N)
+        assert abs(z - X[k]) < 1e-9
+        # 실수 배열에서는 반대 방향의 결과가 켤레입니다. 세로 부호만 바뀝니다.
+        assert abs(X[(-k) % N] - X[k].conjugate()) < 1e-9
+
+    y = restore(X)
+    for n in range(N):
+        assert abs(x[n] - y[n]) < 1e-9
+    return y
+
+
+def main():
+    x = [1, 0, -1, 0, 1, 0, -1, 0]
+    N = len(x)
+    print("실험 1  |  1초 동안 모은 표본", x)
+    print("표에서 좌표는 (가로, 세로)입니다. n = 2인 줄을 비교해 보세요.")
+
+    for k in [1, 2]:
+        Xk = wind(x, k, trace=True)
+        # 평균은 x[n]이 0인 칸까지 포함합니다. N은 끝까지 8입니다.
+        C = Xk / N  # 크기 abs(C)는 원점에서 평균점까지의 거리입니다.
+        print(f"합 X[{k}] = {pair(Xk.real, Xk.imag)}"
+              f"   평균 C = {pair(C.real, C.imag)}   거리 = {abs(C):.2f}")
+
+    print("\nk = 1이면 0이 아닌 네 화살표가 오른쪽, 위, 왼쪽, 아래로 흩어집니다.")
+    print("k = 2, n = 2이면 각도가 −180도입니다. 왼쪽 (−1, 0)에 −1을 곱하면")
+    print("오른쪽 (1, 0)이 됩니다. 네 개가 모두 오른쪽이므로 합은 4, 평균은 4/8입니다.")
+
+    X = dft(x)
+    print("\nk                 ", list(range(N)))
+    print("평균의 크기 |X|/N  ", [round(abs(z) / N, 2) for z in X])
+    print("k = 6의 한 칸은 −270도입니다. +90도와 같은 방향이므로 k = −2와 같습니다.")
+    print("두 칸 k = 2, 6에 0.5씩 담겨 있습니다. 합치면 진폭 1인 코사인파가 됩니다.")
+    y = check(x, X)
+    print("역변환한 표본      ", [round(v) for v in y])
+
+    # 영상 5분 13초. 오른쪽으로 한 칸 밀고, 끝 칸은 맨 앞으로 보냅니다.
+    delayed = [x[-1]] + x[:-1]
+    print("\n한 칸 늦춘 배열", delayed)
+    C2 = wind(delayed, 2) / N
+    C6 = wind(delayed, 6) / N
+    print("k = 2 평균", pair(C2.real, C2.imag), "  k = 6 평균", pair(C6.real, C6.imag))
+    print("오른쪽을 보던 평균점이 아래로 왔지만 원점에서 거리는 그대로입니다.")
+    assert abs(C2 + 0.5j) < 1e-9 and abs(C6 - 0.5j) < 1e-9
+
+    print("\n실험 2  |  영상처럼 2π초 동안 5번과 7번 진동하는 사인파를 섞어 봅니다.")
+    N = 32
+    duration = 2 * pi  # 관측 시간(초). k번 진동의 실제 주파수는 k / duration Hz입니다.
+    x = []
+    low = []
+    for n in range(N):
+        t = duration * n / N
+        low.append(2 * sin(5 * t))
+        x.append(low[n] + 3 * sin(7 * t))
+    X = dft(x)
+    for k in [5, 6, 7]:
+        C = X[k] / N
+        # 실수 신호의 양·음 주파수 쌍을 한쪽에 모읍니다.
+        # 자기 자신과 짝이 되는 0번과 짝수 N의 N/2번은 두 배로 하지 않습니다.
+        print(f"k = {k}   평균 = {pair(C.real, C.imag)}   한쪽 진폭 = {2 * abs(C):.2f}")
+    check(x, X)
+    print("사인파는 이 예에서 아래쪽으로 남습니다. 가로만 읽으면 두 성분 모두 놓칩니다.")
+    print(f"5 rad/s = {5/duration:.3f} Hz,  7 rad/s = {7/duration:.3f} Hz")
+
+    # 영상 6분 22초. 실수 신호를 유지하려면 +7과 -7을 함께 지웁니다.
+    # Python에서 X[-7]은 뒤에서 7번째 원소, 즉 X[N - 7]을 뜻합니다.
+    edited = X.copy()
+    edited[7] = 0j
+    edited[-7] = 0j
+    restored = restore(edited)
+    errors = [abs(restored[n] - low[n]) for n in range(N)]
+    print("\n실험 3  |  ±7 rad/s를 지우고 역변환하기")
+    print("복원한 처음 8개  ", [round(v, 3) for v in restored[:8]])
+    print("원래 5 rad/s 신호", [round(v, 3) for v in low[:8]])
+    print("가장 큰 차이", max(errors))
+    assert max(errors) < 1e-9
+    print("\n두 배열에서 복소수 계산, 켤레 관계, 역변환을 모두 확인했습니다.")
+    print("직접 해 보기  |  실험 2의 진폭 3을 1로 바꾸면 어느 줄이 달라질까요? 실험 3의 복원 결과도 바뀔까요?")
+
+
+if __name__ == "__main__":
+    main()

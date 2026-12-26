@@ -1,0 +1,4263 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>푸리에 변환 실험실 · Fourier Transform</title>
+    <style>
+      :root {
+        --paper: #f6f8fb;
+        --card: #fff;
+        --ink: #15243a;
+        --muted: #56667b;
+        --sub: #62748a;
+        --stroke: #dce3eb;
+        --main: #1561bc;
+        --tint: #eaf3ff;
+        --subtle: #f2f6fa;
+        --info: #f1f7ff;
+        --good: #08765f;
+        --bad: #b53441;
+        --shadow: 0 4px 18px #253a5a08;
+        color-scheme: light;
+        font-family:
+          "Pretendard",
+          "IBM Plex Sans KR",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Apple SD Gothic Neo",
+          "Malgun Gothic",
+          Arial,
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+        letter-spacing: -0.022em;
+        word-break: keep-all;
+        line-height: 1.55;
+      }
+      :root[data-theme="dark"] {
+        --paper: #101622;
+        --card: #192333;
+        --ink: #f1f6ff;
+        --muted: #b1c1d7;
+        --sub: #a4b8d1;
+        --stroke: #2d3d51;
+        --main: #83baff;
+        --tint: #1e395d;
+        --subtle: #233144;
+        --info: #172c47;
+        --good: #57d9ba;
+        --bad: #ff99a2;
+        --shadow: none;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      p,
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        letter-spacing: inherit;
+        color: inherit;
+        accent-color: var(--main);
+      }
+      button,
+      select {
+        background: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        padding: 0;
+        gap: 7px;
+        cursor: pointer;
+        white-space: nowrap;
+        font-size: 14px;
+        line-height: 1.3;
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      button:not(:disabled):hover,
+      summary:hover {
+        color: var(--main);
+      }
+      button,
+      input,
+      summary,
+      a,
+      select {
+        -webkit-tap-highlight-color: transparent;
+      }
+      :focus-visible {
+        outline: 3px solid #599af0;
+        outline-offset: 3px;
+      }
+      button svg,
+      .takeaway svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.85;
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+      .wrap {
+        width: min(1180px, 92%);
+        margin: auto;
+      }
+      .brand,
+      .identity,
+      .actions,
+      #intro,
+      .row,
+      footer,
+      .dialogtop {
+        display: flex;
+        align-items: center;
+      }
+      .brand,
+      #intro,
+      footer,
+      .dialogtop {
+        justify-content: space-between;
+        gap: 14px;
+      }
+      header {
+        background: var(--card);
+        border-bottom: 1px solid var(--stroke);
+      }
+      .brand {
+        height: 70px;
+      }
+      .identity {
+        gap: 11px;
+      }
+      .logo {
+        width: 38px;
+        color: var(--main);
+      }
+      h1 {
+        font-size: 21px;
+        letter-spacing: -0.05em;
+        line-height: 1.2;
+      }
+      .en {
+        font:
+          500 15px/1.15 -apple-system,
+          BlinkMacSystemFont,
+          Arial,
+          sans-serif;
+        letter-spacing: 0;
+        color: var(--sub);
+        padding-left: 14px;
+        margin-left: 3px;
+        border-left: 1px solid var(--stroke);
+      }
+      .actions {
+        gap: 19px;
+        color: var(--muted);
+      }
+      .actions button {
+        height: 36px;
+      }
+      #theme {
+        width: 36px;
+        border: 1px solid var(--stroke);
+        border-radius: 50%;
+      }
+      nav {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 10px;
+      }
+      nav button {
+        height: 48px;
+        font-size: 15px;
+        color: var(--muted);
+        border-bottom: 3px solid transparent;
+        margin-bottom: -1px;
+        gap: 9px;
+      }
+      nav button span {
+        font-size: 12px;
+        font-family: Arial, sans-serif;
+        letter-spacing: 0.02em;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.8;
+      }
+      nav button[aria-current="step"] {
+        color: var(--main);
+        border-color: currentColor;
+        font-weight: 750;
+      }
+      nav button:hover {
+        background: var(--subtle);
+      }
+      #intro {
+        margin: 29px 0 20px;
+      }
+      h2 {
+        font-size: clamp(24px, 2.4vw, 32px);
+        line-height: 1.36;
+        letter-spacing: -0.05em;
+      }
+      #hint {
+        color: var(--muted);
+        font-size: 16px;
+        margin-top: 6px;
+      }
+      .lite {
+        color: var(--muted);
+        min-height: 36px;
+        padding: 5px 9px;
+      }
+      #sim,
+      .below {
+        border: 1px solid var(--stroke);
+        box-shadow: var(--shadow);
+        border-radius: 18px;
+        overflow: hidden;
+        background: var(--card);
+      }
+      .screen {
+        background: radial-gradient(ellipse at 28% 12%, #132944, transparent 76%), #0c192d;
+        color: #f4f7ff;
+        color-scheme: dark;
+      }
+      #stage {
+        height: clamp(345px, 31vw, 416px);
+        position: relative;
+      }
+      .plot {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #transport {
+        display: flex;
+        align-items: center;
+        gap: 17px;
+        border-top: 1px solid #26394f;
+        padding: 11px 24px;
+        background: #091629;
+      }
+      #transport button,
+      #speed {
+        color: #d4e1f0;
+        height: 32px;
+        min-width: 30px;
+      }
+      #transport button:hover {
+        color: #50e3c2;
+      }
+      #transport #play {
+        background: #f0f6ff;
+        color: #0c192d;
+        border-radius: 50%;
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+      }
+      #transport #play:hover {
+        background: #50e3c2;
+      }
+      #play svg {
+        fill: currentColor;
+        stroke-width: 1;
+      }
+      #speed {
+        padding: 0 5px;
+        border-radius: 6px;
+        border: 1px solid #38506a;
+        font: 500 13px system-ui;
+        background: #17273c;
+      }
+      input[type="range"] {
+        width: 100%;
+        height: 24px;
+        min-width: 0;
+        margin: 0;
+        cursor: pointer;
+        display: block;
+      }
+      #position {
+        flex: 1;
+        min-width: 32px;
+        appearance: none;
+        background: linear-gradient(90deg, #6fe7d1 var(--pos), #35485d var(--pos)) no-repeat center/100% 4px;
+        accent-color: #6fe7d1;
+      }
+      #position::-webkit-slider-thumb {
+        appearance: none;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: #f7fbff;
+        box-shadow: 0 0 0 4px #ffffff18;
+      }
+      #position::-moz-range-thumb {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: #f7fbff;
+        border: 0;
+      }
+      #tval {
+        font:
+          500 13px ui-monospace,
+          Menlo,
+          monospace;
+        min-width: 70px;
+        text-align: center;
+        color: #dce8f7;
+        white-space: nowrap;
+      }
+      body.zoom {
+        overflow: hidden;
+      }
+      .zoom #sim {
+        position: fixed;
+        inset: 0;
+        overflow-y: auto;
+        z-index: 4;
+        border: none;
+        border-radius: 0;
+      }
+      .zoom #stage {
+        height: max(390px, calc(100dvh - 285px));
+      }
+      #controls {
+        padding: 20px 25px;
+        display: grid;
+        gap: 18px;
+      }
+      .row {
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .controlTitle,
+      .slider {
+        font-size: 14px;
+        font-weight: 650;
+      }
+      .controlTitle {
+        margin-right: 5px;
+      }
+      .chip {
+        color: var(--muted);
+        padding: 8px 14px;
+        border: 1px solid var(--stroke);
+        border-radius: 9px;
+        min-height: 36px;
+        background: var(--card);
+        line-height: 1.35;
+      }
+      .chip:hover {
+        border-color: var(--main);
+      }
+      .chip[aria-pressed="true"],
+      .chip[aria-checked="true"] {
+        color: var(--main);
+        border-color: color-mix(in srgb, var(--main) 45%, transparent);
+        background: var(--tint);
+      }
+      .chip.audio,
+      .next {
+        color: #fff;
+        background: #175fba;
+        border-color: #175fba;
+      }
+      .chip.audio:not(:disabled):hover,
+      .next:not(:disabled):hover {
+        color: #fff;
+        background: #104e9b;
+      }
+      .chip.audio[aria-pressed="true"] {
+        background: #23537c;
+        color: #fff;
+      }
+      .push {
+        margin-left: auto;
+      }
+      .ctrlgrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+        gap: 18px 32px;
+        align-items: center;
+      }
+      .slider {
+        display: block;
+        min-width: 0;
+      }
+      .controlTitle {
+        margin-right: 5px;
+      }
+      .slider output,
+      .value {
+        float: right;
+        font:
+          600 14px/1.55 ui-monospace,
+          Menlo,
+          monospace;
+        color: var(--main);
+      }
+      .slider input {
+        margin-top: 3px;
+      }
+      .toggle {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        cursor: pointer;
+      }
+      .toggle input {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+      }
+      .takeaway {
+        display: flex;
+        gap: 10px;
+        background: var(--info);
+        padding: 14px 23px;
+        font-size: 15px;
+        line-height: 1.7;
+      }
+      .takeaway svg {
+        color: var(--main);
+        margin-top: 2px;
+        width: 21px;
+        height: 21px;
+      }
+      .takeaway b {
+        color: var(--main);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .below {
+        margin-top: 18px;
+        border-radius: 14px;
+      }
+      summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        cursor: pointer;
+        font-weight: 650;
+        font-size: 16px;
+        padding: 17px 24px;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      .plus {
+        margin-left: auto;
+      }
+      .plus:before {
+        content: "＋";
+        font-size: 19px;
+        color: var(--muted);
+      }
+      details[open] .plus:before {
+        content: "−";
+      }
+      .mathIcon {
+        font:
+          italic 21px Georgia,
+          serif;
+        color: var(--main);
+        letter-spacing: 0;
+      }
+      #explain,
+      .quiz {
+        font-size: 15px;
+        padding: 0 24px 22px;
+      }
+      #explain {
+        line-height: 1.8;
+        color: var(--muted);
+      }
+      #explain p + p {
+        margin-top: 9px;
+      }
+      .eq {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        flex-wrap: wrap;
+        background: var(--subtle);
+        border-radius: 9px;
+        padding: 12px 18px;
+        margin: 10px 0 14px;
+        font:
+          20px/1.6 Georgia,
+          "Times New Roman",
+          serif;
+        color: var(--ink);
+        letter-spacing: 0.005em;
+        overflow-wrap: anywhere;
+        word-break: normal;
+      }
+      .eq sub,
+      .eq sup {
+        font-size: 0.7em;
+      }
+      .quiz {
+        border-top: 1px solid var(--stroke);
+        padding-top: 20px;
+      }
+      .qhead {
+        color: var(--main);
+        font-size: 14px;
+        margin-right: 14px;
+      }
+      #choices {
+        margin-top: 12px;
+      }
+      #feedback:not(:empty) {
+        margin-top: 10px;
+      }
+      .correct {
+        color: var(--good);
+      }
+      .wrong {
+        color: var(--bad);
+      }
+      footer {
+        padding: 24px 0 54px;
+      }
+      footer button {
+        padding: 12px 18px;
+        border-radius: 10px;
+        color: var(--muted);
+      }
+      #count {
+        color: var(--sub);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      dialog {
+        width: min(540px, 92%);
+        border-radius: 18px;
+        border: 1px solid var(--stroke);
+        background: var(--card);
+        color: var(--ink);
+        padding: 26px;
+      }
+      dialog::backdrop {
+        background: #03132985;
+        backdrop-filter: blur(4px);
+      }
+      dialog h2 {
+        font-size: 23px;
+      }
+      dialog p {
+        font-size: 14px;
+        color: var(--muted);
+        margin: 7px 0 10px;
+      }
+      dialog article {
+        border-top: 1px solid var(--stroke);
+        margin-top: 20px;
+        padding-top: 16px;
+      }
+      dialog a {
+        color: var(--main);
+        text-decoration: none;
+      }
+      dialog a:hover {
+        text-decoration: underline;
+      }
+      dialog .chip {
+        font-size: 13px;
+        font-weight: 600;
+        padding: 7px 10px;
+      }
+      #close {
+        width: 32px;
+        height: 32px;
+      }
+      @media (max-width: 980px) {
+        .wrap {
+          width: 94%;
+        }
+        nav {
+          gap: 2px;
+        }
+        nav button {
+          font-size: 14px;
+          gap: 6px;
+        }
+        .brand {
+          height: 58px;
+        }
+        #intro {
+          margin: 20px 0 16px;
+        }
+        .ctrlgrid {
+          gap: 14px 20px;
+        }
+      }
+      @media (max-width: 820px) {
+        nav button {
+          flex-direction: column;
+          gap: 2px;
+          height: 54px;
+          font-size: 13px;
+        }
+        nav button span {
+          font-size: 11px;
+        }
+        #hint {
+          font-size: 15px;
+        }
+        #controls {
+          padding: 17px 18px;
+        }
+        .chip {
+          padding: 8px 11px;
+        }
+        .row {
+          gap: 8px;
+        }
+        .en {
+          display: none;
+        }
+      }
+      @media (max-width: 680px) {
+        .wrap {
+          width: calc(100% - 28px);
+        }
+        .identity,
+        .actions {
+          gap: 9px;
+        }
+        h1 {
+          font-size: 18px;
+        }
+        .logo {
+          width: 31px;
+        }
+        .actions button,
+        #reset {
+          font-size: 13px;
+          gap: 4px;
+        }
+        #theme {
+          width: 31px;
+          height: 31px;
+        }
+        nav.wrap {
+          width: 100%;
+          display: flex;
+          overflow-x: auto;
+          scrollbar-width: none;
+          padding: 0 10px;
+        }
+        nav button {
+          height: 43px;
+          padding: 0 11px;
+          flex-direction: row;
+          gap: 6px;
+          flex-shrink: 0;
+          margin-bottom: 0;
+        }
+        #intro {
+          position: relative;
+          display: block;
+        }
+        #intro h2 {
+          font-size: 22px;
+          margin-right: 61px;
+        }
+        #reset {
+          position: absolute;
+          top: -4px;
+          right: 0;
+          padding: 3px 0;
+        }
+        #hint {
+          font-size: 14px;
+          margin-top: 6px;
+        }
+        #stage {
+          height: 460px;
+        }
+        #transport {
+          gap: 9px;
+          padding: 10px 12px;
+        }
+        #transport #play {
+          width: 31px;
+          height: 31px;
+        }
+        #tval {
+          font-size: 11px;
+          min-width: 52px;
+        }
+        #speed {
+          padding: 0;
+          font-size: 12px;
+        }
+        #controls {
+          gap: 14px;
+          padding: 16px 14px;
+        }
+        #controls .controlTitle {
+          font-size: 13px;
+        }
+        .chip {
+          font-size: 13px;
+          min-height: 38px;
+          padding: 7px 10px;
+        }
+        .takeaway,
+        summary,
+        #explain,
+        .quiz {
+          padding: 14px;
+          font-size: 14px;
+        }
+        .takeaway {
+          gap: 7px;
+        }
+        #sim,
+        .below {
+          border-radius: 13px;
+        }
+        .qhead {
+          display: block;
+          margin-bottom: 5px;
+        }
+        #explain {
+          padding-top: 0;
+        }
+        .eq {
+          gap: 6px;
+          font-size: 17px;
+          padding: 10px 11px;
+        }
+        .eq span {
+          width: 100%;
+        }
+        footer button {
+          font-size: 13px;
+          padding: 11px 9px;
+        }
+        #count {
+          font-size: 12px;
+        }
+        .zoom #stage {
+          height: max(455px, calc(100dvh - 315px));
+        }
+        .push {
+          margin-left: 0;
+        }
+      }
+      @media (max-width: 380px) {
+        #sources svg {
+          display: none;
+        }
+        .wrap {
+          width: calc(100% - 18px);
+        }
+        #intro h2 {
+          font-size: 20px;
+        }
+        #transport {
+          gap: 6px;
+        }
+      }
+
+      @media (min-width: 681px) and (max-height: 880px) {
+        .brand {
+          height: 54px;
+        }
+        nav button {
+          height: 40px;
+        }
+        #intro {
+          margin: 16px 0 14px;
+        }
+        h2 {
+          font-size: 26px;
+        }
+        #hint {
+          font-size: 15px;
+          margin-top: 3px;
+        }
+        #stage {
+          height: clamp(280px, calc(100dvh - 415px), 390px);
+        }
+        #transport {
+          padding: 8px 20px;
+        }
+        #controls {
+          padding: 14px 21px;
+          gap: 12px;
+        }
+        .takeaway {
+          padding: 11px 20px;
+        }
+      }
+      @media (min-width: 681px) and (max-width: 820px) {
+        nav button {
+          height: 54px;
+        }
+      }
+      @media (min-width: 681px) and (max-height: 660px) {
+        .brand {
+          height: 47px;
+        }
+        .logo {
+          width: 31px;
+        }
+        h1 {
+          font-size: 18px;
+        }
+        #intro {
+          margin: 12px 0;
+        }
+        h2 {
+          font-size: 23px;
+        }
+      }
+      @media (min-width: 681px) and (max-width: 1010px) {
+        .win-presets {
+          gap: 5px;
+        }
+        .win-presets .chip {
+          padding: 7px 9px;
+        }
+      }
+      @media (min-width: 681px) and (max-width: 755px) {
+        .ctrlgrid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .ctrlgrid .chip {
+          padding-inline: 8px;
+          font-size: 13px;
+        }
+        .ctrlgrid .row {
+          gap: 6px;
+        }
+        .ctrlgrid:has(.paint-clear) {
+          grid-template-columns: 1.3fr 1fr;
+        }
+      }
+      .win-presets {
+        margin-top: 4px;
+      }
+      .row .row {
+        max-width: 100%;
+      }
+      @media (max-width: 680px) {
+        #controls .ctrlgrid {
+          grid-template-columns: 1fr;
+        }
+        #controls .slider {
+          padding-top: 1px;
+        }
+      }
+      @media (max-width: 480px) {
+        .ctrlgrid .slider:has(.toggle) {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .slider .toggle {
+          min-width: 101px;
+        }
+        .slider .toggle + output {
+          order: 2;
+          min-width: 42px;
+          text-align: right;
+          font-size: 13px;
+        }
+        .slider .toggle ~ input {
+          margin-top: 0;
+        }
+        #controls .ctrlgrid:has(.toggle) {
+          gap: 10px;
+        }
+        .quiz button {
+          max-width: 100%;
+          white-space: normal;
+        }
+      }
+      #chirpControls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 13px;
+        flex-wrap: wrap;
+      }
+      @media (max-width: 680px) {
+        .ctrlgrid .row {
+          row-gap: 7px;
+        }
+      }
+      #note strong {
+        color: var(--main);
+      }
+      #movieToggle {
+        color: var(--main);
+      }
+      #movieToggle:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      #windViews {
+        display: flex;
+        gap: 3px;
+        width: fit-content;
+        max-width: 100%;
+        background: var(--stroke);
+        border-radius: 11px;
+        padding: 3px;
+        margin: 0 0 13px;
+      }
+      #windViews button {
+        padding: 9px 18px;
+        border-radius: 8px;
+        color: var(--muted);
+      }
+      #windViews button[aria-selected="true"] {
+        background: var(--card);
+        color: var(--main);
+        box-shadow: 0 1px 4px #17273c14;
+      }
+      #windViews button:hover {
+        color: var(--main);
+      }
+      #controls:has(#spPython) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #controls .takeaway {
+        border-radius: 10px;
+      }
+      #spPython pre {
+        letter-spacing: 0;
+      }
+      #movieDialog {
+        width: min(980px, 95vw);
+        max-height: 94vh;
+        max-height: 94dvh;
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: 20px 24px;
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
+      }
+      #movieClose {
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: var(--subtle);
+      }
+      #movie {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16/9;
+        max-height: 59vh;
+        max-height: 59dvh;
+        object-fit: contain;
+        background: #091629;
+        margin: 14px auto;
+        border-radius: 11px;
+      }
+      #movieNav {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #movieNav button {
+        white-space: normal;
+        text-align: left;
+        justify-content: flex-start;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+      #movieNav button[aria-current="time"] {
+        color: var(--main);
+        border-color: var(--main);
+        background: var(--tint);
+      }
+      #movieNav span {
+        font:
+          600 12px ui-monospace,
+          Menlo,
+          monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      .movieLinks {
+        border-top: 1px solid var(--stroke);
+        padding-top: 13px;
+        margin-top: 16px;
+        font-size: 14px;
+        font-weight: 600;
+        column-gap: 20px;
+      }
+      @media (max-width: 680px) {
+        #movieDialog {
+          padding: 14px;
+        }
+        #movieTitle {
+          font-size: 18px;
+        }
+        #movieNav {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+          gap: 6px;
+        }
+        .movieLinks {
+          font-size: 13px;
+          column-gap: 12px;
+        }
+        .movieLinks button {
+          width: 100%;
+        }
+        #windViews {
+          width: 100%;
+          margin-bottom: 10px;
+        }
+        #windViews button {
+          flex: 1;
+          font-size: 13px;
+          padding: 8px 3px;
+        }
+        #controls:has(#spPython) .row {
+          gap: 6px;
+        }
+        #controls:has(#spPython) .chip {
+          padding: 7px 8px;
+        }
+        #controls .takeaway {
+          font-size: 13px;
+          padding: 11px 9px;
+        }
+      }
+      @media (max-width: 450px) {
+        .brand {
+          gap: 7px;
+        }
+        .actions:has(#movieToggle:not([hidden])) button svg:not(#theme svg) {
+          display: none;
+        }
+        .brand:has(#movieToggle:not([hidden])) .logo {
+          display: none;
+        }
+      }
+      @media (max-width: 355px) {
+        .actions {
+          gap: 6px;
+        }
+        .brand:has(#movieToggle:not([hidden])) h1 {
+          font-size: 16px;
+        }
+        .actions button {
+          font-size: 12px;
+        }
+        #controls:has(#spPython) [aria-label="표본 이동"] {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap brand">
+        <div class="identity">
+          <svg class="logo" viewBox="0 0 42 40" aria-hidden="true">
+            <path
+              d="M2 21Q9 -9 16 21T30 21T40 15"
+              stroke="currentColor"
+              stroke-width="3.1"
+              fill="none"
+              stroke-linecap="round"
+            />
+            <path
+              d="M2 25Q10 10 19 25T39 16"
+              stroke="#38bda9"
+              stroke-width="2.6"
+              fill="none"
+              stroke-linecap="round"
+            />
+          </svg>
+          <h1>푸리에 변환 실험실</h1>
+          <span class="en">Fourier Transform</span>
+        </div>
+        <div class="actions">
+          <button id="movieToggle" aria-haspopup="dialog" aria-controls="movieDialog" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" />
+              <path d="m10 8 6 4-6 4Z" /></svg
+            >입문 영상
+          </button>
+          <button id="sources" aria-haspopup="dialog" aria-controls="videos">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="3" />
+              <path d="m10 9 5 3-5 3Z" /></svg
+            >참고 영상
+          </button>
+          <button id="theme" aria-label="색상 테마 전환" title="색상 테마 전환"></button>
+        </div>
+      </div>
+      <nav aria-label="실험 순서" id="nav" class="wrap"></nav>
+    </header>
+    <main class="wrap">
+      <div id="intro">
+        <div>
+          <h2 id="question"></h2>
+          <p id="hint"></p>
+        </div>
+        <button id="reset" class="lite">
+          <svg viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a8.5 8.5 0 1 1 1 7" /></svg>초기화
+        </button>
+      </div>
+      <div id="windViews" role="tablist" aria-label="주파수 찾기 실험" hidden>
+        <button id="stepView" aria-controls="sim" role="tab">표본 8개로 시작</button>
+        <button id="curveView" aria-controls="sim" role="tab">연속 파형에 적용</button>
+      </div>
+      <section id="sim" aria-label="인터랙티브 실험">
+        <div class="screen">
+          <div id="stage"></div>
+          <div id="transport">
+            <button id="play"></button
+            ><input id="position" type="range" aria-label="재생 위치" min="0" max="10000" step="1" value="2500" />
+            <output id="tval" for="position"></output>
+            <select id="speed" aria-label="애니메이션 재생 배속">
+              <option value=".25">0.25×</option>
+              <option value=".5">0.5×</option>
+              <option selected value="1">1×</option>
+              <option value="2">2×</option>
+            </select>
+            <button id="expand" aria-label="실험 크게 보기" title="실험 크게 보기"></button>
+          </div>
+        </div>
+        <div id="controls"></div>
+        <div class="takeaway">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 18c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4M12 17v-5l-2-2m2 2 2-2" /></svg
+          ><span id="note" aria-live="polite"></span>
+        </div>
+      </section>
+      <section class="below">
+        <details id="math">
+          <summary><span class="mathIcon">ƒ𝑥</span>그림을 수식으로 읽기<span class="plus"></span></summary>
+          <div id="explain"></div>
+        </details>
+        <div class="quiz">
+          <b class="qhead">확인 문제</b><strong id="testTitle"></strong>
+          <div class="row" id="choices"></div>
+          <p id="feedback" aria-live="polite"></p>
+        </div>
+      </section>
+      <footer><button id="prev"></button><span id="count"></span><button class="next" id="next"></button></footer>
+    </main>
+    <dialog id="movieDialog" aria-labelledby="movieTitle" closedby="any">
+      <div class="dialogtop">
+        <h2 id="movieTitle">입문 영상 · 배열에서 푸리에 변환까지</h2>
+        <button id="movieClose" aria-label="입문 영상 닫기">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <video
+        controls
+        playsinline
+        preload="metadata"
+        src="fourier-winding.mp4"
+        id="movie"
+        aria-labelledby="movieTitle"
+      ></video>
+      <p role="status" class="wrong" id="movieError" hidden></p>
+      <div id="movieNav" role="group" aria-label="장면부터 재생"></div>
+      <div class="row movieLinks">
+        <a download href="fourier-winding.mp4">영상 ↓</a>
+        <a download href="fourier_steps.py">Python 실습 파일 ↓</a>
+        <a download href="fourier-winding.ko.vtt">한국어 자막 ↓</a>
+        <button class="chip audio push" id="moviePractice">표본 8개로 직접 계산하기 →</button>
+      </div>
+    </dialog>
+    <dialog id="videos" aria-labelledby="vt">
+      <div class="dialogtop">
+        <h2 id="vt">참고 영상</h2>
+        <button id="close" aria-label="닫기">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <p>시간을 누르면 해당 장면부터 YouTube에서 열립니다.</p>
+      <div id="refs"></div>
+    </dialog>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const tau = Math.PI * 2,
+        sin = Math.sin,
+        cos = Math.cos,
+        clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
+        fmt = (x, n = 2) => (Math.abs(x) < 0.5 * 10 ** -n ? 0 : x).toFixed(n).replace("-", "−");
+      const mint = "#50e3c2",
+        amber = "#ffbc66",
+        lilac = "#ae9cff",
+        rose = "#ff8296",
+        white = "#f3f8ff",
+        gray = "#a9bfd4",
+        grid = "#263c54",
+        axis = "#516982",
+        series = [mint, amber, lilac];
+      const svg = (d) => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
+      const speaker = svg("M3 9h4l5-4v14l-5-4H3zM16 8q3 4 0 8M19 5q6 7 0 14");
+      const btn = (id, label, extra = "") =>
+        '<button class="chip ' + extra + '" id="' + id + '">' + label + "</button>";
+      const group = (label, items, name = "group") =>
+        '<div class="row" role="group" aria-label="' +
+        label +
+        '"><span class="controlTitle">' +
+        label +
+        "</span>" +
+        items.map((x, i) => btn(name + i, x)).join("") +
+        "</div>";
+      const slider = (id, title, min, max, step, val, unit = "") =>
+        '<label class="slider">' +
+        title +
+        '<output id="' +
+        id +
+        'Val">' +
+        val +
+        unit +
+        '</output><input type="range" id="' +
+        id +
+        '" aria-label="' +
+        title +
+        '" min="' +
+        min +
+        '" max="' +
+        max +
+        '" step="' +
+        step +
+        '" value="' +
+        val +
+        '"></label>';
+      function pressed(id, b) {
+        $(id).setAttribute("aria-pressed", String(b));
+      }
+      function selectSet(n, k, name = "group") {
+        for (let j = 0; j < n; j++) pressed(name + j, j === k);
+      }
+      function canvas(el) {
+        const box = el.getBoundingClientRect(),
+          w = box.width,
+          h = box.height,
+          r = Math.min(devicePixelRatio || 1, 3);
+        const W = Math.round(w * r),
+          H = Math.round(h * r);
+        if (el.width !== W || el.height !== H) {
+          el.width = W;
+          el.height = H;
+        }
+        const ctx = el.getContext("2d");
+        ctx.setTransform(r, 0, 0, r, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        return { ctx, w, h };
+      }
+      function plot(title) {
+        $("stage").innerHTML = '<canvas class="plot" role="img"></canvas>';
+        const el = $("stage").firstChild;
+        el.setAttribute("aria-label", title);
+        return el;
+      }
+      function pointer(el, callback) {
+        el.style.touchAction = "none";
+        el.style.cursor = "crosshair";
+        const fire = (e, first) => {
+          const b = el.getBoundingClientRect();
+          callback(e.clientX - b.left, e.clientY - b.top, first);
+          invalidate();
+        };
+        el.onpointerdown = (e) => {
+          if (!e.isPrimary) return;
+          el.setPointerCapture(e.pointerId);
+          fire(e, true);
+        };
+        el.onpointermove = (e) => {
+          if (el.hasPointerCapture(e.pointerId)) fire(e, false);
+        };
+      }
+      function pen(el) {
+        const { ctx: c, w, h } = canvas(el),
+          small = matchMedia("(max-width:680px)").matches;
+        function stroke(color, width = 1, dash = []) {
+          c.strokeStyle = color;
+          c.lineWidth = width;
+          c.setLineDash(dash);
+          c.stroke();
+          c.setLineDash([]);
+        }
+        function line(x, y, u, v, color = grid, width = 1, dash = []) {
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(u, v);
+          stroke(color, width, dash);
+        }
+        function arc(x, y, r, color, width = 1, a = 0, b = tau, dash = []) {
+          c.beginPath();
+          c.arc(x, y, Math.max(0, r), a, b);
+          stroke(color, width, dash);
+        }
+        function dot(x, y, r, color = white, halo = false) {
+          if (halo) {
+            dot(x, y, r + 5, color + "30");
+            dot(x, y, r + 1.5, "#0b1b30");
+          }
+          c.beginPath();
+          c.arc(x, y, r, 0, tau);
+          c.fillStyle = color;
+          c.fill();
+        }
+        function arrow(x, y, u, v, color, width = 2.4) {
+          const a = Math.atan2(v - y, u - x),
+            L = Math.hypot(v - y, u - x);
+          if (L < 0.5) return;
+          const s = Math.min(10, L * 0.45);
+          line(x, y, u - s * 0.6 * cos(a), v - s * 0.6 * sin(a), color, width);
+          c.beginPath();
+          c.moveTo(u, v);
+          c.lineTo(u - s * cos(a - 0.42), v - s * sin(a - 0.42));
+          c.lineTo(u - s * cos(a + 0.42), v - s * sin(a + 0.42));
+          c.closePath();
+          c.fillStyle = color;
+          c.fill();
+        }
+        function label(str, x, y, color = gray, size = 12, align = "left", weight = 500, mono = false) {
+          c.font =
+            weight +
+            " " +
+            size +
+            "px " +
+            (mono
+              ? "ui-monospace,Menlo,monospace"
+              : '-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif');
+          c.fillStyle = color;
+          c.textAlign = align;
+          c.textBaseline = "middle";
+          c.fillText(str, x, y);
+        }
+        function title(str, x, y) {
+          label(str, x, y, white, small ? 14 : 16, "left", 700);
+        }
+        function curve(f, color, width = 2, n = 500, dash = [], glow = 0) {
+          c.beginPath();
+          for (let i = 0; i <= n; i++) {
+            const [x, y] = f(i / n);
+            if (!i) c.moveTo(x, y);
+            else c.lineTo(x, y);
+          }
+          if (glow) {
+            c.shadowBlur = glow;
+            c.shadowColor = color + "80";
+          }
+          stroke(color, width, dash);
+          c.shadowBlur = 0;
+        }
+        function mesh(x, y, W, H, n = 6, m = 4) {
+          for (let i = 0; i <= n; i++) line(x + (W * i) / n, y, x + (W * i) / n, y + H);
+          for (let i = 0; i <= m; i++) line(x, y + (H * i) / m, x + W, y + (H * i) / m);
+          line(x, y + H / 2, x + W, y + H / 2, axis);
+        }
+        function plane(x, y, r) {
+          for (let j = 1; j <= 4; j++) arc(x, y, (r * j) / 4, j === 4 ? axis : grid, 1);
+          for (let j = 1; j < 8; j++)
+            if (j !== 4) {
+              let a = (j * Math.PI) / 8;
+              line(x - r * cos(a), y - r * sin(a), x + r * cos(a), y + r * sin(a), grid);
+            }
+          line(x - r - 7, y, x + r + 7, y, axis);
+          line(x, y - r - 6, x, y + r + 6, axis);
+          label("Re", x + r - 7, y + 14, gray, 11, "right");
+          label("Im", x + 9, y - r + 7, gray, 11);
+        }
+        return { c, w, h, small, stroke, line, arc, dot, arrow, label, title, curve, mesh, plane };
+      }
+      // The two audio lessons play only the test signals made by the user.
+      // Use a common clock and ramp gains, so toggling a component never resets its phase.
+      let audioCtx,
+        voices = [],
+        stopTimer,
+        activeBtn = null;
+      function silence() {
+        clearTimeout(stopTimer);
+        for (const { src, g } of voices) {
+          let now = audioCtx.currentTime;
+          g.gain.setTargetAtTime(0, now, 0.008);
+          src.stop(now + 0.06);
+        }
+        voices = [];
+        if (activeBtn) {
+          activeBtn.innerHTML = activeBtn.dataset.label;
+          activeBtn.setAttribute("aria-pressed", "false");
+          activeBtn = null;
+        }
+      }
+      function sound(button, tones) {
+        const stop = activeBtn === button;
+        silence();
+        if (stop) return;
+        try {
+          audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+          audioCtx.resume();
+          const t = audioCtx.currentTime + 0.02;
+          voices = tones.map(([freq, amp]) => {
+            const src = audioCtx.createOscillator(),
+              g = audioCtx.createGain();
+            src.frequency.value = freq;
+            g.gain.value = 0;
+            g.gain.setTargetAtTime(0.065 * amp, t, 0.012);
+            src.connect(g).connect(audioCtx.destination);
+            src.start(t);
+            return { src, g };
+          });
+          activeBtn = button;
+          button.dataset.label = button.innerHTML;
+          button.innerHTML = svg("M6 6h12v12H6z") + "정지";
+          button.setAttribute("aria-pressed", "true");
+          stopTimer = setTimeout(silence, 4500);
+        } catch {
+          silence();
+          $("note").textContent =
+            "이 브라우저에서 소리를 재생할 수 없습니다. 소리 재생이 허용된 브라우저에서 열어 주세요.";
+        }
+      }
+      function adjustTones(amps) {
+        voices.forEach(({ g }, i) => g.gain.setTargetAtTime(0.065 * amps[i], audioCtx.currentTime, 0.012));
+      }
+
+      function mixLab({ controls, note }) {
+        const el = plot("세 파동을 같은 시각에서 더한 합성파와 각 주파수의 진폭");
+        const names = ["도", "미", "솔"],
+          sets = [
+            [260, 330, 390],
+            [1, 2, 3],
+            [2, 3, 5],
+          ];
+        let mode = 0,
+          flat = false,
+          amps = [1, 0.75, 0.5],
+          on = [true, true, true],
+          scrub,
+          peaks = [];
+        controls.innerHTML =
+          '<div class="row">' +
+          group("입력 신호", ["도 · 미 · 솔", "1 · 2 · 3 Hz", "2 · 3 · 5 Hz"]) +
+          '<div class="row push">' +
+          btn("flatten", "파형 겹치기") +
+          btn("hear", speaker + "소리 듣기", "audio") +
+          '</div></div><div class="ctrlgrid">' +
+          series
+            .map(
+              (s, j) =>
+                '<div class="slider"><label class="toggle"><input type="checkbox" id="on' +
+                j +
+                '" checked style="accent-color:' +
+                ["#159e88", "#dc831f", "#8c72e2"][j] +
+                '"><span id="wave' +
+                j +
+                '"></span></label><output id="amp' +
+                j +
+                'Val"></output><input id="amp' +
+                j +
+                '" type="range" min="0" max="1" step=".05" style="accent-color:' +
+                ["#159e88", "#dc831f", "#8c72e2"][j] +
+                '"></div>',
+            )
+            .join("") +
+          "</div>";
+        const A = (j) => (on[j] ? amps[j] : 0);
+        const freq = () => sets[mode],
+          unit = () => (mode ? 1 : 0.02);
+        function update() {
+          selectSet(3, mode);
+          pressed("flatten", flat);
+          const active = [];
+          for (let j = 0; j < 3; j++) {
+            $("wave" + j).textContent = (mode ? "" : names[j] + " · ") + freq()[j] + " Hz";
+            $("amp" + j).setAttribute("aria-label", freq()[j] + " Hz 진폭");
+            $("amp" + j).value = amps[j];
+            $("on" + j).checked = on[j];
+            $("amp" + j + "Val").textContent = on[j] ? fmt(amps[j]) : "꺼짐";
+            if (A(j) > 0) active.push(j);
+          }
+          $("hear").disabled = !active.length;
+          if (!active.length) silence();
+          if (activeBtn) $("hear").dataset.label = speaker + (mode ? "100배로 듣기" : "소리 듣기");
+          else $("hear").innerHTML = speaker + (mode ? "100배로 듣기" : "소리 듣기");
+          adjustTones([A(0), A(1), A(2)]);
+          const n = active.length;
+          $("hint").textContent = mode
+            ? "주파수와 진폭은 어떻게 다를까요? 봉우리를 위아래로 끌어 파형의 높이와 반복 횟수를 비교하세요."
+            : "소리를 들으며 ‘미’를 꺼 보세요. 흰색 합성파와 주파수 그래프에서 무엇이 바뀌나요?";
+          note.innerHTML =
+            n === 0
+              ? "모든 성분을 꺼서 파형이 0이 됐습니다. 한 성분만 켜서 순수한 파동을 확인해 보세요."
+              : "<b>주파수 성분 " +
+                n +
+                "개</b>를 더한 파형입니다. " +
+                (mode
+                  ? "소리를 들을 때만 주파수를 100배 높입니다. 그래프의 단위는 그대로입니다."
+                  : n === 3
+                    ? "미를 끄면 330 Hz 봉우리만 사라지고, 나머지 두 봉우리의 높이는 그대로입니다."
+                    : "켜진 성분은 " +
+                      active.map((i) => freq()[i] + " Hz").join(", ") +
+                      "입니다. 진폭을 바꾸면 봉우리 높이가 바뀝니다.");
+          invalidate();
+        }
+        for (let j = 0; j < 3; j++) {
+          $("group" + j).onclick = () => {
+            silence();
+            mode = j;
+            on = [true, true, true];
+            update();
+          };
+          $("on" + j).onchange = (e) => {
+            on[j] = e.target.checked;
+            if (on[j] && !amps[j]) amps[j] = 0.5;
+            update();
+          };
+          $("amp" + j).oninput = (e) => {
+            amps[j] = +e.target.value;
+            on[j] = true;
+            update();
+          };
+        }
+        $("flatten").onclick = () => {
+          flat = !flat;
+          $("flatten").textContent = flat ? "파형 나누기" : "파형 겹치기";
+          update();
+        };
+        $("hear").onclick = (e) =>
+          sound(
+            e.currentTarget,
+            freq().map((f, i) => [f * (mode ? 100 : 1), A(i)]),
+          );
+        let action = -1;
+        pointer(el, (x, y, start) => {
+          if (!scrub) return;
+          if (start) {
+            action = peaks.reduce(
+              (best, p, i) =>
+                Math.abs(x - p.x) < (best < 0 ? 22 : Math.abs(x - peaks[best].x)) && y > p.y0 - 15 && y < p.y1 + 5
+                  ? i
+                  : best,
+              -1,
+            );
+          }
+          if (action >= 0) {
+            let p = peaks[action];
+            amps[action] = Math.round(clamp((p.y1 - y) / (p.y1 - p.y0)) * 20) / 20;
+            on[action] = true;
+            update();
+          } else if (y <= scrub.h && x < scrub.w) {
+            seek((x - scrub.left - scrub.shift * clamp(1 - (y - scrub.top) / scrub.depth)) / scrub.length);
+          }
+        });
+        function draw(p) {
+          const { w, h, c, small, line, dot, title, label, curve, mesh, stroke } = pen(el);
+          const side = small ? 17 : 27,
+            split = small ? w : Math.round(w * 0.665),
+            bottom = small ? h * 0.615 : h;
+          const f = freq(),
+            T = unit(),
+            height = (u, i) => A(i) * sin(tau * f[i] * T * u),
+            sum = (u) => height(u, 0) + height(u, 1) + height(u, 2);
+          title("시간 영역", side, 28);
+          label("파동의 합", side + (small ? 75 : 88), 29, gray, 12);
+          if (!small) line(split, 24, split, h - 24, "#30445b");
+          else line(side, bottom, w - side, bottom, "#30445b");
+          const left = small ? 59 : 86,
+            shift = flat ? 0 : split * (small ? 0.1 : 0.155),
+            length = split - left - shift - side,
+            top = flat ? bottom * 0.365 : bottom * 0.22;
+          const depth = flat ? bottom * 0.37 : bottom * 0.527,
+            amp = (flat ? 0.082 : 0.058) * bottom,
+            dy = depth / 3;
+          const X = (i, u) => left + length * u + shift * (1 - i / 3),
+            Y = (i) => top + dy * i;
+          scrub = { h: bottom, w: split, left, shift, length, top, depth };
+          if (flat) {
+            mesh(left, top - bottom * 0.18, length, bottom * 0.36, 8, 4);
+            line(left, Y(3), X(3, 1), Y(3), axis);
+          } else {
+            for (let k = 0; k <= 20; k++) {
+              let x0 = X(0, k / 20),
+                x3 = X(3, k / 20);
+              line(x0, Y(0), x3, Y(3), k % 5 === 0 ? "#39526c" : "#233a54");
+            }
+            for (let j = 0; j <= 12; j++)
+              line(X(j / 4, 0), Y(j / 4), X(j / 4, 1), Y(j / 4), j % 4 === 0 ? axis : "#233a54");
+          }
+          line(X(0, p), Y(0) - amp - 8, X(0, p), Y(0), "#aec5da80", 1, [3, 4]);
+          line(X(0, p), Y(0), X(3, p), Y(3), "#aec5da99", 1.2, [3, 4]);
+          for (let i = 0; i <= 3; i++) {
+            const j = i === 3 ? 3 : 2 - i,
+              row = flat && i < 3 ? 0 : i,
+              color = i === 3 ? white : series[j];
+            const value = (u) => (i === 3 ? sum(u) : height(u, j));
+            const at = (u) => [X(row, u), Y(row) - amp * value(u)];
+            const muted = i !== 3 && !A(j);
+            if (!flat || i === 3) {
+              const name = i === 3 ? "합성파" : f[j] + " Hz";
+              label(name, X(i, 0) - 12, Y(i), muted ? "#7691a9" : color, small ? 11 : 14, "right", 650);
+            } else label(f[j] + " Hz", left - 9, top + (i - 1) * 23, color, small ? 11 : 13, "right", 650);
+            if (muted) continue;
+            if (!flat && i < 3) {
+              c.beginPath();
+              c.moveTo(X(i, 0), Y(i));
+              for (let k = 0; k <= 480; k++) c.lineTo(...at(k / 480));
+              c.lineTo(X(i, 1), Y(i));
+              c.closePath();
+              c.fillStyle = color + "19";
+              c.fill();
+            }
+            curve(at, color, i === 3 ? 2.8 : 2.1, 600, [], i === 3 ? 9 : 6);
+            let [px, py] = at(p);
+            line(px, Y(row), px, py, color, 1.5);
+            dot(px, py, small ? 3 : 4, color, true);
+          }
+          if (!small)
+            for (let k = 0; k < 5; k++)
+              label(
+                k === 4 ? (mode ? "1 s" : "20 ms") : String(k * (mode ? 0.25 : 5)),
+                X(3, k / 4),
+                bottom - 18,
+                gray,
+                12,
+                "center",
+              );
+          else label(mode ? "1 s" : "20 ms", X(3, 1), bottom - 12, gray, 11, "right");
+          const sx = small ? side : split + side,
+            sy = small ? bottom : 0;
+          title(!small && w < 890 ? "주파수 영역 (Hz)" : "주파수 영역", sx, sy + (small ? 21 : 28));
+          if (small || w >= 890) label("한쪽 진폭", sx + (small ? 86 : 101), sy + (small ? 22 : 29), gray, 12);
+          const l = sx + 31,
+            r = w - side - 5,
+            b = h - (small ? 28 : 55),
+            a = sy + (small ? 62 : 78),
+            width = r - l;
+          const lo = mode ? 0 : 200,
+            hi = mode === 1 ? 4 : mode === 2 ? 6 : 450;
+          for (let j = 0; j <= 4; j++) {
+            const y = b - ((b - a) * j) / 4;
+            line(l, y, r, y, j ? grid : axis);
+            if (j % 2 === 0) label((j / 4).toFixed(1), l - 9, y, gray, 11, "right");
+          }
+          peaks = [];
+          for (let j = 0; j < 3; j++) {
+            const x = l + (width * (f[j] - lo)) / (hi - lo),
+              y = b - A(j) * (b - a),
+              color = series[j];
+            peaks.push({ x, y0: a, y1: b });
+            line(x, a, x, b, "#38506a", 1, [2, 4]);
+            if (A(j)) {
+              const g = c.createLinearGradient(0, y, 0, b);
+              g.addColorStop(0, color + "40");
+              g.addColorStop(1, color + "03");
+              c.fillStyle = g;
+              c.fillRect(x - 10, y, 20, b - y);
+              line(x, y, x, b, color, 4);
+              dot(x, y, 5, color, true);
+              label(fmt(A(j)), x, y - 17, color, width < 185 ? 10 : small ? 11 : 14, "center", 650, true);
+            } else dot(x, y, 4, axis);
+            label(
+              !small && w < 890 ? f[j] : f[j] + " Hz",
+              x,
+              b + 18,
+              A(j) ? color : gray,
+              small || w < 890 ? 11 : 13,
+              "center",
+              650,
+            );
+          }
+          if (!small) label("봉우리를 위아래로 드래그", l + width / 2, h - 15, gray, 12, "center");
+        }
+        update();
+        return { draw, time: (p) => (mode ? fmt(p, 3) + " s" : fmt(20 * p, 1) + " ms") };
+      }
+
+      function rotationLab({ controls, note }) {
+        const el = plot("회전하는 점의 가로 좌표와 세로 좌표를 시간에 따라 그린 코사인파와 사인파");
+        let f = 2,
+          amp = 1,
+          phase = 0,
+          sign = 1,
+          geom;
+        controls.innerHTML =
+          '<div class="row">' +
+          group("회전 방향", ["반시계 ↺", "시계 ↻"]) +
+          btn("quarter", "¼바퀴 전진", "push") +
+          btn("origin", "출발점으로") +
+          '</div><div class="ctrlgrid">' +
+          slider("freq", "회전 주파수", 1, 5, 1, 2, " Hz") +
+          slider("rad", "반지름", 0.1, 1.5, 0.1, 1) +
+          slider("phase", "시작 각도", -180, 180, 5, 0, "°") +
+          "</div>";
+        function update() {
+          selectSet(2, sign < 0 ? 1 : 0);
+          f = +$("freq").value;
+          amp = +$("rad").value;
+          phase = +$("phase").value;
+          $("freqVal").textContent = f + " Hz";
+          $("radVal").textContent = fmt(amp, 1);
+          $("phaseVal").textContent = phase + "°";
+          note.innerHTML =
+            "점이 1초에 <b>" +
+            f +
+            "바퀴</b> 돕니다. 한 바퀴는 <b>" +
+            fmt(1 / f, 3) +
+            "초</b>, 각속도는 <b>" +
+            (sign < 0 ? "−" : "") +
+            2 * f +
+            "π rad/s</b>입니다. 반지름을 바꾸면 파동의 높이만 달라집니다.";
+          invalidate();
+        }
+        ["freq", "rad", "phase"].forEach((id) => ($(id).oninput = update));
+        $("group0").onclick = () => {
+          sign = 1;
+          update();
+        };
+        $("group1").onclick = () => {
+          sign = -1;
+          update();
+        };
+        $("quarter").onclick = () => seek((progress + 0.25 / f) % 1);
+        $("origin").onclick = () => seek(0);
+        pointer(el, (x, y) => {
+          const { cx, cy, r, left, width } = geom;
+          if (Math.hypot(x - cx, y - cy) <= r + 10) {
+            const angle = sign * (Math.atan2(cy - y, x - cx) / tau - phase / 360);
+            seek((Math.floor((progress % 1) * f) + (((angle % 1) + 1) % 1)) / f);
+          } else if (x >= left) seek((x - left) / width);
+        });
+        function draw(p) {
+          const { w, h, small, c, arc, plane, arrow, label, title, dot, line, curve, mesh } = pen(el);
+          const cx = small ? w / 2 : w * 0.226,
+            cy = small ? h * 0.26 : h * 0.52,
+            r = Math.min(small ? w * 0.26 : w * 0.175, small ? h * 0.177 : h * 0.325),
+            R = (r * amp) / 1.5;
+          const theta = (t) => sign * tau * f * t + (phase * tau) / 360,
+            a = theta(p),
+            dx = R * cos(a),
+            dy = -R * sin(a);
+          title("복소평면", small ? 15 : 24, 25);
+          plane(cx, cy, r);
+          arc(cx, cy, R, "#7698b9", 1.2, 0, tau, [4, 4]);
+          const xi = cx + dx,
+            yi = cy + dy;
+          line(cx, cy, xi, cy, mint, 3);
+          line(cx, cy, cx, yi, amber, 3);
+          line(xi, cy, xi, yi, amber, 1.5, [4, 4]);
+          line(cx, yi, xi, yi, mint, 1.5, [4, 4]);
+          arrow(cx, cy, xi, yi, white, 2);
+          dot(xi, yi, 4, white, true);
+          const end = a - sign * 0.24;
+          curve(
+            (t) => [cx + R * cos(end - sign * 0.64 * (1 - t)), cy - R * sin(end - sign * 0.64 * (1 - t))],
+            white,
+            1.8,
+            30,
+          );
+          arrow(
+            cx + R * cos(end - 0.13 * sign),
+            cy - R * sin(end - 0.13 * sign),
+            cx + R * cos(end),
+            cy - R * sin(end),
+            white,
+            1.7,
+          );
+          label(
+            "θ = " + fmt((a / tau) * 360, 0) + "°",
+            cx,
+            small ? h * 0.48 : h - 22,
+            white,
+            13,
+            "center",
+            550,
+            true,
+          );
+          const left = small ? 35 : w * 0.48,
+            width = w - left - (small ? 18 : 37),
+            top = small ? h * 0.518 : 12,
+            each = (h - top - (small ? 13 : 18)) / 2;
+          geom = { cx, cy, r, left, width };
+          if (!small) line(w * 0.428, 24, w * 0.428, h - 24, "#30445b");
+          [cos, sin].forEach((fn, i) => {
+            const y = top + each * i,
+              C = i ? amber : mint,
+              y0 = y + 34,
+              H = each - 47,
+              M = y0 + H / 2,
+              Y = (t) => M - (H / 3) * amp * fn(theta(t));
+            label(
+              i ? "세로 좌표  ·  A sin θ" : "가로 좌표  ·  A cos θ",
+              left,
+              y + 15,
+              C,
+              small ? 13 : 15,
+              "left",
+              650,
+            );
+            label((i ? "Im = " : "Re = ") + fmt(amp * fn(a)), left + width, y + 15, C, 13, "right", 600, true);
+            mesh(left, y0, width, H, 4, 2);
+            curve((t) => [left + t * width, Y(t)], C + "78", 1.6);
+            curve((t) => [left + t * p * width, Y(t * p)], C, 2.5);
+            line(left + p * width, y0, left + p * width, y0 + H, white + "90", 1, [3, 4]);
+            dot(left + p * width, Y(p), 4, C, true);
+            label("0", left - 10, M, gray, 11, "right");
+            if (i)
+              for (let k = 0; k <= 4; k++)
+                label(k === 4 ? "1 s" : k / 4, left + (width * k) / 4, y0 + H + 16, gray, 11, "center");
+          });
+        }
+        update();
+        return { draw };
+      }
+      function pairLab({ controls, note }) {
+        const el = plot("양의 주파수와 음의 주파수의 회전 방향, 관찰자와의 상대 속도, 합성 벡터와 평균");
+        let q = 3,
+          phase = 0;
+        controls.innerHTML =
+          '<div class="row">' +
+          group("관찰자 회전", ["−3 Hz", "정지", "+2 Hz", "+3 Hz"]) +
+          btn("toSin", "사인파로 바꾸기", "push") +
+          '</div><div class="ctrlgrid">' +
+          slider("observer", "관찰자 주파수", -5, 5, 1, 3, " Hz") +
+          slider("angle", "코사인파 시작 위상", -180, 180, 5, 0, "°") +
+          "</div>";
+        function update() {
+          q = +$("observer").value;
+          phase = +$("angle").value;
+          selectSet(4, [-3, 0, 2, 3].indexOf(q));
+          $("observerVal").textContent = (q > 0 ? "+" : "") + q + " Hz";
+          $("angleVal").textContent = phase + "°";
+          $("toSin").textContent = phase === -90 ? "코사인파로 바꾸기" : "사인파로 바꾸기";
+          note.innerHTML =
+            Math.abs(q) === 3
+              ? "<b>" +
+                (q === 3 ? "+" : "−") +
+                "3 Hz 화살표가 멈춥니다.</b> 다른 화살표는 1초에 6바퀴 돌아 평균이 0입니다. 남은 크기는 0.5이고, 방향은 " +
+                (q === 3 ? phase : -phase) +
+                "°입니다."
+              : "<b>1초 평균은 0입니다.</b> 두 화살표 모두 정수 바퀴를 돌아 각자 상쇄됩니다. 관찰자를 +3 Hz와 −3 Hz로 번갈아 돌려 보세요.";
+          invalidate();
+        }
+        [-3, 0, 2, 3].forEach(
+          (v, i) =>
+            ($("group" + i).onclick = () => {
+              $("observer").value = v;
+              update();
+            }),
+        );
+        $("observer").oninput = $("angle").oninput = update;
+        $("toSin").onclick = () => {
+          $("angle").value = phase === -90 ? 0 : -90;
+          update();
+        };
+        function draw(p) {
+          const { w, h, small, line, title, plane, arrow, dot, curve, label, arc } = pen(el);
+          const r = Math.min(small ? w * 0.195 : w * 0.125, small ? h * 0.145 : h * 0.263),
+            phi = (phase * tau) / 360;
+          const at = (j, t) => {
+            let a = tau * ((j ? -3 : 3) - q) * t + (j ? -phi : phi);
+            return [0.5 * cos(a), 0.5 * sin(a)];
+          };
+          const point = (x, y, A, S = r) => [x + S * A[0], y - S * A[1]];
+          const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+          for (let i = 0; i < 3; i++) {
+            const last = i === 2,
+              x = small ? (last ? w / 2 : w * (i ? 0.745 : 0.255)) : (w * (i + 0.5)) / 3,
+              y = small ? (last ? h * 0.743 : h * 0.24) : h * 0.5,
+              R = last ? r : r * 0.83;
+            let v = (i ? -3 : 3) - q,
+              col = last ? white : i ? lilac : mint;
+            const head = last ? "두 벡터의 합" : i ? "−3 Hz  ↻" : "+3 Hz  ↺";
+            label(head, x, small ? (last ? h * 0.53 : 25) : 32, col, small ? 14 : 17, "center", 700);
+            plane(x, y, R);
+            if (!last) {
+              let pt = point(x, y, at(i, p), 2 * R);
+              if (v)
+                for (let k = 1; k <= 24; k++)
+                  dot(
+                    ...point(x, y, at(i, p - k / (36 * Math.abs(v))), 2 * R),
+                    2.4 - k * 0.063,
+                    col +
+                      Math.round(220 - k * 8)
+                        .toString(16)
+                        .padStart(2, "0"),
+                  );
+              arrow(x, y, ...pt, col, 3);
+              dot(...pt, 4, col, true);
+              const text = v === 0 ? "정지  ·  0 Hz" : (v > 0 ? "+" : "") + v + " Hz";
+              label(text, x, small ? h * 0.43 : h - 38, col, small ? 14 : 16, "center", 650);
+              if (!small) label((i ? "−3" : "3") + " − (" + q + ")", x, h - 17, gray, 12, "center");
+            } else {
+              const a = at(0, p),
+                b = at(1, p),
+                s = add(a, b),
+                e = point(x, y, a),
+                t = point(x, y, s);
+              curve((u) => point(x, y, add(at(0, u), at(1, u))), white + "70", 1.45, 800);
+              arrow(x, y, ...e, mint, 2.7);
+              arrow(...e, ...t, lilac, 2.7);
+              dot(...t, 3.5, white, true);
+              const m = q === 3 ? at(0, 0) : q === -3 ? at(1, 0) : [0, 0];
+              const mean = point(x, y, m);
+              line(x, y, ...mean, amber, 2, [3, 3]);
+              dot(...mean, 5, amber, true);
+              label(
+                "●  1초 평균  " + fmt(m[0]) + (m[1] < -1e-8 ? " − " : " + ") + fmt(Math.abs(m[1])) + "i",
+                x,
+                h - 26,
+                amber,
+                small ? 13 : 14,
+                "center",
+                650,
+              );
+            }
+            if (i < 2 && (!small || i === 0))
+              label(i ? "=" : "+", small ? w / 2 : (w * (i + 1)) / 3, y, gray, 24, "center");
+          }
+        }
+        update();
+        return { draw };
+      }
+
+      // Average an exponential over one displayed interval.
+      // u counts turns, not radians. sinc(u) includes the phase from starting at t=0.
+      function turnMean(u, N = 0) {
+        if (Math.abs(u) < 1e-12) return [1, 0];
+        const x = u * Math.PI,
+          s = sin(x) / x;
+        if (N) {
+          // Exact geometric sum. Here |u| < N for every preset.
+          const length = sin(x) / (N * sin(x / N)),
+            angle = x * (1 - 1 / N);
+          return [length * cos(angle), length * sin(angle)];
+        }
+        return [s * cos(x), s * sin(x)];
+      }
+      function coefficient(parts, q, N = 0) {
+        let re = 0,
+          im = 0;
+        for (const [a, f, b] of parts)
+          for (const s of [-1, 1]) {
+            const [x, y] = turnMean(s * f - q, N),
+              u = 0.5 * a * cos(b),
+              v = 0.5 * a * sin(s * b);
+            re += u * x - v * y;
+            im += v * x + u * y;
+          }
+        return [re, im];
+      }
+      function windLab({ controls, note }) {
+        const el = plot("파형의 높이만큼 회전 화살표를 늘려 그린 경로와 평균점, 검사 주파수에 따른 평균의 크기");
+        let N = 0,
+          mode = 0,
+          q = 1,
+          level = 2,
+          view = 0,
+          parts = [],
+          bounds,
+          scanning = false,
+          last = 0,
+          scanStart = 0;
+        const presets = ["5 + 7 rad/s", "5 rad/s", "3 Hz + 직류", "2 + 3 Hz", "상수 1"];
+        const unit = () => (mode <= 1 ? " rad/s" : " Hz"),
+          duration = () => (mode <= 1 ? tau : 1);
+        const range = () => (mode <= 1 ? 10 : 6);
+        controls.innerHTML =
+          '<div class="row">' +
+          group("신호", presets) +
+          btn("sample", "32개 화살표 더하기", "push") +
+          '</div><div class="ctrlgrid wind-controls"><div>' +
+          slider("probe", "검사 주파수", 0, 10, 0.01, 1) +
+          '<div class="row" id="stops"></div></div><div id="gainWrap">' +
+          slider("level", "5 rad/s 진폭", 0, 3, 0.1, 2) +
+          "</div><div>" +
+          group("세로축", ["크기", "실수", "허수"], "axis") +
+          "</div></div>";
+        const mean = (v) => {
+          const z = coefficient(parts, v, N);
+          return view ? z[view - 1] : Math.hypot(...z);
+        };
+        function update() {
+          pressed("sample", N > 0);
+          $("sample").textContent = N ? "연속 곡선으로 보기" : "32개 화살표 더하기";
+          $("hint").textContent = N
+            ? "32개 표본에서 얻은 화살표를 각각 32로 나눠 이어 붙였습니다. 마지막 끝점이 주황색 평균점과 일치합니다."
+            : [
+                "1 → 5 → 7 순서로 검사 주파수를 바꿔 보세요. 주황색 점은 같은 시간 간격으로 찍은 모든 점의 평균입니다.",
+                "1 rad/s로 감은 꽃잎 모양과 5 rad/s로 감은 원을 비교하세요. 원의 중심은 어느 쪽으로 움직이나요?",
+                "검사 주파수 0 Hz와 3 Hz를 번갈아 선택하면서 직류 성분만 조절해 보세요.",
+                "2 Hz와 3 Hz의 봉우리를 찾아보세요. 2 Hz 진폭을 바꾸면 어느 봉우리만 달라질까요?",
+                "회전하지 않을 때와 한 바퀴 돌 때를 비교하세요. 모든 점을 더하면 어느 쪽에 값이 남나요?",
+              ][mode];
+          q = +$("probe").value;
+          level = +$("level").value;
+          const sine = -Math.PI / 2;
+          parts = [
+            [
+              [level, 5, sine],
+              [3, 7, sine],
+            ],
+            [[level, 5, sine]],
+            [
+              [1, 3, 0],
+              [level, 0, 0],
+            ],
+            [
+              [level, 2, 0],
+              [1, 3, 0],
+            ],
+            [[1, 0, 0]],
+          ][mode];
+          $("probeVal").textContent = fmt(q) + unit();
+          $("levelVal").textContent = fmt(level, 1);
+          selectSet(5, mode);
+          selectSet(3, view, "axis");
+          for (const k of $("stops").querySelectorAll("[data-speed]"))
+            k.setAttribute("aria-pressed", +k.dataset.speed === q ? "true" : "false");
+          const z = coefficient(parts, q, N),
+            R = Math.hypot(...z);
+          if (!scanning) {
+            note.innerHTML =
+              "<b>평균의 크기 " +
+              fmt(R, 3) +
+              "</b>　" +
+              (R < 1e-7
+                ? mode === 4
+                  ? "상수는 0 Hz에서만 평균이 남습니다. 0 Hz를 눌러 보세요."
+                  : mode < 2 && !level
+                    ? mode
+                      ? "진폭이 0이라 모든 점이 원점에 있습니다. 진폭을 올려 보세요."
+                      : "5 rad/s 성분을 껐습니다. 7 rad/s에서 남은 성분을 확인하세요."
+                    : "서로 반대 방향의 기여가 상쇄됩니다. " +
+                      (mode < 2
+                        ? "5 rad/s로 바꾸고 주황색 점이 아래로 이동하는지 보세요."
+                        : "검사 주파수를 신호 성분에 맞춰 보세요.")
+                : !Number.isInteger(q)
+                  ? "정수 바퀴를 채우지 못한 성분도 평균에 남을 수 있습니다. 5단계에서 관측 시간을 바꿔 보세요."
+                  : q === 0
+                    ? "회전하지 않으면 신호 자체의 평균인 직류 성분이 남습니다."
+                    : "진폭 " +
+                      fmt(2 * R, 1) +
+                      "의 " +
+                      (mode < 2 ? "사인파는 음의 허수 방향으로" : "코사인파는 양의 실수 방향으로") +
+                      " 진폭의 절반을 남깁니다. " +
+                      (mode < 2
+                        ? "세로축을 실수로 바꾸면 이 값이 보이지 않습니다."
+                        : "다음 단계에서 절반이 되는 이유를 살펴봅니다."));
+          }
+          invalidate();
+        }
+        function stop() {
+          scanning = false;
+          $("auto").textContent = "자동 탐색";
+          pressed("auto", false);
+        }
+        function setFreq(x) {
+          stop();
+          $("probe").value = x;
+          update();
+        }
+        function preset(k) {
+          mode = k;
+          selectSet(5, k);
+          $("gainWrap").hidden = k === 4;
+          $("gainWrap").innerHTML = slider(
+            "level",
+            ["5 rad/s 진폭", "5 rad/s 진폭", "직류 성분", "2 Hz 진폭", "상수"][k],
+            0,
+            3,
+            0.1,
+            [2, 1, 1, 1, 1][k],
+          );
+          $("probe").max = range();
+          $("probe").value = k === 4 ? 0 : 1;
+          const stops = [
+            [1, 5, 7],
+            [1, 3, 5],
+            [0, 1, 3],
+            [1, 2, 3],
+            [0, 1, 2],
+          ][k];
+          $("stops").innerHTML =
+            stops.map((i) => '<button class="chip" data-speed="' + i + '">' + i + "</button>").join("") +
+            btn("auto", "자동 탐색");
+          for (const b of $("stops").querySelectorAll("[data-speed]")) b.onclick = () => setFreq(+b.dataset.speed);
+          $("auto").onclick = () => {
+            if (scanning) {
+              stop();
+              update();
+              return;
+            }
+            scanning = true;
+            scanStart = performance.now();
+            last = 0;
+            $("auto").textContent = "탐색 정지";
+            pressed("auto", true);
+            note.innerHTML =
+              "검사 주파수를 천천히 올립니다. <b>주황색 평균점</b>이 원점에서 멀어질 때 그래프에 봉우리가 생깁니다.";
+            invalidate();
+          };
+          $("level").oninput = update;
+          stop();
+          update();
+        }
+        $("sample").onclick = () => {
+          N = N ? 0 : 32;
+          update();
+        };
+        presets.forEach((_, k) => ($("group" + k).onclick = () => preset(k)));
+        for (let k = 0; k < 3; k++)
+          $("axis" + k).onclick = () => {
+            view = k;
+            update();
+          };
+        $("probe").oninput = () => {
+          stop();
+          update();
+        };
+        pointer(el, (x, y) => {
+          if (!bounds) return;
+          let { X, W, a, b, l, t, tw, th } = bounds;
+          if (y >= a - 10 && y <= b + 20 && x >= X - 16) {
+            let v = clamp((x - X) / W) * range();
+            if (Math.abs(v - Math.round(v)) < 0.085) v = Math.round(v);
+            setFreq(v);
+          } else if (x >= l - 10 && x <= l + tw + 10 && y >= t - 8 && y <= t + th + 8) seek((x - l) / tw);
+        });
+        function draw(p) {
+          if (scanning) {
+            const now = performance.now();
+            if (now - last > 32) {
+              last = now;
+              const s = (now - scanStart) / 1320;
+              const k = Math.floor(s),
+                u = s - k;
+              $("probe").value = k + clamp(u / 0.68);
+              if (k >= range()) stop();
+              update();
+            }
+          }
+          const { w, h, small, c, plane, line, curve, dot, label, title, mesh, arrow } = pen(el),
+            rmax = range();
+          const mid = w * 0.48,
+            cx = small ? w / 2 : w * 0.253,
+            cy = small ? h * 0.402 : h * 0.516,
+            r = small ? Math.min(h * 0.184, w * 0.29) : Math.min(h * 0.363, w * 0.182);
+          const l = small ? 34 : mid + 40,
+            t = small ? 36 : h < 320 ? 43 : 51,
+            tw = w - l - (small ? 22 : 32),
+            th = small ? h * 0.121 : h < 320 ? h * 0.22 : h * 0.255;
+          const X = l,
+            W = tw,
+            a = small ? h * 0.709 : h * 0.618,
+            b = h - 34;
+          bounds = { X, W, a, b, l, t, tw, th };
+          const get = (u) => parts.reduce((sum, [A, f, ph]) => sum + A * cos(tau * f * u + ph), 0);
+          const max = Math.max(
+            0.25,
+            parts.reduce((s, [a]) => s + Math.abs(a), 0),
+          );
+          const xy = (u) => {
+            const R = (get(u) * r) / max;
+            return [cx + R * cos(tau * q * u), cy - R * sin(tau * q * u)];
+          };
+          const z = coefficient(parts, q, N);
+          const sx = X + (W * q) / rmax;
+          if (!small) line(mid, 22, mid, h - 22, "#30445b");
+          title("입력 파형", l, small ? 19 : 27);
+          label(
+            [
+              fmt(level, 1) + " sin(5t) + 3 sin(7t)",
+              fmt(level, 1) + " sin(5t)",
+              fmt(level, 1) + " + cos(6πt)",
+              fmt(level, 1) + " cos(4πt) + cos(6πt)",
+              "x(t) = 1",
+            ][mode],
+            l + tw,
+            small ? 19 : 27,
+            mint,
+            small ? 11 : 14,
+            "right",
+          );
+          mesh(l, t, tw, th, 4, 2);
+          if (q > 0)
+            for (let j = 1; j < q; j++) line(l + (tw * j) / q, t, l + (tw * j) / q, t + th, "#728ba2", 1, [2, 4]);
+          const wave = (u) => [l + tw * u, t + th * (0.5 - (0.46 * get(u)) / max)];
+          curve(wave, mint, 2, 660);
+          if (!N) {
+            line(l + p * tw, t, l + p * tw, t + th, white + "c0", 1.3);
+            dot(...wave(p), 3.8, white, true);
+          }
+          if (!small) {
+            label("0", l, t + th + 14);
+            label(mode < 2 ? "2π s" : "1 s", l + tw, t + th + 14, gray, 12, "right");
+            if (q > 1 && h > 310) label("점선 간격 = 한 바퀴", l + tw / 2, t + th + 14, gray, 12, "center");
+          }
+          if (!small) title(N ? "표본 벡터의 합 ÷ 32" : "복소평면에 감기", 25, 27);
+          label(
+            "● 평균점",
+            small ? 14 : mid - 25,
+            small ? cy - r + 11 : 27,
+            amber,
+            13,
+            small ? "left" : "right",
+            650,
+          );
+          plane(cx, cy, r);
+          if (N) {
+            const current = Math.min(N - 1, Math.floor(p * N));
+            const sums = [[0, 0]];
+            let span = 0.0001;
+            for (let k = 0; k < N; k++) {
+              const u = k / N,
+                v = get(u) / N;
+              const next = [sums[k][0] + v * cos(tau * q * u), sums[k][1] + v * sin(tau * q * u)];
+              sums.push(next);
+              span = Math.max(span, Math.hypot(...next));
+              dot(...wave(u), k === current ? 4 : 2.2, k === current ? amber : white);
+            }
+            const pos = ([x, y]) => [cx + (r * x) / span, cy + (r * y) / span];
+            for (let k = 0; k < N; k++) {
+              arrow(
+                ...pos(sums[k]),
+                ...pos(sums[k + 1]),
+                k <= current ? mint : "#897cc7",
+                k === current ? 3 : 1.6,
+              );
+            }
+            dot(...pos(sums[current + 1]), 3.4, white, true);
+            dot(...pos(sums[N]), 5, amber, true);
+            if (!small) label("자동 확대", 25, h - 20, gray, 11);
+          } else {
+            curve(xy, "#689abf90", 1.45, 1300);
+            const gradient = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+            gradient.addColorStop(0, lilac);
+            gradient.addColorStop(0.45, "#68c5ff");
+            gradient.addColorStop(1, mint);
+            curve(xy, gradient, 1.65, 1600);
+            const point = xy(p);
+            curve((u) => xy(p * u), "#c9ffef91", 1.4, 900);
+            line(cx, cy, cx + r * cos(tau * q * p), cy - r * sin(tau * q * p), white + "8a", 1.3, [3, 4]);
+            arrow(cx, cy, ...point, white, 2.4);
+            dot(...point, 3, white, true);
+          }
+          const m = [cx + (r * z[0]) / max, cy - (r * z[1]) / max];
+          if (!N) {
+            line(cx, cy, ...m, amber, 2.5);
+            dot(...m, 5, amber, true);
+          }
+          label(
+            "C = " + fmt(z[0]) + (z[1] < -1e-6 ? " − " : " + ") + fmt(Math.abs(z[1])) + " i",
+            cx,
+            small ? cy + r + 17 : h - 20,
+            amber,
+            small ? 12 : 14,
+            "center",
+            600,
+            true,
+          );
+          title(["평균의 크기", "평균의 실수부", "평균의 허수부"][view], X, a - 23);
+          label(fmt(q) + unit(), X + W, a - 23, amber, 13, "right", 600);
+          const scale =
+            Math.ceil(
+              Math.max(0.6, ...Array.from({ length: 241 }, (_, i) => Math.abs(mean((i * rmax) / 240)))) * 11,
+            ) / 10;
+          const fy = (y) => (view ? (a + b) / 2 - ((y / scale) * (b - a)) / 2 : b - (y / scale) * (b - a));
+          mesh(X, a, W, b - a, rmax, 4);
+          label("0", X - 7, fy(0), gray, 11, "right");
+          label(fmt(scale, 1), X - 7, a, gray, 11, "right");
+          if (view) label(fmt(-scale, 1), X - 7, b, gray, 11, "right");
+          line(X, fy(0), X + W, fy(0), axis);
+          for (let i = 0; i <= rmax; i++) label(String(i), X + (i * W) / rmax, b + 17, gray, 11, "center");
+          curve((u) => [X + W * u, fy(mean(u * rmax))], lilac, 2.25, 520);
+          line(sx, a, sx, b, amber, 1.3, [4, 4]);
+          dot(sx, fy(mean(q)), 4, amber, true);
+        }
+        preset(0);
+        return {
+          draw,
+          time: (p) => (N ? Math.min(N - 1, Math.floor(p * N)) + 1 + " / 32" : fmt(p * duration(), 3) + " s"),
+          busy: () => scanning,
+          stop,
+        };
+      }
+
+      // One sample per iteration. Keep the two real accumulators visible before
+      // introducing the compact complex notation X[k] = sx + i sy.
+      function steppingLab({ stage, controls, note }) {
+        const inputs = [
+          [1, 0, -1, 0, 1, 0, -1, 0],
+          [0, 1, 0, -1, 0, 1, 0, -1],
+        ];
+        const N = 8,
+          bins = [1, 2, 6],
+          names = ["코사인", "사인"];
+        let k = 2,
+          kind = 0,
+          index = 0,
+          rows = [],
+          shown = "",
+          hit = null;
+        const el = document.createElement("canvas");
+        el.className = "plot";
+        el.setAttribute("role", "img");
+        stage.replaceChildren(el);
+        const local = (id) => controls.querySelector("#" + id);
+        const number = (v) => fmt(v, 3).replace(/\.?0+$/, "") || "0";
+        const pair = (v) => "(" + number(v[0]) + ", " + number(v[1]) + ")";
+        const at = (p) => clamp(Math.floor(p * N), 0, N - 1);
+
+        controls.innerHTML =
+          '<div class="row">' +
+          '<div class="row" role="group" aria-label="표본 이동">' +
+          btn("spPrev", "← 이전") +
+          btn("spNext", "다음 →", "audio") +
+          btn("spFlip", "n = 2") +
+          btn("spEnd", "끝까지") +
+          '</div><div class="row push">' +
+          group("검사", ["k = 1", "k = 2", "k = 6"], "spBin") +
+          "</div>" +
+          "</div>" +
+          '<div class="row">' +
+          group("입력", names, "spSignal") +
+          '<span style="color:var(--muted);font-size:13px">2 Hz · 1초에 8개 표본</span>' +
+          '<button type="button" class="chip push" id="spSource" aria-controls="spPython" aria-expanded="true">Python 코드 접기</button>' +
+          "</div>" +
+          '<div id="spPython" style="display:flex;flex-wrap:wrap;align-items:center;gap:16px 26px;background:var(--subtle);padding:14px;border-radius:10px;min-width:0">' +
+          '<pre id="spCode" style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;min-width:0;flex:1 1 315px;font:13px/1.6 ui-monospace,Menlo,monospace;color:var(--ink)"></pre>' +
+          '<div style="flex:1 1 250px;min-width:0"><strong id="spIndex" style="font-size:14px;color:var(--main)"></strong>' +
+          '<pre id="spVars" style="font:13px/1.7 ui-monospace,Menlo,monospace;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere"></pre>' +
+          '<p style="font-size:13px;color:var(--muted)">좌표는 (가로, 세로) 순서입니다. 가로가 a, 세로가 b이면 수학에서는 a + bi, Python에서는 complex(a, b)로 씁니다. 수학의 i와 Python의 1j는 제곱하면 −1이 되는 같은 수입니다. 마지막 반복을 마친 (sum_re, sum_im)이 푸리에 변환의 k번 값입니다. 두 좌표를 각각 8로 나누면 평균점입니다.</p></div>' +
+          "</div>";
+
+        function compute() {
+          const x = inputs[kind];
+          let sx = 0,
+            sy = 0;
+          rows = x.map((value, n) => {
+            const theta = (-tau * k * n) / N;
+            const u = [cos(theta), sin(theta)],
+              v = [value * u[0], value * u[1]];
+            sx += v[0];
+            sy += v[1];
+            return { n, value, theta, u, v, total: [sx, sy], c: [sx / N, sy / N] };
+          });
+          bins.forEach((b, i) => local("spBin" + i).setAttribute("aria-pressed", String(k === b)));
+          names.forEach((_, i) => local("spSignal" + i).setAttribute("aria-pressed", String(kind === i)));
+          local("spCode").textContent = [
+            "from math import pi, cos, sin",
+            "x = [" + x.join(", ") + "]",
+            "N, k = len(x), " + k,
+            "sum_re = sum_im = 0",
+            "for n in range(N):",
+            "    theta = -2*pi*k*n/N",
+            "    u = cos(theta)",
+            "    v = sin(theta)",
+            "    re = x[n] * u",
+            "    im = x[n] * v",
+            "    sum_re += re",
+            "    sum_im += im",
+            "print(sum_re/N, sum_im/N)",
+          ].join("\n");
+          // Live values are rendered from the unrounded state used for the arrows.
+          shown = "";
+          invalidate();
+        }
+        function go(j) {
+          index = clamp(j, 0, N - 1);
+          seek((index + 0.5) / N);
+          invalidate();
+        }
+        local("spPrev").onclick = () => go(index - 1);
+        local("spNext").onclick = () => go(index + 1);
+        local("spFlip").onclick = () => go(2);
+        local("spEnd").onclick = () => go(N - 1);
+        bins.forEach(
+          (b, i) =>
+            (local("spBin" + i).onclick = () => {
+              k = b;
+              compute();
+              go(index);
+            }),
+        );
+        names.forEach(
+          (_, i) =>
+            (local("spSignal" + i).onclick = () => {
+              kind = i;
+              compute();
+              go(index);
+            }),
+        );
+        local("spSource").onclick = () => {
+          const box = local("spPython"),
+            button = local("spSource");
+          box.hidden = !box.hidden;
+          button.setAttribute("aria-expanded", String(!box.hidden));
+          button.textContent = box.hidden ? "Python 코드 보기" : "Python 코드 접기";
+        };
+        el.style.touchAction = "pan-y";
+        el.onpointerdown = (e) => {
+          if (!hit || e.button !== 0) return;
+          const rect = el.getBoundingClientRect(),
+            dx = e.clientX - rect.left - hit.x;
+          if (dx >= 0 && dx < hit.dx * N && e.clientY - rect.top < hit.y) go(Math.floor(dx / hit.dx));
+        };
+
+        function report(row) {
+          const { n, value, u, v, total, c } = row;
+          const id = kind + "_" + k + "_" + n;
+          if (shown === id) return;
+          shown = id;
+          const more =
+            n === 7
+              ? k === 1
+                ? "길이가 1인 화살표 네 개가 반대 방향끼리 짝을 이뤄 합이 0입니다. 같은 배열에서 k = 2를 눌러 보세요."
+                : k === 6
+                  ? "표본마다 시계 방향 270°와 반시계 방향 90°의 도착점은 같습니다. 그래서 k = 6은 −2 Hz와 같습니다."
+                  : kind
+                    ? "아래쪽으로 길이 1인 화살표가 4개 남습니다. 평균은 (0, −0.5)이고 크기는 0.5입니다."
+                    : "오른쪽으로 길이 1인 화살표 4개와 길이 0인 화살표 4개를 더했습니다. 전체 8개로 나누면 4 ÷ 8 = 0.5입니다."
+              : value === 0
+                ? "0을 곱하면 어느 방향이든 끝점이 원점입니다. 누적합은 그대로이고 반복은 다음 칸으로 넘어갑니다."
+                : value < 0 && Math.abs(u[0] + 1) < 1e-8
+                  ? "왼쪽 (−1, 0)에 −1을 곱하면 오른쪽 (1, 0)이 됩니다. 0번과 " +
+                    n +
+                    "번의 화살표가 같은 방향으로 더해집니다."
+                  : value < 0
+                    ? "음수를 곱하면 가로와 세로의 부호가 모두 바뀝니다. 화살표는 길이를 유지하고 반대쪽을 가리킵니다."
+                    : n === 0
+                      ? "0번은 오른쪽에서 시작합니다. 매번 시계 방향으로 " +
+                        45 * k +
+                        "°씩 방향을 바꾸고 배열 값을 곱하세요."
+                      : "1을 곱하면 길이와 방향이 그대로입니다. 이 화살표를 앞에서 더한 화살표의 끝에 붙입니다.";
+          note.innerHTML = "<b>x[" + n + "] = " + number(value) + "</b>　" + more;
+          local("spPrev").disabled = n === 0;
+          local("spNext").disabled = n === N - 1;
+          local("spIndex").textContent = n + 1 + "번째 반복 후의 값 · 소수 셋째 자리까지";
+          local("spVars").textContent = [
+            "n = " + n + "    x[n] = " + number(value),
+            "theta = " + number(row.theta) + " rad",
+            "(u, v) = " + pair(u),
+            "(re, im) = " + pair(v),
+            "(sum_re, sum_im) = " + pair(total),
+            "누적합 ÷ 8 = " + pair(c),
+          ].join("\n");
+          el.setAttribute(
+            "aria-label",
+            names[kind] +
+              " 배열의 " +
+              n +
+              "번 값은 " +
+              value +
+              ". 검사 k = " +
+              k +
+              ". 방향 " +
+              pair(u) +
+              ", 곱한 좌표 " +
+              pair(v) +
+              ", 누적합 " +
+              pair(total) +
+              ", 8로 나눈 값 " +
+              pair(c),
+          );
+        }
+
+        function draw(p) {
+          index = at(p);
+          const row = rows[index],
+            { n, value, u, v, total, c: scaled } = row;
+          report(row);
+          const { w, h, c, arc, arrow, dot, line, label } = pen(el);
+          if (w < 1 || h < 1) return;
+          const narrow = w < 610,
+            compact = w < 365;
+          const pad = narrow ? 11 : 20,
+            aside = w > 800 ? 175 : 0;
+          const start = pad + (narrow ? 35 : 52),
+            dx = (w - pad - start - aside) / N;
+          const center = (text, x, y, color, size = 13, bold = 600, mono = false) =>
+            label(text, x, y, color, size, "center", bold, mono);
+          const mono = (text, x, y, color, size = 13) => center(text, x, y, color, size, 600, true);
+          const activeX = start + dx * n;
+          const motion = typeof playing === "boolean" && playing;
+          const phase = motion ? clamp((p * N - n) * 2.2) : 1;
+          hit = { x: start, dx, y: 68 };
+          label("n", start - 9, 19, gray, 12, "right", 550, true);
+          label("x[n]", start - 9, 47, white, 12, "right", 600, true);
+          for (const entry of rows) {
+            const j = entry.n,
+              x = start + dx * (j + 0.5);
+            c.fillStyle = j === n ? "#50e3c22c" : j < n ? "#1b394e" : "#132a40";
+            c.fillRect(x - dx * 0.46, 32, dx * 0.92, 30);
+            mono(j, x, 19, j === n ? mint : gray, 12);
+            mono(number(entry.value), x, 47, j === n ? mint : white, compact ? 14 : 16);
+          }
+          line(activeX + 0.04 * dx, 62, activeX + 0.96 * dx, 62, mint, 2);
+          if (aside) {
+            label("표본 " + (n + 1) + " / 8", w - pad - 4, 20, gray, 13, "right", 600);
+            label("t = " + fmt(n / N, 3) + " s", w - pad - 4, 47, mint, 15, "right", 600, true);
+          }
+          const x1 = narrow ? w * 0.25 : w / 6,
+            x2 = narrow ? w * 0.75 : w * 0.5;
+          const top = 72,
+            bottom = narrow ? Math.round(h * 0.57) : h;
+          const head = top + 14,
+            base = bottom - 15,
+            cy = (head + base) / 2;
+          const R = Math.min(narrow ? w * 0.155 : w * 0.119, (base - head) / 2 - 25);
+          const titleSize = narrow ? (compact ? 12 : 14) : Math.min(16, Math.floor(w / 50));
+          const numSize = compact ? 11 : narrow || w < 775 ? 12 : 14;
+          function gridAt(x, y, r, limit = 1) {
+            for (let i = 1; i <= limit; i++) arc(x, y, (r * i) / limit, i === limit ? axis : grid, 1);
+            line(x - r - 5, y, x + r + 5, y, axis);
+            line(x, y - r - 5, x, y + r + 5, axis);
+            if (limit === 1) {
+              for (let j = 0; j < 8; j++) dot(x + r * cos((tau * j) / 8), y + r * sin((tau * j) / 8), 1.8, gray);
+            }
+            dot(x, y, 2.2, white);
+          }
+          const tip = (x, y, r, z) => [x + r * z[0], y - r * z[1]];
+          center("① 방향  " + number(-k * n * 45) + "°", x1, head, mint, titleSize, 650);
+          center("② 값 곱하기  × " + (value < 0 ? "(−1)" : number(value)), x2, head, amber, titleSize, 650);
+          gridAt(x1, cy, R);
+          gridAt(x2, cy, R);
+          // Ring marks the angle advanced from the preceding sample. The straight
+          // arrow always shows the actual current sample, even when paused.
+          if (n > 0) {
+            const end = -row.theta,
+              begin = end - (tau * k) / N,
+              ring = R + 8;
+            arc(x1, cy, ring, mint + "55", 1, begin, end);
+            const angle = begin + (end - begin) * phase;
+            arc(x1, cy, ring, mint + "b5", 1.5, begin, angle);
+            if (phase < 1) dot(x1 + ring * cos(angle), cy + ring * sin(angle), 3, mint);
+            arrow(
+              x1 + ring * cos(end - 0.17),
+              cy + ring * sin(end - 0.17),
+              x1 + ring * cos(end),
+              cy + ring * sin(end),
+              mint,
+              1.8,
+            );
+          }
+          arrow(x1, cy, ...tip(x1, cy, R, u), mint, 3.5);
+          if (value <= 0) line(x2, cy, ...tip(x2, cy, R, u), mint + "aa", 2, [3, 4]);
+          if (value === 0) dot(x2, cy, 5, amber, true);
+          else arrow(x2, cy, ...tip(x2, cy, R, v), amber, 3.5);
+          mono(pair(u), x1, base, mint, numSize);
+          mono(pair(v), x2, base, amber, numSize);
+          const gap = narrow ? w / 2 : w / 3;
+          arrow(gap - 9, cy, gap + 9, cy, gray, 1.8);
+          if (!narrow) arrow(2 * gap - 9, cy, 2 * gap + 9, cy, gray, 1.8);
+
+          const sumX = narrow ? w * 0.232 : (w * 5) / 6;
+          const sumY = narrow ? (bottom + h) / 2 + 7 : cy;
+          const sumR = narrow ? Math.min(w * 0.16, (h - bottom) * 0.309) : R;
+          if (narrow) line(pad, bottom + 6, w - pad, bottom + 6, grid);
+          const sx = narrow ? w * 0.466 : sumX;
+          if (narrow) {
+            label("③ 화살표 누적합", sx, bottom + 38, lilac, compact ? 13 : 15, "left", 650);
+            label(pair(total), sx, bottom + 66, white, numSize + 2, "left", 600, true);
+            label(n === N - 1 ? "최종 평균점" : "누적합 ÷ 8", sx, bottom + 104, gray, 13, "left", 600);
+            label(pair(scaled), sx, bottom + 130, lilac, numSize + 2, "left", 600, true);
+          } else {
+            center("③ 누적합  " + pair(total), sumX, head, lilac, titleSize, 650);
+            mono((n === N - 1 ? "평균  " : "÷ 8 = ") + pair(scaled), sumX, base, lilac, numSize);
+          }
+          gridAt(sumX, sumY, sumR, 4);
+          let xy = [sumX, sumY];
+          for (let i = 0; i <= n; i++) {
+            const target = tip(sumX, sumY, sumR / 4, rows[i].total);
+            if (rows[i].value !== 0) {
+              arrow(...xy, ...target, i === n ? amber : lilac, 3);
+              dot(...xy, 2.4, lilac);
+            }
+            xy = target;
+          }
+          if (phase < 1) arc(...xy, 6 + 6 * phase, lilac, 1.2);
+          dot(...xy, 3.6, white, true);
+          if (!narrow || w > 330) label("4", sumX + sumR + 3, sumY + 15, gray, 11, "center", 500, true);
+        }
+        compute();
+        return { draw, time: (p) => "n = " + at(p) };
+      }
+
+      // Reverse a real signal: |DFT| is invariant, while its spectrogram reverses horizontally.
+      function chirpView(el, note, refresh) {
+        const fs = 64,
+          N = 256,
+          seconds = N / fs;
+        const base = Float64Array.from({ length: N }, (_, n) =>
+          Math.sin(tau * ((3 * n) / fs + 2 * (n / fs) ** 2)),
+        );
+        const spectrum = new Float32Array(89);
+        let x,
+          back = false,
+          L = 48,
+          geom,
+          heat,
+          ceiling;
+        const color = (a) => {
+          const palette = [
+            [13, 29, 48],
+            [28, 62, 96],
+            [80, 100, 161],
+            [75, 205, 184],
+            [213, 249, 178],
+            [255, 187, 92],
+          ];
+          const v = clamp(Math.sqrt(a)) * 4.9999,
+            k = Math.floor(v),
+            frac = v - k;
+          return (
+            "rgb(" +
+            palette[k].map((c, i) => Math.round(c * (1 - frac) + palette[k + 1][i] * frac)).join(",") +
+            ")"
+          );
+        };
+        // At the edges only valid samples contribute. Use the actual window sum.
+        function magnitude(mid, len, f, full = false) {
+          let re = 0,
+            im = 0,
+            den = 0;
+          const begin = mid - len / 2;
+          const u = cos((-tau * f) / fs),
+            v = sin((-tau * f) / fs);
+          let a = 1,
+            b = 0;
+          for (let i = 0; i < len; i++) {
+            const n = i + begin,
+              g = full ? 1 : 0.5 - 0.5 * cos((tau * (i + 0.5)) / len);
+            if (n >= 0 && n < N) {
+              den += g;
+              re += g * x[n] * a;
+              im += g * x[n] * b;
+            }
+            const c = a * u - b * v;
+            b = b * u + a * v;
+            a = c;
+          }
+          return (2 * Math.hypot(re, im)) / den;
+        }
+        function rebuild() {
+          x = back ? base.slice().reverse() : base;
+          for (let i = 0; i <= 88; i++) spectrum[i] = magnitude(N / 2, N, i / 4, true) * (i === 0 ? 0.5 : 1);
+          ceiling = Math.max(...spectrum);
+          heat = document.createElement("canvas");
+          heat.width = N;
+          heat.height = 89;
+          const g = heat.getContext("2d");
+          for (let n = 0; n < N; n++)
+            for (let j = 0; j <= 88; j++) {
+              g.fillStyle = color(magnitude(n, L, j / 4));
+              g.fillRect(n, 88 - j, 1, 1);
+            }
+          selectSet(2, back ? 1 : 0, "dir");
+          selectSet(3, [16, 48, 112].indexOf(L), "span");
+          note.innerHTML =
+            "<b>" +
+            (back ? "높은 진동에서 낮은 진동으로" : "낮은 진동에서 높은 진동으로") +
+            "</b>　순서를 뒤집어도 전체 구간의 크기 스펙트럼은 같습니다. " +
+            (L === 16
+              ? "짧은 창은 주파수 방향으로 넓게 퍼집니다."
+              : L === 112
+                ? "긴 창 안에서 주파수가 많이 변해 띠가 두꺼워집니다."
+                : "밝은 띠를 따라가면 언제 어느 주파수가 강했는지 보입니다.");
+          refresh();
+        }
+        function draw(p) {
+          const { w, h, small, c, line, label, title, curve, dot, mesh } = pen(el);
+          const l = 36,
+            r = w - 20,
+            H = small ? h * 0.195 : h * 0.24,
+            W = r - l,
+            y = 39;
+
+          const split = small ? r : w * 0.685,
+            tw = split - l;
+          const X = (u) => l + u * tw;
+          const sy = small ? h * 0.622 : h * 0.516,
+            sh = h - sy - 31;
+          const ly = small ? h * 0.355 : y,
+            lh = small ? h * 0.155 : H;
+          const sx = small ? l : split + 46,
+            sw = r - sx;
+          const current = Math.min(N - 1, Math.floor(p * N));
+          geom = { l, tw, top: y, h };
+          title("4초 동안의 파형", l, 19);
+          label("이동 창 " + L / fs + " s", split, 19, amber, 12, "right");
+          mesh(l, y, tw, H, 8, 2);
+          const left = X(clamp((current - L / 2) / N)),
+            right = X(clamp((current + L / 2) / N));
+          c.fillStyle = amber + "21";
+          c.fillRect(left, y, right - left, H);
+          line(left, y, left, y + H, amber, 1);
+          line(right, y, right, y + H, amber, 1);
+          curve(
+            (t) => [X((t * (N - 1)) / N), y + H * (0.5 - 0.43 * x[Math.round(t * (N - 1))])],
+            mint,
+            1.6,
+            N - 1,
+          );
+          const px = X(current / N);
+          line(px, y, px, y + H, white);
+          dot(px, y + H * (0.5 - 0.43 * x[current]), 3, white, true);
+          title("전체 구간의 크기", sx, ly - 18);
+          mesh(sx, ly, sw, lh, 4, 2);
+          for (let j = 0; j < 89; j++)
+            line(
+              sx + (sw * j) / 88,
+              ly + lh,
+              sx + (sw * j) / 88,
+              ly + lh * (1 - (0.92 * spectrum[j]) / ceiling),
+              lilac,
+              Math.min(2, sw / 150),
+            );
+          for (let j = 0; j <= 4; j++)
+            label(j === 4 ? "20 Hz" : j * 5, sx + (sw * j * 5) / 22, ly + lh + 13, gray, 11, "center");
+          title("스펙트로그램", l, sy - 20);
+          label("밝을수록 강함", split, sy - 20, gray, 11, "right");
+          c.drawImage(heat, l, sy, tw, sh);
+          for (let j = 0; j <= 4; j++) {
+            const yy = sy + sh * (1 - (20 * j + 0.5) / 89);
+            line(l, yy, split, yy, "#ffffff18");
+            label(j === 4 ? "20 Hz" : 5 * j, l - 4, yy, gray, 10, "right");
+            label(j === 4 ? "4 s" : j, X(j / 4), sy + sh + 15, gray, 11, "center");
+          }
+          line(px, sy, px, sy + sh, white, 1.7);
+          if (!small) {
+            const f = 3 + (4 * (back ? N - 1 - current : current)) / fs;
+            label("현재 순간 주파수", sx, sy + 12, gray, 13);
+            label(fmt(f, 1) + " Hz", sx, sy + 44, mint, 24, "left", 650, true);
+            label("흰 선을 좌우로 드래그", sx, sy + 76, gray, 12);
+          }
+        }
+        function seekAt(x, y) {
+          if (geom && x >= geom.l - 5 && x < geom.l + geom.tw + 5) seek((x - geom.l) / geom.tw);
+        }
+        return {
+          draw,
+          seekAt,
+          rebuild,
+          setDirection: (i) => {
+            back = !!i;
+            rebuild();
+          },
+          setSpan: (i) => {
+            L = [16, 48, 112][i];
+            rebuild();
+          },
+        };
+      }
+
+      function windowLab(api) {
+        const { stage, controls, note } = api;
+        stage.innerHTML = '<canvas class="plot" role="img"></canvas>';
+        const canvas = stage.querySelector("canvas");
+        controls.innerHTML = `
+    <div class="row">
+      <button class="chip" id="stationary" aria-pressed="true">관측 길이 비교</button>
+      <button class="chip" id="sweep" aria-pressed="false">시간 순서와 스펙트로그램</button></div>
+      <div id="chirpControls" hidden>${group("주파수 방향", ["낮음 → 높음", "높음 → 낮음"], "dir")}${group("이동 창 길이", ["0.25초", "0.75초", "1.75초"], "span")}</div>
+    <div class="ctrlgrid" id="fixedControls">
+      <div>
+        <div class="controlTitle">입력 신호</div>
+        <div class="row">
+          <button type="button" class="chip" data-pair="0">3.5 Hz</button>
+          <button type="button" class="chip" data-pair="1">3.5 + 4 Hz</button>
+        </div>
+      </div>
+      <div>
+        <div class="controlTitle">창 함수</div>
+        <div class="row">
+          <button type="button" class="chip" data-hann="0">직사각형</button>
+          <button type="button" class="chip" data-hann="1">Hann 창</button>
+        </div>
+      </div>
+      <div>
+        <label class="slider">관측 시간 T<output></output>
+          <input type="range" aria-label="관측 시간 (초)" min="1" max="6" value="1" step="0.25">
+        </label>
+        <div class="row win-presets">${[1, 2, 4, 6].map((t) => '<button type="button" class="chip" data-span="' + t + '">' + t + "초</button>").join("")}</div>
+      </div>
+    </div>
+    <div id="fixedScale" class="row"><span class="controlTitle">세로축</span><button class="chip" id="avg" aria-pressed="true">진폭</button><button class="chip" id="integral" aria-pressed="false">적분 크기</button></div>
+    <details class="win-math" style="margin-top:12px;font-size:13px;line-height:1.7">
+      <summary style="cursor:pointer">곡선과 점은 어떻게 계산하나요?</summary>
+      초당 64개씩 표본을 얻고, 각 표본 x[n]에 창 w[n]을 곱합니다.
+      직사각형 창은 모두 1이고, Hann 창은 w[n] = ½ − ½ cos(2πn/N)으로 양 끝을 줄입니다.
+      <div style="margin:6px 0;overflow-wrap:anywhere">A(f) = 2 |Σ x[n] w[n] e<sup>−i2πfn/64</sup>| / Σ w[n] &nbsp; (n = 0, …, N − 1)</div>
+      보라색 곡선은 같은 표본을 촘촘한 주파수에서 계산한 값입니다. 그중 f = k/T에서 계산한 값이 주황색 DFT 점입니다.
+      실수 신호의 ±f 성분이 짝을 이루므로 한쪽 진폭을 두 배로 표시합니다. 창을 씌워 작아진 진폭은 창의 합으로 보정했습니다.
+      이 배율은 0 Hz와 32 Hz에는 적용하지 않습니다. 적분 크기는 진폭에 Σw[n]/(2 × 64)를 곱해 구한 직사각형 합 근삿값입니다. 두 보기의 세로 눈금은 비교하기 쉽도록 각 보기 안에서 고정합니다. 이 실험의 코사인파 진폭은 3.5 Hz에서 1, 4 Hz에서 0.8입니다.
+    </details>`;
+        const input = controls.querySelector("input");
+        const output = controls.querySelector("output");
+        const buttons = [...controls.querySelectorAll("button[data-pair], button[data-span], button[data-hann]")];
+        let integral = false;
+        $("avg").onclick = () => {
+          integral = false;
+          update();
+        };
+        $("integral").onclick = () => {
+          integral = true;
+          update();
+        };
+        const fs = 64,
+          tau = 2 * Math.PI,
+          low = 1,
+          high = 6,
+          steps = 1600;
+        const grid = "#23364c",
+          dim = "#a9bfd4",
+          ink = "#f3f8ff",
+          mint = "#50e3c2",
+          amber = "#ffbc66",
+          purple = "#a89aff";
+        let T = 1,
+          pair = false,
+          hann = false,
+          N,
+          weighted,
+          sumW,
+          samples,
+          bins,
+          cursor = 0;
+        let varying = false;
+        const chirp = chirpView(canvas, note, invalidate);
+        $("sweep").onclick = () => setView(true);
+        $("stationary").onclick = () => setView(false);
+        for (let i = 0; i < 2; i++) $("dir" + i).onclick = () => chirp.setDirection(i);
+        for (let i = 0; i < 3; i++) $("span" + i).onclick = () => chirp.setSpan(i);
+        function setView(on) {
+          varying = on;
+          pressed("sweep", on);
+          pressed("stationary", !on);
+          $("chirpControls").hidden = !on;
+          $("fixedControls").hidden = $("fixedScale").hidden = on;
+          $("question").textContent = on ? "크기만 보고 진동의 순서도 알 수 있을까요?" : lessons[4].title;
+          $("hint").textContent = on
+            ? "신호를 거꾸로 뒤집어 보세요. 위쪽 보라색 막대와 아래쪽 밝은 띠 중 무엇이 바뀌나요?"
+            : lessons[4].hint;
+          if (on) {
+            canvas.setAttribute("aria-label", "주파수가 바뀌는 4초 신호, 푸리에 변환의 크기와 시간별 주파수 분포");
+            chirp.rebuild();
+          } else update();
+          invalidate();
+        }
+        pointer(canvas, (x, y) => {
+          if (varying) chirp.seekAt(x, y);
+          else if (y < canvas.clientHeight * 0.43) {
+            const compact = canvas.clientWidth < 595,
+              l = compact ? (integral ? 46 : 33) : 46;
+            seek((((x - l) / (canvas.clientWidth - l - (compact ? 19 : 30))) * 6) / T);
+          }
+        });
+        function tone(t) {
+          return Math.cos(tau * 3.5 * t) + (pair ? 0.8 * Math.cos(tau * 4 * t) : 0);
+        }
+        function weight(n) {
+          return hann ? 0.5 - 0.5 * Math.cos((tau * n) / N) : 1;
+        }
+        // The curve and bin markers use exactly the same finite record, with no FFT interpolation.
+        function amplitude(f) {
+          const a = (-tau * f) / fs,
+            c = Math.cos(a),
+            s = Math.sin(a);
+          let real = 0,
+            imag = 0,
+            u = 1,
+            v = 0;
+          for (const x of weighted) {
+            real += x * u;
+            imag += x * v;
+            const next = u * c - v * s;
+            v = u * s + v * c;
+            u = next;
+          }
+          return (2 * Math.hypot(real, imag)) / sumW;
+        }
+        const fmt = (v) => String(Number(v.toFixed(3)));
+        function update() {
+          N = Math.round(T * fs);
+          sumW = 0;
+          weighted = Float64Array.from({ length: N }, (_, n) => {
+            const win = weight(n);
+            sumW += win;
+            return win * tone(n / fs);
+          });
+          samples = Float64Array.from({ length: steps + 1 }, (_, i) =>
+            amplitude(low + ((high - low) * i) / steps),
+          );
+          bins = [];
+          for (let k = Math.ceil(low * T); k <= Math.floor(high * T); k++) {
+            bins.push([k / T, amplitude(k / T)]);
+          }
+          buttons.forEach((b) => {
+            const d = b.dataset;
+            const active = d.span ? +d.span === T : d.pair ? +d.pair === +pair : +d.hann === +hann;
+            b.setAttribute("aria-pressed", String(active));
+          });
+          input.value = String(T);
+          output.textContent = fmt(T) + " s";
+          input.setAttribute("aria-valuetext", fmt(T) + "초");
+          const onGrid = Number.isInteger(3.5 * T);
+          const peak = bins.reduce((a, b) => (a[1] > b[1] ? a : b));
+          let result;
+          if (pair) {
+            if (T === 1)
+              result = "두 성분의 차이는 0.5 Hz인데 DFT 점은 1 Hz 간격입니다. 4초로 늘려 두 봉우리를 비교하세요.";
+            else if (T >= 4 && onGrid)
+              result = "3.5 Hz와 4 Hz에서 각각 진폭 1과 0.8이 보입니다. 창을 바꿔 봉우리 폭도 비교해 보세요.";
+            else
+              result = `두 성분 사이는 DFT 간격의 ${fmt(T / 2)}배입니다. ${hann ? "Hann 창은 옆으로 새는 성분을 줄이지만 중심 봉우리가 넓어집니다." : "관측 시간을 늘릴수록 각각의 중심 봉우리가 좁아집니다."}`;
+          } else if (hann) {
+            result =
+              "Hann 창은 양 끝을 부드럽게 줄입니다. 직사각형 창과 비교하면 작은 옆 봉우리가 낮아지고 중심 봉우리는 넓어집니다.";
+          } else if (onGrid) {
+            result = `정확히 ${3.5 * T}주기를 담았습니다. 3.5 Hz의 점만 진폭 1이고 나머지 DFT 점은 모두 0입니다.`;
+          } else if (T === 1) {
+            result = "3.5 Hz가 3 Hz와 4 Hz 사이에 걸려 여러 점으로 퍼집니다. 2초로 늘리면 어떻게 될까요?";
+          } else {
+            result = `${fmt(3.5 * T)}주기에서 잘려 주파수 누설이 생깁니다. 가장 높은 DFT 점은 ${fmt(peak[0])} Hz에 있습니다.`;
+          }
+          pressed("avg", !integral);
+          pressed("integral", integral);
+          const magnitude = (amplitude(3.5) * sumW) / (2 * fs);
+          note.textContent = integral
+            ? "3.5 Hz에서 적분 크기 ≈ " +
+              magnitude.toFixed(3) +
+              "입니다. " +
+              (pair
+                ? "두 주파수의 기여가 겹칠 수 있습니다."
+                : "관측 시간을 2초에서 4초로 늘려 진폭과 적분 크기를 비교하세요.")
+            : result;
+          canvas.setAttribute(
+            "aria-label",
+            `${pair ? "3.5 Hz와 4 Hz" : "3.5 Hz"} 신호, ${fmt(T)}초, ${N}개 표본. DFT 간격 ${fmt(1 / T)} Hz. ${note.textContent}`,
+          );
+          draw(cursor);
+        }
+
+        function draw(seconds = cursor) {
+          cursor = seconds;
+          if (varying) {
+            chirp.draw(cursor);
+            return;
+          }
+          const { ctx: g, w, h } = api.canvas(canvas);
+          if (!w || !h) return;
+          g.clearRect(0, 0, w, h);
+          const compact = w < 595;
+          const L = compact ? (integral ? 46 : 33) : 46,
+            R = w - (compact ? 19 : 30),
+            width = R - L;
+          const top = 43,
+            mid = Math.round(h * 0.43),
+            bottom = h - 33;
+          const tBase = mid - 38,
+            center = (top + tBase) / 2,
+            amp = ((tBase - top) * 0.45) / (pair ? 1.8 : 1);
+          const specTop = mid + (compact ? 76 : 53);
+          const X = (t) => L + (t / 6) * width;
+          const Y = (v) => center - v * amp;
+          const F = (f) => L + ((f - low) / (high - low)) * width;
+          const yMax = (pair ? 1.6 : 1.2) * (integral ? (6 * fs) / sumW : 1);
+          const A = (v) => bottom - (v / yMax) * (bottom - specTop);
+          function text(str, x, y, color = dim, align = "left", px = 12, bold = false) {
+            g.font =
+              (bold ? "600 " : "400 ") +
+              px +
+              'px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+            g.fillStyle = color;
+            g.textAlign = align;
+            g.textBaseline = "middle";
+            g.fillText(str, x, y);
+          }
+          function line(x1, y1, x2, y2, color = grid, lw = 1, dash = []) {
+            g.beginPath();
+            g.moveTo(x1, y1);
+            g.lineTo(x2, y2);
+            g.strokeStyle = color;
+            g.lineWidth = lw;
+            g.setLineDash(dash);
+            g.stroke();
+            g.setLineDash([]);
+          }
+          function dot(x, y, r, color, outline) {
+            g.beginPath();
+            g.arc(x, y, r, 0, tau);
+            g.fillStyle = color;
+            g.fill();
+            if (outline) {
+              g.lineWidth = 1.2;
+              g.strokeStyle = outline;
+              g.stroke();
+            }
+          }
+          function curve(count, fx, fy, color, lw, fill) {
+            g.beginPath();
+            for (let i = 0; i <= count; i++) g.lineTo(fx(i), fy(i));
+            g.strokeStyle = color;
+            g.lineWidth = lw;
+            g.stroke();
+            if (fill) {
+              g.lineTo(fx(count), bottom);
+              g.lineTo(fx(0), bottom);
+              g.closePath();
+              g.fillStyle = fill;
+              g.fill();
+            }
+          }
+
+          g.save();
+          g.lineJoin = "round";
+          g.lineCap = "round";
+          const inset = compact ? 14 : 20;
+          text("시간 신호", inset, 21, ink, "left", 14, true);
+          text(`T = ${fmt(T)} s   ·   표본 ${N}개`, w - inset, 21, mint, "right", compact ? 12 : 13, true);
+          g.fillStyle = "rgba(80,227,194,.075)";
+          g.fillRect(L, top, X(T) - L, tBase - top);
+          for (let i = 0; i <= 6; i++) {
+            line(X(i), top, X(i), tBase);
+            text(i === 6 ? "6 s" : i, X(i), tBase + 15, dim, "center", 11);
+          }
+          line(L, center, R, center, "#39516a");
+          text("0", L - 10, center, dim, "right", 11);
+          const span = pair ? 1.8 : 1;
+          for (const v of [span, -span]) {
+            text(v, L - 7, Y(v), dim, "right", 11);
+          }
+          // Always show the same six seconds; only the colored part enters the transform.
+          curve(
+            1080,
+            (i) => X(i / 180),
+            (i) => Y(tone(i / 180)),
+            "#58728d",
+            1.35,
+          );
+          for (const sign of [1, -1]) {
+            g.setLineDash([3, 4]);
+            curve(
+              240,
+              (i) => X((T * i) / 240),
+              (i) => Y(sign * span * weight((N * i) / 240)),
+              "#50e3c289",
+              1,
+            );
+            g.setLineDash([]);
+          }
+          curve(
+            N - 1,
+            (i) => X(i / fs),
+            (i) => Y(weighted[i]),
+            mint,
+            2.1,
+          );
+          line(X(T), top, X(T), tBase, mint, 1.25, [4, 3]);
+          const n = Math.min(N - 1, Math.max(0, Math.floor(cursor * N)));
+          line(X(n / fs), top, X(n / fs), tBase, "#f3f8ff77", 1.2);
+          dot(X(n / fs), Y(weighted[n]), 7, "#50e3c22f");
+          dot(X(n / fs), Y(weighted[n]), 4, mint, ink);
+          line(inset, mid - 5, w - inset, mid - 5, grid);
+          text(integral ? "적분 크기 |X|" : "진폭 스펙트럼", inset, mid + 17, ink, "left", 14, true);
+          text(
+            (w >= 330 ? "DFT 간격  " : "") +
+              (Number.isInteger((1 / T) * 1000) ? "Δf = " : "Δf ≈ ") +
+              fmt(1 / T) +
+              " Hz",
+            w - inset,
+            mid + 17,
+            amber,
+            "right",
+            compact ? 12 : 13,
+            true,
+          );
+          const ly = mid + (compact ? 42 : 17),
+            lx = compact ? inset : w / 2 - 111;
+          line(lx, ly, lx + 18, ly, purple, 2.1);
+          text("연속 주파수", lx + 24, ly, dim, "left", 11.5);
+          dot(lx + 107, ly, 3.7, amber);
+          text("DFT", lx + 116, ly, dim, "left", 11.5);
+          if (w >= 275) {
+            line(lx + 153, ly, lx + 171, ly, mint, 1, [3, 3]);
+            text("입력 주파수", lx + 177, ly, dim, "left", 11.5);
+          }
+          for (let f = low; f <= high; f++) {
+            line(F(f), specTop, F(f), bottom);
+            text(f === high ? "6 Hz" : f, F(f), bottom + 18, dim, "center", 11);
+          }
+          for (const v of (pair ? [0, 0.5, 1, 1.5] : [0, 0.5, 1]).map((x) =>
+            integral ? (x * 6 * fs) / sumW : x,
+          )) {
+            line(L, A(v), R, A(v), v === 0 ? "#57708a" : grid);
+            text(integral ? fmt((v * sumW) / (2 * fs)) : v, L - 8, A(v), dim, "right", 11);
+          }
+          const markers = pair ? [3.5, 4] : [3.5];
+          for (const f of markers) {
+            line(F(f), specTop, F(f), bottom, "#50e3c2bf", 1.2, [4, 4]);
+            if (!(pair && compact)) text(f + " Hz", F(f), specTop - 9, mint, "center", 11, true);
+          }
+          if (pair && compact) text("3.5  ·  4 Hz", F(3.75), specTop - 9, mint, "center", 11, true);
+          const wash = g.createLinearGradient(0, specTop, 0, bottom);
+          wash.addColorStop(0, "#a89aff3c");
+          wash.addColorStop(1, "#a89aff03");
+          curve(
+            steps,
+            (i) => L + (i / steps) * width,
+            (i) => A(samples[i]),
+            purple,
+            2.1,
+            wash,
+          );
+          for (const [f, v] of bins) {
+            line(F(f), bottom, F(f), A(v), "#ffbc6688", 1.45);
+            dot(F(f), A(v), Math.min(4.25, (width / (high - low) / T) * 0.34), amber, "#0c192d");
+          }
+          g.restore();
+        }
+        input.addEventListener("input", () => {
+          T = +input.value;
+          update();
+        });
+        buttons.forEach((b) =>
+          b.addEventListener("click", () => {
+            const d = b.dataset;
+            if (d.span) T = +d.span;
+            else if (d.pair) pair = d.pair === "1";
+            else hann = d.hann === "1";
+            update();
+          }),
+        );
+        update();
+        return {
+          draw,
+          time: (p) =>
+            ((varying ? Math.min(255, Math.floor(256 * p)) : Math.min(N - 1, Math.floor(p * N))) / fs).toFixed(3) +
+            " s",
+          destroy() {},
+        };
+      }
+
+      function filterLab({ controls, note }) {
+        const el = plot("음의 원래 파형과 편집한 파형, 주파수별 진폭과 제거 대역");
+        const freq = [260, 330, 390, 500],
+          input = [1, 0.8, 0.65, 0.65];
+        let out = [],
+          bounds,
+          noise = 500;
+        controls.innerHTML =
+          '<div class="row">' +
+          group("잡음", ["500 Hz", "2,600 Hz"]) +
+          '<div class="row push">' +
+          btn("raw", speaker + "편집 전") +
+          btn("filtered", speaker + "편집 후", "audio") +
+          '</div></div><div class="ctrlgrid">' +
+          slider("cut", "제거 대역 중심", 200, 600, 5, 450) +
+          slider("width", "대역 너비", 10, 200, 10, 60) +
+          slider("depth", "대역 안에서 줄일 비율", 0, 100, 5, 100) +
+          '</div><div class="row">' +
+          btn("aim", "잡음에 맞추기") +
+          btn("wrong", "미까지 지우면?") +
+          btn("compare", "남은 잡음 듣기") +
+          btn("eq", "이퀄라이저", "push") +
+          '</div><div class="ctrlgrid" id="gains" hidden>' +
+          slider("low", "300 Hz 미만", 0, 100, 5, 100) +
+          slider("mid", "300 ~ 370 Hz", 0, 100, 5, 100) +
+          slider("high", "370 Hz 초과", 0, 100, 5, 100) +
+          "</div>";
+        pressed("eq", false);
+        $("eq").onclick = () => {
+          $("gains").hidden = !$("gains").hidden;
+          pressed("eq", !$("gains").hidden);
+          update();
+        };
+        const max = () => (noise === 500 ? 600 : 2800);
+        function update() {
+          const center = +$("cut").value,
+            width = +$("width").value,
+            depth = +$("depth").value / 100;
+          $("cutVal").textContent = center + " Hz";
+          $("widthVal").textContent = width + " Hz";
+          $("depthVal").textContent = Math.round(100 * depth) + "%";
+          selectSet(2, noise === 500 ? 0 : 1);
+          freq[3] = noise;
+          out = input.map((a, i) => (Math.abs(freq[i] - center) <= width / 2 ? a * (1 - depth) : a));
+          for (const id of ["low", "mid", "high"]) $(id + "Val").textContent = $(id).value + "%";
+          if (!$("gains").hidden)
+            out = out.map((a, j) => (a * Number($(["low", "mid", "high", "high"][j]).value)) / 100);
+          const lost = ["도", "미", "솔"].filter((_, j) => out[j] !== input[j]);
+          $("filtered").disabled = !out.some(Boolean);
+          if (activeBtn === $("filtered")) {
+            if ($("filtered").disabled) silence();
+            else adjustTones(out);
+          }
+          if (activeBtn === $("compare")) {
+            if (out[3]) adjustTones([out[3]]);
+            else silence();
+          }
+          $("compare").disabled = !out[3];
+          note.innerHTML =
+            "<b>잡음 진폭 " +
+            Math.round((out[3] / input[3]) * 100) +
+            "% 남음</b>　" +
+            (!$("gains").hidden
+              ? "이퀄라이저로 세 구간을 따로 조절합니다. 솔과 잡음은 모두 370 Hz보다 높아 같은 이퀄라이저 설정이 적용됩니다."
+              : lost.length
+                ? "원하는 음인 " + lost.join(" · ") + " 성분도 줄었습니다. 대역 폭을 좁히거나 중심을 옮겨 보세요."
+                : out[3]
+                  ? "분홍색 띠를 " + noise + " Hz 봉우리까지 끌고, 줄일 비율을 100%로 맞춰 보세요."
+                  : "도·미·솔의 진폭을 유지하면서 잡음만 지웠습니다. 편집 전후를 번갈아 들어 보세요.");
+          invalidate();
+        }
+        $("group0").onclick = () => switchNoise(500);
+        $("group1").onclick = () => switchNoise(2600);
+        function switchNoise(n) {
+          silence();
+          noise = n;
+          $("cut").max = max();
+          $("width").max = n === 500 ? 300 : 2500;
+          $("width").value = n === 500 ? 60 : 300;
+          $("cut").value = n === 500 ? 450 : 2200;
+          update();
+        }
+        $("aim").onclick = () => {
+          $("cut").value = noise;
+          $("width").value = 60;
+          $("depth").value = 100;
+          update();
+        };
+        $("wrong").onclick = () => {
+          $("cut").value = (noise + 330) / 2;
+          $("width").value = noise - 330 + 10;
+          $("depth").value = 100;
+          update();
+        };
+        for (const s of ["cut", "width", "depth", "low", "mid", "high"]) $(s).oninput = update;
+        for (const id of ["raw", "filtered"])
+          $(id).onclick = (e) =>
+            sound(
+              e.currentTarget,
+              freq.map((f, i) => [f, (id === "raw" ? input : out)[i]]),
+            );
+        $("compare").onclick = (e) => sound(e.currentTarget, [[noise, out[3]]]);
+        pointer(el, (x, y) => {
+          if (!bounds) return;
+          const { l, r, top } = bounds;
+          if (y >= top) {
+            $("cut").value = 200 + (max() - 200) * clamp((x - l) / (r - l));
+            update();
+          } else seek((x - l) / (r - l));
+        });
+        function draw(p) {
+          const { w, h, small, line, c, dot, title, label, mesh, curve } = pen(el);
+          const l = small ? 17 : 29,
+            r = w - l,
+            W = r - l,
+            top = h * 0.567,
+            b = h - 33;
+          bounds = { l, r, top };
+          [input, out].forEach((amps, i) => {
+            const y = 12 + h * 0.248 * i,
+              H = h * 0.15,
+              Y = y + 19;
+            label(i ? "편집 후" : "편집 전", l, y + 4, i ? mint : white, 14, "left", 650);
+            label("0 – 20 ms", r, y + 4, gray, 12, "right");
+            mesh(l, Y, W, H, 10, 2);
+            const xy = (t) => [
+              l + W * t,
+              Y + H * (0.5 - amps.reduce((a, A, j) => a + A * sin(tau * 0.02 * t * freq[j]), 0) / 6.3),
+            ];
+            curve(xy, i ? mint : white, 1.7, 1350);
+            line(l + p * W, Y, l + p * W, Y + H, gray, 1, [4, 3]);
+            dot(...xy(p), 3.5, i ? mint : white, true);
+          });
+          title("한쪽 진폭", l, top - 15);
+          label("분홍색 띠를 드래그", r, top - 15, rose, 12, "right");
+          const freqX = (f) => l + (W * (f - 200)) / (max() - 200),
+            Y = (a) => b - (b - top - 28) * a;
+          const center = +$("cut").value,
+            width = +$("width").value;
+          const a = clamp(freqX(center - width / 2), l, r),
+            d = clamp(freqX(center + width / 2), l, r);
+          c.fillStyle = rose + "24";
+          c.fillRect(a, top + 5, d - a, b - top - 5);
+          line(freqX(center), top + 4, freqX(center), b, rose, 1.3, [3, 4]);
+          for (let i = 0; i <= 2; i++) line(l, Y(i * 0.5), r, Y(i * 0.5), i ? grid : axis);
+          const ticks = noise === 500 ? [200, 300, 400, 500, 600] : [200, 800, 1400, 2000, 2600];
+          for (const f of ticks)
+            label(
+              f + (f === ticks.at(-1) ? " Hz" : ""),
+              freqX(f),
+              b + 17,
+              gray,
+              11,
+              f === 200 ? "left" : f === ticks.at(-1) ? "right" : "center",
+            );
+          for (let j = 0; j < 4; j++) {
+            const x = freqX(freq[j]),
+              color = j === 3 ? rose : series[j],
+              y = Y(out[j]);
+            line(x, b, x, Y(input[j]), color + "75", 2, [3, 5]);
+            line(x, b, x, y, color, 4);
+            dot(x, y, 4, color, true);
+            const compact = noise > 500 && small,
+              txt = j === 3 ? noise + " Hz" : compact ? ["도", "미", "솔"][j] : String(freq[j]);
+            label(txt, x, Y(input[j]) - 14, color, small ? 11 : 13, "center", 600);
+          }
+        }
+        update();
+        return { draw, time: (p) => fmt(20 * p, 1) + " ms" };
+      }
+
+      function drawingLab(api) {
+        const { stage, controls, note } = api;
+        const N = 64,
+          H = N / 2,
+          tau = 2 * Math.PI,
+          steps = 512;
+        const ink = "#f3f8ff",
+          dim = "#a9bfd4",
+          mint = "#50e3c2",
+          lilac = "#a89aff",
+          amber = "#ffbc66",
+          rose = "#ff8193",
+          grid = "#23364c";
+        stage.innerHTML = `
+    <div style="position:relative;width:100%;height:100%">
+      <canvas class="plot" role="img" aria-label="원래 표본, 회전 성분을 합친 복원 파형과 한쪽 진폭 스펙트럼"></canvas>
+      <div class="paint-editor" role="slider" tabindex="0" aria-valuemin="-1" aria-valuemax="1"
+        aria-label="표본 편집. 좌우로 시각 선택, 위아래로 신호 높이 변경"
+        style="position:absolute;touch-action:none;cursor:crosshair"></div>
+      <div class="paint-frequencies" aria-hidden="true" style="position:absolute;touch-action:none;cursor:ew-resize"></div>
+    </div>`;
+        controls.innerHTML = `
+    <div class="ctrlgrid">
+      <div>
+        <div class="controlTitle">원래 신호 · 1초에 64개 표본</div>
+        <div class="row" role="group" aria-label="신호 모양">
+          <button type="button" class="chip" data-shape="square">사각파</button>
+          <button type="button" class="chip" data-shape="triangle">삼각파</button>
+          <button type="button" class="chip" data-shape="mix">혼합파</button>
+          <button type="button" class="chip" data-shape="pen">직접 그리기</button>
+          <button type="button" class="chip paint-clear" hidden>지우기</button>
+        </div>
+      </div>
+      <label class="slider">남길 최고 주파수 K<output></output>
+        <input type="range" aria-label="남길 최고 주파수 (Hz)" min="0" max="32" step="1" value="5">
+      </label>
+    </div>
+    <details class="paint-math" style="margin-top:12px;font-size:13px;line-height:1.7">
+      <summary style="cursor:pointer">회전하는 원과 복원 오차는 어떻게 계산하나요?</summary>
+      1초짜리 신호가 반복된다고 보고 64개 표본을 푸리에 변환합니다. 각 칸의 복소수 X[k]를 64로 나누면 그 성분의 평균 벡터가 됩니다.
+      1~31 Hz는 양과 음의 주파수가 한 쌍이라서 원의 반지름을 2|X[k]|/64로 잡습니다. 0 Hz는 출발점의 높이이고, 32 Hz는 짝이 자기 자신이라 두 배로 만들지 않습니다.
+      <div style="margin:6px 0">각 원은 1초에 k바퀴 돌고 출발 각도는 X[k]의 위상입니다. 실수축을 위로 세웠으므로 마지막 점의 높이가 그 순간의 복원값입니다.</div>
+      RMS 오차는 64개 표본에서 원본과 복원값 차이를 각각 제곱해 평균을 낸 뒤 제곱근을 취한 값입니다.
+    </details>`;
+        const plot = stage.querySelector("canvas");
+        const pen = stage.querySelector(".paint-editor");
+        const spectrum = stage.querySelector(".paint-frequencies");
+        const buttons = controls.querySelectorAll("[data-shape]");
+        const clear = controls.querySelector(".paint-clear");
+        const slider = controls.querySelector("input");
+        const output = controls.querySelector("output");
+        const samples = (fn) => Float64Array.from({ length: N }, (_, n) => fn(n / N));
+        const shapes = {
+          square: samples((t) => (t < 0.5 ? 1 : -1)),
+          triangle: samples((t) => 1 - 4 * Math.abs(t - 0.5)),
+          mix: samples((t) => 0.18 + 0.54 * Math.cos(tau * 2 * t) + 0.28 * Math.sin(tau * 7 * t)),
+          pen: new Float64Array(N),
+        };
+        let shape = "square",
+          signal = shapes.square,
+          K = 5,
+          lastTime = 0,
+          index = 0;
+        let active = [],
+          maxValue = 1,
+          radiusBound = 1,
+          focused = false,
+          amp = 1.34;
+        let waveBox;
+        const table = Array.from({ length: H + 1 }, (_, k) => {
+          const cos = new Float64Array(steps + 1),
+            sin = new Float64Array(steps + 1);
+          for (let j = 0; j <= steps; j++) {
+            const angle = (tau * k * j) / steps;
+            cos[j] = Math.cos(angle);
+            sin[j] = Math.sin(angle);
+          }
+          return { k, cos, sin, a: 0, b: 0, r: 0 };
+        });
+        const curve = new Float64Array(steps + 1);
+        const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
+        const nice = (x) => (Math.abs(x) < 0.005 ? 0 : x).toFixed(2);
+
+        function analyze() {
+          // Forward DFT with negative exponent. Fold conjugate pairs only for interior bins.
+          for (const c of table) {
+            let re = 0,
+              im = 0;
+            for (let n = 0; n < N; n++) {
+              const j = (n * steps) / N;
+              re += signal[n] * c.cos[j];
+              im -= signal[n] * c.sin[j];
+            }
+            const edge = c.k === 0 || c.k === H;
+            c.a = (re * (edge ? 1 : 2)) / N;
+            c.b = edge ? 0 : (im * 2) / N;
+            c.r = Math.hypot(c.a, c.b);
+            if (c.r < 1e-12) c.a = c.b = c.r = 0;
+          }
+          rebuild();
+        }
+        function rebuild() {
+          active = table.filter((c) => c.k <= K && c.r > 0);
+          maxValue = 1.34;
+          radiusBound = 1.34;
+          curve.fill(0);
+          const side = new Float64Array(steps + 1);
+          for (const c of active) {
+            for (let j = 0; j <= steps; j++) {
+              // Rotate the plane 90 degrees so the real projection points up.
+              maxValue = Math.max(maxValue, Math.abs(curve[j]) + c.r);
+              radiusBound = Math.max(radiusBound, Math.abs(side[j]) + c.r);
+              curve[j] += c.a * c.cos[j] - c.b * c.sin[j];
+              side[j] -= c.a * c.sin[j] + c.b * c.cos[j];
+            }
+          }
+          let total = 0;
+          for (let n = 0; n < N; n++) total += (signal[n] - curve[(n * steps) / N]) ** 2;
+          amp = Math.max(1.34, ...curve.map((v) => Math.abs(v) * 1.06));
+          const error = Math.sqrt(total / N);
+          const value = error < 1e-10 ? "0" : error < 0.0005 ? "0.0005 미만" : error.toFixed(3);
+          for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.shape === shape));
+          clear.hidden = shape !== "pen";
+          clear.style.display = clear.hidden ? "none" : "";
+          output.textContent = K + " Hz";
+          slider.value = K;
+          slider.setAttribute("aria-valuetext", K + " Hz");
+          pen.setAttribute("aria-valuenow", signal[index].toFixed(3));
+          pen.setAttribute("aria-valuetext", index + "번 표본, 높이 " + nice(signal[index]));
+          const info =
+            K === H
+              ? "64개 표본이 모두 일치해도 점과 점 사이는 달라질 수 있습니다."
+              : K === 0
+                ? "0 Hz만 남겨서 원래 표본의 평균값 " + nice(table[0].a) + "이 됩니다."
+                : shape === "pen" && !signal.some(Boolean)
+                  ? "위 그래프에 한 주기를 그려 보세요."
+                  : "위에는 신호를 그리고 아래에서는 경계를 끌어 보세요.";
+          note.innerHTML = "<strong>표본의 RMS 오차 " + value + "</strong> · " + info;
+          draw(lastTime);
+        }
+        function pick(next) {
+          shape = next;
+          signal = shapes[shape];
+          analyze();
+        }
+        buttons.forEach((b) => b.addEventListener("click", () => pick(b.dataset.shape)));
+        clear.addEventListener("click", () => {
+          shapes.pen.fill(0);
+          pick("pen");
+        });
+        slider.addEventListener("input", () => {
+          K = Number(slider.value);
+          rebuild();
+        });
+
+        function editable() {
+          if (shape !== "pen") {
+            shapes.pen.set(signal);
+            shape = "pen";
+            signal = shapes.pen;
+          }
+        }
+        function local(el, event) {
+          const r = el.getBoundingClientRect();
+          return [
+            clamp((event.clientX - r.left) / r.width, 0, 1),
+            clamp((event.clientY - r.top) / r.height, 0, 1),
+          ];
+        }
+        function drag(el, apply) {
+          let id = null;
+          el.addEventListener("pointerdown", (e) => {
+            if (id !== null || e.button !== 0) return;
+            id = e.pointerId;
+            el.setPointerCapture(id);
+            apply(e, true);
+            e.preventDefault();
+          });
+          el.addEventListener("pointermove", (e) => {
+            if (e.pointerId === id) apply(e, false);
+          });
+          el.addEventListener("lostpointercapture", (e) => {
+            if (e.pointerId === id) id = null;
+          });
+        }
+        drag(pen, (event, start) => {
+          editable();
+          const [x, y] = local(pen, event);
+          const n = Math.min(N - 1, Math.round(x * N));
+          const v = clamp(((0.5 - y) * waveBox.h) / waveBox.scale, -1, 1);
+          const old = signal[index];
+          if (!start && index !== n) {
+            const inc = Math.sign(n - index);
+            for (let j = index + inc; j !== n; j += inc) signal[j] = old + ((v - old) * (j - index)) / (n - index);
+          }
+          signal[n] = v;
+          index = n;
+          analyze();
+        });
+        drag(spectrum, (event) => {
+          const k = Math.round(local(spectrum, event)[0] * H);
+          if (k !== K) {
+            K = k;
+            rebuild();
+          }
+        });
+        pen.addEventListener("focus", () => {
+          focused = true;
+          draw(lastTime);
+        });
+        pen.addEventListener("blur", () => {
+          focused = false;
+          draw(lastTime);
+        });
+        pen.addEventListener("keydown", (e) => {
+          if (!["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.key === "ArrowRight") index = Math.min(N - 1, index + 1);
+          else if (e.key === "ArrowLeft") index = Math.max(0, index - 1);
+          else if (e.key === "Home") index = 0;
+          else if (e.key === "End") index = N - 1;
+          else {
+            editable();
+            signal[index] = clamp(signal[index] + (e.key === "ArrowUp" ? 0.05 : -0.05), -1, 1);
+          }
+          analyze();
+        });
+        function place(el, box) {
+          const position = [box.x, box.y, box.w, box.h].map((n) => n.toFixed(2) + "px");
+          if (
+            el.style.left === position[0] &&
+            el.style.top === position[1] &&
+            el.style.width === position[2] &&
+            el.style.height === position[3]
+          )
+            return;
+          [el.style.left, el.style.top, el.style.width, el.style.height] = position;
+        }
+        function draw(seconds = lastTime) {
+          lastTime = seconds;
+          const { ctx: g, w, h } = api.canvas(plot);
+          if (w < 16 || h < 16) return;
+          g.clearRect(0, 0, w, h);
+          g.save();
+          const t = seconds >= 0 && seconds <= 1 ? seconds : ((seconds % 1) + 1) % 1;
+          const tall = h >= 410 && w <= 710;
+          const small = w < 500;
+          const pad = w < 370 ? 13 : 20;
+          const xRight = w - pad - 6;
+          const freqLine = h - 27;
+          const split = tall ? Math.round(h * 0.698) : Math.round(h * 0.603);
+          const waveStart = 39;
+          const waveEnd = tall ? split - 149 : split - 31;
+          const cy = (waveStart + waveEnd) / 2;
+          const epiWidth = tall ? Math.min(w * 0.42, 150) : Math.min(243, w * 0.285);
+          const epiX = tall ? epiWidth / 2 + 3 : epiWidth / 2 + 5;
+          const epiY = tall ? split - 61 : cy;
+          const xStart = tall ? pad + 19 : epiWidth + 29;
+          const sx = (u) => xStart + u * (xRight - xStart);
+          const scale = (waveEnd - waveStart) / (2 * amp);
+          const eScale = Math.min(
+            (epiWidth / 2 - 9) / radiusBound,
+            (tall ? 52 : (waveEnd - waveStart) / 2) / maxValue,
+            scale,
+          );
+          const sy = (v) => cy - v * scale;
+          const font = '-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+          function label(s, x, y, color = dim, align = "left", size = 12, weight = 500) {
+            g.fillStyle = color;
+            g.font = weight + " " + size + "px " + font;
+            g.textAlign = align;
+            g.textBaseline = "middle";
+            g.fillText(s, x, y);
+          }
+          function path(color, width, dash = []) {
+            g.lineWidth = width;
+            g.strokeStyle = color;
+            g.setLineDash(dash);
+            g.stroke();
+            g.setLineDash([]);
+          }
+          function line(x, y, X, Y, color = grid, width = 1, dash = []) {
+            g.beginPath();
+            g.moveTo(x, y);
+            g.lineTo(X, Y);
+            path(color, width, dash);
+          }
+          function dot(x, y, r, color) {
+            g.beginPath();
+            g.arc(x, y, r, 0, tau);
+            g.fillStyle = color;
+            g.fill();
+          }
+          function ring(x, y, r, color, width = 1) {
+            g.beginPath();
+            g.arc(x, y, r, 0, tau);
+            path(color, width);
+          }
+          g.lineCap = "round";
+          g.lineJoin = "round";
+          const legendLeft = tall ? pad : xStart;
+          line(legendLeft, 20, legendLeft + 16, 20, lilac, 2, [4, 4]);
+          label("원본", legendLeft + 22, 20, lilac, "left", 12, 600);
+          line(legendLeft + 62, 20, legendLeft + 78, 20, mint, 2.5);
+          label("복원", legendLeft + 84, 20, mint, "left", 12, 600);
+          label(t.toFixed(2) + " s", xRight, 20, amber, "right", 12, 600);
+          if (!tall) label("회전 성분의 합", pad, 20, ink, "left", 13, 600);
+
+          for (const v of [-1, 0, 1]) {
+            line(xStart, sy(v), xRight, sy(v), v ? grid : "#3c526a");
+            label(v === -1 ? "−1" : String(v), xStart - 9, sy(v), dim, "right", 11);
+          }
+          for (let i = 0; i <= 4; i++) {
+            const x = sx(i / 4);
+            line(x, waveStart, x, waveEnd, grid);
+            if (xRight - xStart >= 240 || !(i % 2))
+              label(i === 4 ? "1 s" : String(i / 4), x, waveEnd + 15, dim, "center", 11);
+          }
+          const paintLine = (values, count, color, thickness, dash) => {
+            g.beginPath();
+            for (let j = 0; j <= count; j++) {
+              const x = sx(j / count),
+                y = sy(values[j % count]);
+              if (j) g.lineTo(x, y);
+              else g.moveTo(x, y);
+            }
+            path(color, thickness, dash);
+          };
+          paintLine(signal, N, lilac, 1.6, [5, 4]);
+          paintLine(curve, steps, mint, 2.5);
+          for (let j = 0; j < N; j++) dot(sx(j / N), sy(signal[j]), small ? 1.2 : 1.8, lilac);
+          if (focused) ring(sx(index / N), sy(signal[index]), 5, ink, 1.6);
+
+          let ex = epiX,
+            ey = epiY,
+            value = 0,
+            count = 0;
+          const axes = Math.min(epiWidth / 2 - 7, tall ? 53 : (waveEnd - waveStart) / 2);
+          line(ex - axes, ey, ex + axes, ey, grid);
+          line(ex, ey - axes, ex, ey + axes, grid);
+          dot(ex, ey, 2, dim);
+          for (const c of active) {
+            const theta = tau * c.k * t,
+              sin = Math.sin(theta),
+              cos = Math.cos(theta);
+            const dy = c.a * cos - c.b * sin;
+            const dx = -c.a * sin - c.b * cos;
+            value += dy;
+            const color = c.k ? [mint, lilac, amber, rose][count % 4] : dim;
+            const u = ex + dx * eScale,
+              v = ey - dy * eScale;
+            if (c.k) {
+              if (c.r * eScale > 0.9) ring(ex, ey, c.r * eScale, color + "69", 1.2);
+              count++;
+            }
+            line(ex, ey, u, v, color, 1.8);
+            if (c.r * eScale > 3) dot(u, v, 2.4, color);
+            ex = u;
+            ey = v;
+          }
+          if (!tall) {
+            const corner = epiWidth + 1;
+            line(ex, ey, corner, ey, "#ffbc6688", 1.2, [3, 4]);
+            line(corner, ey, xStart, sy(value), "#ffbc6688", 1.2, [3, 4]);
+            line(xStart, sy(value), sx(t), sy(value), "#ffbc6688", 1.2, [3, 4]);
+            label("합  " + nice(value), epiX, waveEnd + 15, amber, "center", 12, 600);
+          } else {
+            const tx = epiWidth + 14;
+            label("회전 성분의 합", tx, epiY - 27, ink, "left", 13, 600);
+            label(nice(value), tx, epiY, amber, "left", 21, 600);
+            label("회전 " + count + "개 + 평균값", tx, epiY + 27, dim, "left", 11);
+          }
+          dot(ex, ey, 4, amber);
+          line(sx(t), waveStart, sx(t), waveEnd, "#ffbc66ad", 1, [4, 3]);
+          dot(sx(t), sy(value), 7, "#ffbc6633");
+          dot(sx(t), sy(value), 4, amber);
+
+          line(pad, split, w - pad, split, grid);
+          label("한쪽 진폭", pad, split + 20, ink, "left", 13, 600);
+          label("0 – " + K + " Hz 통과", xRight, split + 20, mint, "right", 12, 600);
+          const fx = (k) => pad + 22 + ((xRight - pad - 26) * k) / H;
+          const top = split + 40,
+            bottom = freqLine;
+          const peak = Math.max(1, ...table.map((c) => c.r));
+          const binW = fx(1) - fx(0);
+          const boundary = fx(K) + Math.min(6, binW * 0.5);
+          g.fillStyle = "#50e3c210";
+          g.fillRect(fx(0) - 5, top - 4, boundary - fx(0) + 5, bottom - top + 4);
+          const one = bottom - (bottom - top) / peak;
+          line(fx(0), one, fx(H), one, grid, 1, [3, 4]);
+          label("1", fx(0) - 12, one, dim, "right", 11);
+          line(fx(0), bottom, fx(H), bottom, "#435570");
+          for (const c of table) {
+            const x = fx(c.k),
+              y = bottom - (c.r * (bottom - top)) / peak;
+            const color = c.k <= K ? mint : "#71849c";
+            if (c.r > 0) {
+              line(x, bottom, x, y, color, Math.min(4, binW * 0.32));
+              dot(x, y, Math.min(3.2, binW * 0.32), color);
+            } else dot(x, bottom, 1.2, "#627b91");
+            if (c.k % (w < 450 ? 8 : 4) === 0) {
+              const tick = c.k === H ? "32 Hz" : c.k === 0 ? "0" : String(c.k);
+              label(tick, x, bottom + 15, dim, c.k === H ? "right" : "center", 11);
+            }
+          }
+          line(boundary, top - 4, boundary, bottom, amber, 1.4, [3, 3]);
+          dot(boundary, top - 4, 4, amber);
+          waveBox = { x: xStart, y: waveStart, w: xRight - xStart, h: waveEnd - waveStart, scale };
+          const freqBox = { x: fx(0), y: top - 10, w: fx(H) - fx(0), h: bottom - top + 23 };
+          place(pen, waveBox);
+          place(spectrum, freqBox);
+          g.restore();
+        }
+        analyze();
+        return {
+          draw,
+          destroy() {
+            stage.replaceChildren();
+            controls.replaceChildren();
+            note.replaceChildren();
+          },
+        };
+      }
+
+      const stepLesson = {
+        name: "주파수 찾기",
+        build: steppingLab,
+        title: "배열을 원에 감는다는 건 무슨 뜻일까요?",
+        hint: "n은 배열의 인덱스, k는 1초 동안 도는 바퀴 수입니다. 코사인에서 k = 2로 놓고 ‘다음 →’을 두 번 누르면 왜 화살표가 뒤집힐까요?",
+        math: `<p><b>배열 한 칸을 좌표 한 쌍으로 바꿉니다.</b> 1초 동안 2번 진동하는 코사인파를 ⅛초마다 읽으면 [1, 0, −1, 0, 1, 0, −1, 0]입니다. n은 배열의 인덱스이고, k는 1초 동안 검사할 회전 수입니다.</p>
+ <p>k = 2이면 표본 한 칸마다 360° × 2 ÷ 8 = 90°씩 시계 방향으로 돕니다. 파이썬의 삼각함수에 넣을 때는 한 바퀴를 2π로 쓰고 시계 방향이라 음수를 붙입니다. 각도 θ의 가로 좌표가 cos θ, 세로 좌표가 sin θ입니다.</p>
+ <div class="eq"><span>θ = −2πkn / 8</span><span>(u, v) = (cos θ, sin θ)</span></div>
+ <p><b>두 좌표에 각각 곱하세요.</b> Python에서 (u, v)는 튜플이라 정수를 곱하면 원소가 반복됩니다. 여기서는 <code>(x[n] * u, x[n] * v)</code>처럼 숫자끼리 곱해야 합니다. 음수는 화살표를 뒤집고, 0은 원점으로 보냅니다.</p><p>n = 2에서는 두 칸 돌아 왼쪽 (−1, 0)을 가리킵니다. x[2] = −1을 두 좌표에 각각 곱하면 (1, 0)이 됩니다. n = 0에서 만든 오른쪽 화살표에 이어 붙이면 합은 (2, 0)입니다.</p>
+ <div class="eq"><span>(re, im) = (x[n] · u, x[n] · v)</span></div>
+ <p><b>두 합을 한 줄에 적을 수 있습니다.</b> (가로, 세로)를 가로 + i × 세로로 쓰면 복소수가 됩니다. 각도 θ의 화살표 (cos θ, sin θ)는 e<sup>iθ</sup>로 적습니다. ∑는 반복문에서 구한 값을 모두 더하라는 기호입니다.</p>
+ <div class="eq"><span>X[k] = ∑<sub>n=0</sub><sup>7</sup> x[n] e<sup>−i2πkn/8</sup></span><span>C[k] = X[k] / 8</span></div>
+ <p>‘끝까지’를 눌러 보세요. k = 2에서 합 X[2]는 4이고 평균 C[2]는 0.5입니다. k = 1에서는 반대 방향끼리 더해 0입니다. k를 0부터 7까지 바꾸며 합을 하나씩 구하면 <b>이산 푸리에 변환(DFT)</b>이 완성됩니다.</p>
+ <p>k = 6은 시계 방향으로 한 칸에 270°씩 돕니다. 매번 반시계 방향으로 90° 돌 때와 같은 위치에 도착해서 −2 Hz라고도 부릅니다. 입력을 사인으로 바꾸면 두 평균점의 세로 좌표가 반대 부호가 되는 것을 볼 수 있습니다.</p>
+ <p>‘연속 파형에 적용’에서 더 촘촘한 표본을 상상해 보세요. 관측 시간을 고정한 채 표본 간격을 줄이면, 각 값에 시간 간격을 곱해 더한 합은 적분에 가까워집니다. 표본의 평균도 그 적분을 관측 시간으로 나눈 값에 가까워집니다.</p>`,
+        quiz: [
+          "코사인 입력에서 k = 2로 검사할 때 n = 2까지 더한 합은?",
+          ["(0, 0)", "(1, 0)", "(2, 0)"],
+          2,
+          "처음 세 칸의 기여는 (1, 0), (0, 0), (1, 0)입니다. 세 번째 칸의 값 −1이 왼쪽 화살표를 오른쪽으로 뒤집습니다.",
+        ],
+      };
+      const lessons = [
+        {
+          name: "파동 합치기",
+          build: mixLab,
+          title: "한 파형에 몇 개의 음이 숨어 있을까요?",
+          hint: "소리를 들으며 ‘미’를 꺼 보세요. 흰색 합성파와 주파수 그래프에서 무엇이 바뀌나요?",
+          math: `<p>마이크는 매 순간 세 파동의 높이를 더한 값 하나를 기록합니다. 흰색 점은 같은 시각에 찍힌 세 색 점의 높이를 각 기준선에서 재어 더한 값입니다.</p>
+ <div class="eq"><span>x(t) = ∑<sub>j</sub> A<sub>j</sub> sin(2π f<sub>j</sub> t)</span></div>
+ <p>시간 영역은 ‘언제 얼마나 움직였나’를, 주파수 영역은 ‘어떤 속도의 진동이 얼마나 섞였나’를 보여 줍니다. Hz는 1초 동안의 반복 횟수이고, 진폭 A는 파동이 중심에서 벗어나는 최대 높이입니다.</p>
+ <p>여기서는 영상처럼 도·미·솔을 260, 330, 390 Hz로 근사했습니다. 세로 막대는 합성에 사용한 순수한 사인파의 한쪽 진폭입니다. 소리의 20 ms 구간을 확대해 보여 줍니다.</p>`,
+          quiz: [
+            "미의 진폭만 절반으로 줄이면 어떤 변화가 생길까요?",
+            ["330 Hz가 165 Hz가 된다", "330 Hz 봉우리만 절반이 된다", "모든 봉우리가 절반이 된다"],
+            1,
+            "진폭은 봉우리의 높이를, 주파수는 가로 위치를 결정합니다.",
+          ],
+        },
+        {
+          name: "원과 파동",
+          build: rotationLab,
+          title: "원이 한 바퀴 돌면 파동은 어떻게 될까요?",
+          hint: "원을 따라 점을 끌거나 ¼바퀴씩 전진해 보세요. 한 점의 가로와 세로 좌표가 두 파동을 그립니다.",
+          math: `<p>점의 가로 위치를 실수부, 세로 위치를 허수부로 읽습니다. 반지름이 1일 때 오른쪽 끝의 점 1을 반시계로 ¼바퀴 돌리면 위쪽의 i입니다. 한 번 더 돌리면 −1입니다.</p>
+ <div class="eq"><span>z = A e<sup>iθ</sup> = A cos θ + i A sin θ</span><span>θ = 2πft + φ</span></div>
+ <p>오일러 공식은 두 좌표를 회전 하나로 표현합니다. φ는 처음의 방향입니다. 한 바퀴는 2π 라디안이므로 초당 2바퀴라면 각속도 ω = 4π rad/s, 주기는 1/2초입니다. 시계 방향으로 돌면 각속도의 부호가 바뀝니다. 공학에서 쓰는 j와 여기의 i는 같은 허수 단위입니다.</p>`,
+          quiz: [
+            "반지름은 그대로 두고 회전 속도만 두 배로 바꾸면?",
+            ["진폭이 두 배", "주기가 절반", "주파수가 절반"],
+            1,
+            "한 바퀴 도는 시간이 절반이 되어 같은 시간에 두 배 더 많이 진동합니다.",
+          ],
+        },
+        {
+          name: "주파수 찾기",
+          build: windLab,
+          title: "어떤 속도로 감을 때 중심이 움직일까요?",
+          hint: "1 → 5 → 7 순서로 검사 주파수를 바꿔 보세요. 주황색 점은 같은 시간 간격으로 찍은 모든 점의 평균입니다.",
+          math: `<p>시간 t에 시계 방향으로 도는 단위 화살표를 만들고, 신호 x(t)를 곱합니다. 음수라면 화살표를 반대로 뒤집습니다. 이 끝점들을 같은 시간 간격으로 모아 평균을 내면 주황색 점 C가 됩니다.</p>
+ <div class="eq"><span>z(t) = x(t) e<sup>−i2πft</sup></span><span>C(f) = (1/T) ∫<sub>0</sub><sup>T</sup> z(t) dt</span></div>
+ <p>첫 두 예제는 각주파수 ω = 2πf를 씁니다. 5 rad/s는 약 0.796 Hz입니다. 관측 시간 2π초 동안 신호가 각각 5번과 7번 진동합니다. 2 sin(5t) + 3 sin(7t)의 평균은 ω = 5에서 −i, 7에서 −1.5i입니다. 실수부만 보면 이 두 성분이 사라져 보입니다.</p>
+ <p><b>32개 화살표 더하기</b>에서는 등간격의 표본에 회전 인자를 곱한 뒤 각각 32로 나누어 더합니다. 흰 점은 지금까지 더한 값이고 주황색은 전체 평균입니다. 경로에 맞춰 자동으로 확대하므로 크기는 아래 숫자로 비교하세요.</p><p>‘3 Hz + 직류’에서는 신호의 기준 높이를 바꿔 보세요. 0 Hz의 값만 달라지는지 확인하려면 정수 Hz에서 비교하세요. 두 신호를 따로 변환해 복소수끼리 더하면 합을 변환한 결과와 같습니다. 크기만 더하면 위상 때문에 달라질 수 있습니다.</p>
+ <div class="eq"><span>X<sub>T</sub>(f) = T C(f)</span><span>X(f) = ∫<sub>−∞</sub><sup>∞</sup> x(t) e<sup>−i2πft</sup> dt</span></div>
+ <p>첫 식은 0부터 T까지 관측한 신호의 푸리에 변환입니다. 두 번째 식은 전 시간에 대한 정의입니다. 무한히 이어지는 순수 진동은 일반 적분으로 수렴하지 않아 주파수축에 델타 분포로 나타냅니다. 유한한 구간에서는 봉우리에 폭이 생깁니다.</p>`,
+          quiz: [
+            "기본 신호를 5 rad/s로 감았을 때 평균이 아래로 이동하는 이유는?",
+            ["사인 성분이 음의 허수부에 남아서", "진폭이 음수여서", "두 성분이 완전히 상쇄돼서"],
+            0,
+            "시계 방향 회전의 세로 좌표는 −sin(5t)입니다. 여기에 2 sin(5t)를 곱한 −2 sin²(5t)의 평균은 −1입니다.",
+          ],
+        },
+        {
+          name: "음의 주파수",
+          build: pairLab,
+          title: "왜 +3 Hz와 −3 Hz가 함께 나타날까요?",
+          hint: "관찰자를 정지시킨 뒤 +3 Hz, −3 Hz로 옮겨 보세요. 같이 도는 화살표는 관찰자에게 멈춰 보입니다.",
+          math: `<p>실수 코사인파는 반대 방향으로 회전하는 두 화살표의 합입니다. 관찰자가 정지해 있으면 세로 성분은 항상 상쇄되고 가로 성분만 남습니다. 음의 주파수는 반대 회전 방향을 가리킵니다.</p>
+ <div class="eq"><span>θ = 2π · 3t + φ</span><span>cos θ = ½ e<sup>iθ</sup> + ½ e<sup>−iθ</sup></span></div>
+ <p>관찰자가 q Hz로 돌면 두 회전은 각각 3 − q와 −3 − q Hz로 보입니다. q가 3일 때 첫째는 멈추고 둘째는 1초에 시계 방향으로 6바퀴 돌아 평균이 0입니다. 두 작은 원은 화살표를 확대해 보여 줍니다.</p>
+ <p>위상을 바꾸면 ±3 Hz에서 남는 벡터의 방향은 서로 반대로 움직이고 길이는 0.5로 같습니다. 크기만 가지고는 원래 파형을 복원할 수 없는 이유입니다.</p>`,
+          quiz: [
+            "진폭 1인 3 Hz 코사인파의 위상을 90° 바꾸면 +3 Hz 평균의 크기는?",
+            ["0", "0.5", "1"],
+            1,
+            "남는 화살표도 90° 돌아가지만 길이는 0.5입니다. 크기와 방향이 각각 진폭과 위상 정보를 담습니다.",
+          ],
+        },
+        {
+          name: "관측 시간",
+          build: windowLab,
+          title: "같은 신호를 더 오래 보면 무엇이 보일까요?",
+          hint: "3.5 Hz 신호를 1초, 2초씩 관찰해 보세요. 주황색 점이 언제 봉우리 위에 놓이는지 비교하세요.",
+          math: `<p>관측 구간에 정수 개의 주기가 들어오면 신호가 이산 푸리에 변환(DFT)의 주파수 칸에 꼭 맞습니다. 1초 안에는 3.5번, 2초 안에는 정확히 7번 들어갑니다.</p>
+ <div class="eq"><span>Δf = f<sub>s</sub> / N = 1 / T</span><span>f<sub>k</sub> = k Δf</span></div>
+ <p>직사각형 창에서 칸 사이에 놓인 성분은 주변 칸으로 퍼집니다. 이것이 스펙트럼 누설입니다. Hann 창은 가장자리의 비중을 줄여 멀리 퍼지는 누설을 줄이지만 중심 봉우리는 넓어집니다. 가까운 두 성분을 구별할 수 있는지는 칸 간격뿐 아니라 창 모양과 진폭에도 달려 있습니다.</p><p><b>시간까지 보려면</b> 짧은 창을 옮기며 매 순간의 주파수별 크기를 구합니다. 이 단시간 푸리에 변환(STFT)의 크기를 밝기로 표시한 것이 여기의 스펙트로그램입니다. 가로축은 시간, 세로축은 주파수입니다. 4초 신호를 거꾸로 뒤집으면 DFT 크기는 그대로이고 위상과 시간 순서가 바뀝니다. 이동 창은 Hann 창을 쓰며 양 끝은 관측한 표본만 계산합니다.</p>`,
+          quiz: [
+            "관측 시간이 2초일 때 DFT 주파수 칸의 간격은?",
+            ["0.25 Hz", "2 Hz", "0.5 Hz"],
+            2,
+            "간격은 관측 시간의 역수입니다. 2초라면 0.5 Hz 간격이고, 일곱 번째 양의 주파수는 3.5 Hz입니다.",
+          ],
+        },
+        {
+          name: "소리 편집",
+          build: filterLab,
+          title: "도·미·솔을 남기고 잡음만 지울 수 있을까요?",
+          hint: "편집 전 소리를 듣고 분홍색 띠를 잡음에 맞춰 보세요. 편집 후 파형과 소리가 어떻게 달라지나요?",
+          math: `<p>스펙트럼에서 원하지 않는 구간만 낮추는 대역 저지 필터입니다. 각 성분에 남길 비율 H를 곱하고, 원래 위상을 보존한 채 다시 합칩니다.</p>
+ <div class="eq"><span>Y(f) = H(f) X(f)</span><span>y(t) = ∫<sub>−∞</sub><sup>∞</sup> Y(f) e<sup>i2πft</sup> df</span></div>
+ <p>역변환은 회전의 부호를 바꿔 모든 성분을 더합니다. 이 예제에서는 네 사인파의 진폭에 필터를 곱해 합산합니다. 화면에는 양의 주파수만 보이지만 대응하는 음의 주파수도 같은 비율로 줄어듭니다.</p>
+ <p>이 방법은 잡음 주파수를 알고, 보존할 성분과 분리할 수 있을 때 효과적입니다. 실제 헤드폰에서 반대 위상의 소리를 내는 능동 소음 제어와는 작동 원리가 다릅니다.</p>`,
+          quiz: [
+            "잡음과 원하는 음이 같은 주파수에 섞여 있다면 이 필터로 어떻게 될까요?",
+            ["둘 다 줄어든다", "잡음만 줄어든다", "위상만 바뀐다"],
+            0,
+            "같은 주파수에는 같은 비율을 곱합니다. 원하는 음만 구별하려면 시간이나 공간 등 다른 정보가 더 필요합니다.",
+          ],
+        },
+        {
+          name: "직접 그리기",
+          build: drawingLab,
+          title: "내가 그린 선도 회전하는 원으로 만들 수 있을까요?",
+          hint: "위 그래프에 파형을 그리고 아래 주파수 경계를 드래그하세요. 원을 몇 개 더해야 원래 표본과 일치할까요?",
+          math: `<p>64개 높이를 회전 방향마다 투영한 값이 X[k]입니다. 이 값을 64로 나눈 뒤 반대 방향으로 돌려 더하면 처음의 표본을 얻습니다.</p>
+ <div class="eq"><span>X[k] = ∑<sub>n=0</sub><sup>63</sup> x[n] e<sup>−i2πkn/64</sup></span><span>x[n] = ¹⁄₆₄ ∑<sub>k=0</sub><sup>63</sup> X[k] e<sup>i2πkn/64</sup></span></div>
+ <p>이 합은 이산 푸리에 변환과 그 역변환입니다. FFT는 DFT를 빠르게 계산하는 알고리즘입니다. 사각파의 급격한 변화에는 높은 주파수까지 필요합니다. 남기는 성분이 적으면 모서리 주변에 물결이 나타납니다.</p>`,
+          quiz: [
+            "32 Hz까지 모두 남겼을 때 정확히 복원되는 것은?",
+            ["표본 사이의 모든 값", "원래의 64개 표본", "낮은 주파수뿐"],
+            1,
+            "64개 표본은 계산 정밀도 안에서 모두 돌아옵니다. 그 사이를 잇는 연속 곡선은 여러 가지가 가능합니다.",
+          ],
+        },
+      ];
+
+      const references = [
+        [
+          "Ali the Dazzling",
+          "Fourier Transform Explained (for Beginners)",
+          "iOsGkk63NfE",
+          [
+            [87, "건반과 소리"],
+            [322, "주파수와 잡음"],
+            [426, "이퀄라이저"],
+            [518, "음의 주파수"],
+          ],
+        ],
+        [
+          "Brain Station Advanced",
+          "Fourier Transform Best Explanation (for Beginners)",
+          "PcYFnVBS_bg",
+          [
+            [132, "회전과 오일러 공식"],
+            [276, "파동 합성"],
+            [464, "복소평면"],
+            [665, "두 주파수"],
+          ],
+        ],
+        [
+          "3Blue1Brown",
+          "But what is the Fourier Transform? A visual introduction.",
+          "spUNpyF58BY",
+          [
+            [179, "원에 감기"],
+            [299, "무게중심"],
+            [647, "고음 제거"],
+            [951, "평균과 적분"],
+          ],
+        ],
+      ];
+      $("refs").innerHTML = references
+        .map(([name, title, id, times]) => {
+          const link = "https://www.youtube.com/watch?v=" + id;
+          return (
+            "<article><strong>" +
+            name +
+            '</strong><p><a target="_blank" rel="noopener noreferrer" href="' +
+            link +
+            '">' +
+            title +
+            ' ↗</a></p><div class="row">' +
+            times
+              .map(
+                ([s, topic]) =>
+                  '<a class="chip" target="_blank" rel="noopener noreferrer" href="' +
+                  link +
+                  "&amp;t=" +
+                  s +
+                  's">' +
+                  Math.floor(s / 60) +
+                  ":" +
+                  String(s % 60).padStart(2, "0") +
+                  " " +
+                  topic +
+                  "</a>",
+              )
+              .join("") +
+            "</div></article>"
+          );
+        })
+        .join("");
+      let lesson = 0,
+        lab,
+        progress = 0.318,
+        playing = !matchMedia("(prefers-reduced-motion: reduce)").matches,
+        dirty = true,
+        previous = 0,
+        frame;
+      const stage = $("stage"),
+        controls = $("controls"),
+        note = $("note"),
+        api = { stage, controls, note, canvas };
+      const takeaway = note.parentElement;
+      let stepping = false,
+        playAfterSteps = playing;
+      function invalidate() {
+        dirty = true;
+        if (!frame) frame = requestAnimationFrame(tick);
+      }
+      function tick(now) {
+        frame = 0;
+        if (document.hidden) return;
+        if (playing && previous) {
+          const elapsed = Math.min(85, now - previous) * Number($("speed").value);
+          progress += elapsed / (stepping ? 20000 : 10000);
+          if (stepping && progress >= 1) seek(1);
+          else progress %= 1;
+        }
+        previous = now;
+        if (lab && (dirty || playing || lab.busy?.())) {
+          dirty = false;
+          lab.draw(progress);
+          const pos = $("position");
+          pos.value = progress * 10000;
+          pos.style.setProperty("--pos", progress * 100 + "%");
+          const time = lab.time ? lab.time(progress) : fmt(progress, 3) + " s";
+          $("tval").textContent = time;
+          pos.setAttribute("aria-valuetext", time);
+        }
+        if ((playing || lab?.busy?.() || dirty) && !frame) frame = requestAnimationFrame(tick);
+      }
+      function setPlaying(b) {
+        if (b && stepping && progress >= 7 / 8) progress = 0;
+        playing = b;
+        previous = 0;
+        const p = $("play");
+        p.innerHTML = svg(b ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M7 4v16l13-8z");
+        p.title = b ? "일시 정지" : "재생";
+        p.setAttribute("aria-label", p.title);
+        invalidate();
+      }
+      function seek(p) {
+        progress = clamp(p);
+        setPlaying(false);
+      }
+      function quiz([q, opts, right, why]) {
+        $("testTitle").textContent = q;
+        $("choices").replaceChildren();
+        $("feedback").textContent = "";
+        opts.forEach((option, i) => {
+          const b = document.createElement("button");
+          b.className = "chip";
+          b.textContent = option;
+          b.onclick = () => {
+            for (const button of $("choices").children) button.setAttribute("aria-pressed", String(button === b));
+            const correct = i === right;
+            $("feedback").className = correct ? "correct" : "wrong";
+            $("feedback").textContent = (correct ? "맞습니다. " : "다시 생각해 보세요. ") + why;
+          };
+          $("choices").append(b);
+        });
+      }
+      function show(i, reset = false, continuous = false) {
+        const animate = reset
+          ? !matchMedia("(prefers-reduced-motion: reduce)").matches
+          : stepping
+            ? playAfterSteps
+            : playing;
+        stepping = i === 2 && !continuous;
+        if (stepping) playAfterSteps = animate;
+        const s = stepping ? stepLesson : lessons[i];
+        silence();
+        lab?.destroy?.();
+        stage.replaceChildren();
+        controls.replaceChildren();
+        note.replaceChildren();
+        $("sim").append(takeaway);
+        lesson = i;
+        $("windViews").hidden = i !== 2;
+        if (i === 2) {
+          $("sim").setAttribute("role", "tabpanel");
+          $("sim").setAttribute("aria-labelledby", stepping ? "stepView" : "curveView");
+          for (const tab of $("windViews").children) {
+            const selected = (tab.id === "stepView") === stepping;
+            tab.tabIndex = selected ? 0 : -1;
+            tab.setAttribute("aria-selected", String(selected));
+          }
+        } else {
+          $("sim").removeAttribute("role");
+          $("sim").removeAttribute("aria-labelledby");
+        }
+        for (const [j, b] of Array.from($("nav").children).entries()) {
+          if (i === j) {
+            b.setAttribute("aria-current", "step");
+            $("nav").scrollLeft = b.offsetLeft - $("nav").clientWidth / 2 + b.offsetWidth / 2;
+          } else b.removeAttribute("aria-current");
+        }
+        $("question").textContent = s.title;
+        $("hint").textContent = s.hint;
+        $("math").open = false;
+        $("explain").innerHTML = s.math;
+        quiz(s.quiz);
+        $("prev").disabled = !i;
+        $("prev").innerHTML = i ? "←　" + lessons[i - 1].name : "←　이전";
+        $("next").innerHTML = i === lessons.length - 1 ? "처음으로 ↺" : lessons[i + 1].name + "　→";
+        $("count").textContent = String(i + 1).padStart(2, "0") + " / 07";
+        progress = stepping ? 0 : i === 1 ? 0.06 : 0.318;
+        lab = s.build(api);
+        if (stepping) controls.insertBefore(takeaway, $("spPython"));
+        const extra = controls.querySelector("details");
+        if (extra) {
+          extra.querySelector("summary").remove();
+          const p = document.createElement("div");
+          p.innerHTML = extra.innerHTML;
+          p.style.marginTop = "12px";
+          $("explain").append(p);
+          extra.remove();
+        }
+        if (reset) $("speed").value = "1";
+        setPlaying(stepping ? false : animate);
+        if (!reset) window.scrollTo(0, 0);
+        invalidate();
+      }
+      $("stepView").onclick = () => {
+        if (!stepping) show(2);
+      };
+      $("curveView").onclick = () => {
+        if (stepping) show(2, false, true);
+      };
+      $("windViews").onkeydown = (e) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+        e.preventDefault();
+        const first = e.key === "Home" || (e.key !== "End" && !stepping);
+        const tab = $(first ? "stepView" : "curveView");
+        tab.click();
+        tab.focus();
+      };
+      lessons.forEach((s, i) => {
+        const b = document.createElement("button");
+        b.innerHTML = "<span>0" + (i + 1) + "</span>" + s.name;
+        b.onclick = () => {
+          if (lesson !== i) show(i);
+        };
+        $("nav").append(b);
+      });
+      function setTheme(dark) {
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        $("theme").innerHTML = svg(
+          dark
+            ? "M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"
+            : "M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z",
+        );
+      }
+      function zoom(expand) {
+        document.body.classList.toggle("zoom", expand);
+        $("expand").innerHTML = svg(
+          expand ? "M9 3v6H3M15 3v6h6M3 15h6v6m12-6h-6v6" : "M3 9V3h6m6 0h6v6M3 15v6h6m12-6v6h-6",
+        );
+        $("expand").title = expand ? "기본 크기로 돌아가기" : "실험 크게 보기";
+        $("expand").setAttribute("aria-label", $("expand").title);
+        for (const e of document.querySelectorAll("header,#intro,.below,footer")) e.inert = expand;
+        $("sim").scrollTop = 0;
+        invalidate();
+      }
+      $("play").onclick = () => setPlaying(!playing);
+      $("position").oninput = (e) => seek(e.target.value / 10000);
+      $("sources").onclick = () => {
+        $("videos").showModal();
+        silence();
+      };
+      $("close").onclick = () => $("videos").close();
+      const movieChapters = [
+        [0.0, "배열에서 주파수 찾기"],
+        [66.4, "복소수는 두 좌표"],
+        [110.7, "회전을 코드로 쓰기"],
+        [154.9, "값을 곱해 감기"],
+        [198.5, "잠깐, 음수라면?"],
+        [245.0, "1회전과 2회전 비교"],
+        [289.3, "DFT와 위상"],
+        [335.4, "표본에서 적분으로"],
+        [358.4, "섞인 파동 분리하기"],
+      ];
+      function installMovie() {
+        const player = $("movie"),
+          dialog = $("movieDialog"),
+          opener = $("movieToggle"),
+          error = $("movieError");
+        if (window.self !== window.top && location.protocol === "about:") {
+          // Streamlit hosts the player and downloads outside its srcdoc frame.
+          player.removeAttribute("src");
+          return;
+        }
+        opener.hidden = false;
+        function showError(message) {
+          error.textContent = message;
+          error.hidden = false;
+        }
+        player.addEventListener("error", () =>
+          showError(
+            "영상을 열 수 없습니다. fourier-winding.mp4를 이 HTML 파일과 같은 폴더에 두고 다시 열어 주세요.",
+          ),
+        );
+        player.addEventListener("playing", () => {
+          error.hidden = true;
+        });
+        const chapters = movieChapters.map(([seconds, title]) => {
+          const b = document.createElement("button"),
+            stamp = document.createElement("span");
+          stamp.textContent = Math.floor(seconds / 60) + ":" + String(Math.floor(seconds) % 60).padStart(2, "0");
+          b.className = "chip";
+          b.append(stamp, title);
+          b.onclick = () => {
+            player.currentTime = seconds;
+            player.play().catch((e) => {
+              if (e.name === "NotAllowedError") showError("영상의 재생 버튼을 눌러 이 장면을 시작하세요.");
+            });
+          };
+          $("movieNav").append(b);
+          return b;
+        });
+        let active = -1;
+        function markChapter() {
+          let index = 0;
+          while (index + 1 < chapters.length && movieChapters[index + 1][0] <= player.currentTime) index++;
+          if (index === active) return;
+          chapters[active]?.removeAttribute("aria-current");
+          chapters[index]?.setAttribute("aria-current", "time");
+          active = index;
+        }
+        player.addEventListener("timeupdate", markChapter);
+        markChapter();
+        opener.onclick = () => {
+          setPlaying(false);
+          lab?.stop?.();
+          silence();
+          player.pause();
+          dialog.showModal();
+        };
+        $("movieClose").onclick = () => {
+          player.pause();
+          dialog.close();
+        };
+        dialog.addEventListener("close", () => player.pause());
+        $("moviePractice").onclick = () => {
+          player.pause();
+          dialog.close();
+          show(2);
+          $("stepView").focus({ preventScroll: true });
+        };
+        window.addEventListener("pagehide", () => player.pause());
+      }
+      installMovie();
+      $("prev").onclick = () => {
+        if (lesson > 0) show(lesson - 1);
+      };
+      $("next").onclick = () => show((lesson + 1) % lessons.length);
+      $("reset").onclick = () => show(lesson, true, lesson === 2 && !stepping);
+      $("theme").onclick = () => setTheme(document.documentElement.dataset.theme !== "dark");
+      $("expand").onclick = () => zoom(!document.body.classList.contains("zoom"));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && document.body.classList.contains("zoom")) zoom(false);
+        if (e.code === "Space" && e.target === document.body && !document.querySelector("dialog[open]")) {
+          e.preventDefault();
+          setPlaying(!playing);
+        }
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) silence();
+        previous = 0;
+        invalidate();
+      });
+      window.addEventListener("pagehide", silence);
+      controls.addEventListener("input", invalidate);
+      controls.addEventListener("click", invalidate);
+      new ResizeObserver(invalidate).observe(stage);
+      const theme = document.documentElement.dataset.theme;
+      setTheme(theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+      zoom(false);
+      setPlaying(playing);
+      show(document.body.dataset.start === "steps" || location.hash === "#steps" ? 2 : 0);
+    </script>
+  </body>
+</html>
