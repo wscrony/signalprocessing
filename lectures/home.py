@@ -104,6 +104,11 @@ with words:
         "**퓨리에 변환**\n\n신호를 원에 감고 무게중심을 재면 숨은 주파수가 드러납니다. "
         "감는 속도를 직접 바꾸고, 소리에서 고음을 지우고, 역변환과 DFT까지 그림과 함께 유도합니다."
     )
+    st.page_link(
+        "lectures/fourier/discovery.py",
+        label="푸리에 변환을 처음부터 발견하기 · 영상과 필기노트",
+        icon=":material/school:",
+    )
     st.page_link("lectures/fourier/page.py", label="시뮬레이터 열기", icon=":material/graphic_eq:")
     st.page_link("lectures/fourier/explorer.py", label="푸리에 변환 실험실 · 7가지 실험", icon=":material/waves:")
     st.page_link("lectures/fourier/guide.py", label="영상 해설 보기", icon=":material/play_circle:")

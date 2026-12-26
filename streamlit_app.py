@@ -72,6 +72,12 @@ def main() -> None:
         ],
         "특별 시뮬레이터": [
             st.Page(
+                "lectures/fourier/discovery.py",
+                title="푸리에 변환을 처음부터 발견하기",
+                url_path="fourier-discovery",
+                icon=":material/school:",
+            ),
+            st.Page(
                 "lectures/fourier/page.py",
                 title="퓨리에 변환",
                 url_path=FOURIER_PATH,

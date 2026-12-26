@@ -1,0 +1,159 @@
+<section class="fd-study" aria-label="슬라이드와 나의 필기">
+  <div hidden class="fd-data">__PAGES__</div>
+  <div class="fd-head">
+    <h2>슬라이드와 나의 필기</h2>
+    <label><input type="checkbox" checked data-sync> 영상에 맞춰 넘기기</label>
+  </div>
+  <div class="fd-controls">
+    <button type="button" data-prev aria-label="이전 슬라이드">이전</button>
+    <select aria-label="슬라이드 선택" data-index></select>
+    <button type="button" data-next aria-label="다음 슬라이드">다음</button>
+    <button type="button" data-play>이 장면 재생</button>
+  </div>
+  <div class="fd-grid">
+    <div>
+      <button class="fd-zoom" aria-label="슬라이드 크게 보기" type="button"><img data-slide alt=""></button>
+      <dialog aria-label="슬라이드 확대"><form method="dialog"><button>닫기</button></form><img alt=""></dialog>
+      <details>
+        <summary>슬라이드 해설과 참고 자료</summary>
+        <p data-hint></p>
+        <div data-notes></div>
+        <ul data-sources></ul>
+      </details>
+    </div>
+    <div class="fd-writing">
+      <div class="fd-ref"></div>
+      <label for="fd-response" class="fd-question"></label>
+      <textarea id="fd-response" rows="6" placeholder="그래프에서 읽은 값, 계산 과정, 아직 궁금한 점을 적어 보세요."></textarea>
+      <div class="fd-save">
+        <small role="status"></small>
+        <button type="button" data-export>전체 필기 저장 (.txt)</button>
+      </div>
+      <small>필기는 이 브라우저에만 남습니다. 공용 기기에서는 파일로 저장한 뒤 메모를 지우세요.</small>
+      <details class="fd-clear"><summary>이 브라우저의 필기 지우기</summary>
+        <button type="button" data-reset>34개 장면의 필기를 모두 지우기</button>
+        <div hidden data-confirm>저장한 파일은 유지됩니다. 이 브라우저에서만 지울까요?
+          <button type="button" data-delete>지우기</button> <button type="button" data-cancel>취소</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+<script>
+(() => {
+  const section = document.currentScript.parentNode.querySelector('.fd-study');
+  if (!section || section.dataset.active) return;
+  section.dataset.active = 'true';
+  const chapters = __CHAPTERS__;
+  const slides = Array.from(section.querySelectorAll('[data-png]'), el => el.dataset.png);
+  section.querySelector('.fd-data').remove();
+  const $ = s => section.querySelector(s);
+  const select = $('[data-index]'), field = $('textarea'), sync = $('[data-sync]');
+  const status = $('[role=status]'), dialog = $('dialog'), slide = $('[data-slide]');
+  const prefix = 'signalprocessing.fourier.discovery.v1.';
+  const two = n => String(n).padStart(2, '0');
+  const stamp = t => two(Math.floor(t/60)) + ':' + two(Math.floor(t%60));
+  const label = i => two(i+1) + '  ·  ' + stamp(chapters[i].start) + '  ' + chapters[i].title;
+  const drafts = chapters.map((ch,i) => {
+    select.add(new Option(label(i), String(i)));
+    try { return localStorage.getItem(prefix+i) || ''; } catch { return ''; }
+  });
+  let current = 0, video;
+  let blocked = false;
+  try { localStorage.setItem(prefix+'test','1'); localStorage.removeItem(prefix+'test'); }
+  catch { blocked = true; }
+  function updateStatus() {
+    status.textContent = blocked ? '자동 저장 불가 · 파일로 저장하세요' :
+      (drafts[current] ? '이 브라우저에 저장됨' : '입력하면 자동 저장됩니다');
+  }
+  function show(i) {
+    if (i < 0 || i >= chapters.length) return;
+    current = i;
+    const chapter = chapters[i];
+    select.value = String(i);
+    $('[data-prev]').disabled = i === 0;
+    $('[data-next]').disabled = i === chapters.length-1;
+    slide.alt = label(i) + ' · 누르면 크게 봅니다';
+    slide.src = 'data:image/png;base64,' + slides[i];
+    $('.fd-ref').textContent = '장면 ' + two(i+1) + '   ·   필기노트 ' + (i+2) + '쪽   ·   해설 ' + (36+Math.floor(i/5)) + '쪽';
+    $('.fd-question').textContent = chapter.prompt;
+    $('[data-hint]').textContent = chapter.hint;
+    $('[data-notes]').textContent = chapter.notes;
+    const refs = $('[data-sources]');
+    refs.replaceChildren();
+    for (const [name,url] of chapter.links) {
+      const a = document.createElement('a'), li = document.createElement('li');
+      a.textContent = name;
+      a.href = 'https://' + url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      li.append(a); refs.append(li);
+    }
+    field.value = drafts[i];
+    updateStatus();
+  }
+  function choose(i) { video?.pause(); sync.checked = false; show(i); }
+  $('[data-prev]').onclick = () => choose(current-1);
+  $('[data-next]').onclick = () => choose(current+1);
+  select.onchange = () => choose(Number(select.value));
+  $('.fd-zoom').onclick = () => {
+    video?.pause();
+    const img = dialog.querySelector('img');
+    img.src = slide.src; img.alt = chapters[current].title; dialog.showModal();
+  };
+  field.onfocus = () => video?.pause();
+  field.oninput = () => {
+    drafts[current] = field.value;
+    try {
+      if (field.value) localStorage.setItem(prefix+current,field.value);
+      else localStorage.removeItem(prefix+current);
+    } catch { blocked = true; }
+    updateStatus();
+  };
+  $('[data-export]').onclick = () => {
+    const lines = chapters.map((ch,i) => label(i) + '\n' + ch.prompt + '\n' + drafts[i]);
+    const blob = new Blob(['\ufeff푸리에 변환을 처음부터 발견하기\n\n',lines.join('\n\n')],{type:'text/plain;charset=utf-8'});
+    const a = document.createElement('a');
+    a.download = 'Fourier_My_Notes.txt'; a.href = URL.createObjectURL(blob);
+    section.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href),30000);
+  };
+  $('[data-reset]').onclick = () => { $('[data-confirm]').hidden = false; };
+  $('[data-cancel]').onclick = () => { $('[data-confirm]').hidden = true; };
+  $('[data-delete]').onclick = () => {
+    drafts.fill('');
+    for (let i=0;i < chapters.length;i++) {
+      try { localStorage.removeItem(prefix+i); } catch { blocked = true; }
+    }
+    $('[data-confirm]').hidden = true; $('.fd-clear').open = false;
+    show(current); status.textContent = blocked ? '브라우저 저장소를 확인하세요' : '필기를 모두 지웠습니다';
+  };
+  show(0);
+  function connect() {
+    if (!section.isConnected) return;
+    const stage = section.closest('.stApp')?.querySelector('.st-key-walkthrough-discovery');
+    video = stage?.querySelector('video');
+    const stop = stage?.querySelector('[data-to-note]');
+    if (!video || !stop) { requestAnimationFrame(connect); return; }
+    video.fdEvents?.abort();
+    video.fdEvents = new AbortController();
+    const {signal} = video.fdEvents;
+    function follow() {
+      const last = Math.max(0,chapters.findLastIndex(ch => ch.start <= video.currentTime+.01));
+      if (sync.checked && last !== current) show(last);
+    }
+    video.addEventListener('timeupdate',follow,{signal});
+    video.addEventListener('seeked',follow,{signal});
+    sync.onchange = follow;
+    stop.onclick = () => {
+      video.pause(); sync.checked = true; follow();
+      section.scrollIntoView({block:'start'}); field.focus({preventScroll:true});
+    };
+    $('[data-play]').onclick = () => {
+      sync.checked = true; video.currentTime = chapters[current].start;
+      video.play().catch(() => {}); video.scrollIntoView({block:'center'});
+    };
+    follow();
+  }
+  connect();
+})();
+</script>

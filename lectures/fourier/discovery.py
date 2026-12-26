@@ -1,0 +1,106 @@
+"""A complete, chapter-synchronized Fourier lesson with private browser notes."""
+
+from base64 import b64encode
+from hashlib import sha256
+from pathlib import Path
+from zipfile import ZipFile
+
+import streamlit as st
+
+from sp.captions import transcript
+
+HERE = Path(__file__).resolve().parent
+SHARED = HERE.parent / "lec01"
+ASSETS = HERE.parents[1] / "assets" / "fourier" / "discovery"
+TITLE = "푸리에 변환을 처음부터 발견하기"
+VIDEO = "Fourier_Discovery_KO.mp4"
+VTT = "Fourier_Discovery_KO.ko.vtt"
+DIGEST = "e10dcbb798d75b4a3c5d327a243cfbd74522f521112237df0ba3d10823551532"
+
+
+@st.cache_resource(show_spinner=False)
+def recording(digest: str) -> bytes:
+    """Join the numbered repository parts once. The player receives a single seekable MP4."""
+    parts = [ASSETS / "media" / f"{VIDEO}.{i:03d}" for i in range(1, 11)]
+    data = b"".join(part.read_bytes() for part in parts)
+    if sha256(data).hexdigest() != digest:
+        raise ValueError("영상 파일의 체크섬이 일치하지 않습니다.")
+    return data
+
+
+def player_html(sentences: str, cover: str) -> str:
+    template = (SHARED / "guide.html").read_text(encoding="utf-8")
+    return (
+        template.replace("1강 영상", f"{TITLE} 영상")
+        .replace("SIGNAL PROCESSING &nbsp; / &nbsp; __NUMBER__", "푸리에 변환")
+        .replace("__NUMBER__", "discovery")
+        .replace("image/svg+xml,__ART__", f"image/png;base64,{cover}")
+        .replace("__COVER__", TITLE)
+        .replace("__TRANSCRIPT__", sentences)
+        .replace('aria-pressed="true" data-view="study"', 'aria-pressed="false" data-view="study"')
+        .replace('aria-pressed="false" data-view="chapters"', 'aria-pressed="true" data-view="chapters"')
+        .replace('class="guide-list study"', 'class="guide-list chapters"')
+    )
+
+
+def study_materials() -> tuple[str, str]:
+    with ZipFile(ASSETS / "slides.zip") as slides:
+        pages = [b64encode(slides.read(f"{i:02d}.png")).decode("ascii") for i in range(1, 35)]
+    # The slides and explanations are shipped with the course. No student text
+    # passes through Python, session state, server logs or the source repository.
+    chapters = (ASSETS / "chapters.json").read_text(encoding="utf-8").replace("<", r"\u003c")
+    html = (HERE / "discovery.html").read_text(encoding="utf-8")
+    items = "".join(f'<span data-png="{data}"></span>' for data in pages)
+    return pages[0], html.replace("__CHAPTERS__", chapters).replace("__PAGES__", items)
+
+
+st.html(SHARED / "guide.css")
+st.html(HERE / "discovery.css")
+with st.container(key="guide-nav", horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+    st.page_link("lectures/home.py", label="홈", icon=":material/home:")
+    st.page_link("lectures/fourier/page.py", label="시뮬레이터", icon=":material/graphic_eq:")
+    st.page_link("lectures/fourier/explorer.py", label="실험실", icon=":material/waves:")
+    st.page_link("lectures/fourier/guide.py", label="원에 감아 보기", icon=":material/play_circle:")
+
+vtt = (ASSETS / VTT).read_text(encoding="utf-8")
+sentences, duration = transcript(vtt)
+cover, notebook = study_materials()
+film = recording(DIGEST)
+st.html(
+    f'<div class="guide-title"><h1>{TITLE}</h1>'
+    f"<p>{duration} &nbsp;·&nbsp; 한국어 AI 해설과 자막 &nbsp;·&nbsp; 34개 장면</p></div>"
+)
+with st.container(key="walkthrough-discovery"):
+    screen, transcript_panel = st.columns([2.1, 1], gap="medium")
+    with screen:
+        # The movie already includes Korean captions. Keep the VTT in the companion panel.
+        st.video(film, alt=f"{TITLE} 강의 영상")
+        st.html(
+            '<div class="guide-tools"><button data-rewind>↶ 5초 전</button>'
+            "<button data-repeat>문장 다시 듣기</button>"
+            '<button data-to-note>멈추고 필기</button>'
+            '<label>재생 속도 <select aria-label="재생 속도">'
+            '<option value="0.75">0.75×</option><option value="1" selected>1×</option>'
+            '<option value="1.25">1.25×</option><option value="1.5">1.5×</option>'
+            '<option value="2">2×</option></select></label></div>'
+        )
+    with transcript_panel:
+        st.html(player_html(sentences, cover), unsafe_allow_javascript=True)
+
+with st.container(key="discovery-files", horizontal=True, gap="small"):
+    for label, name, mime in [
+        ("필기노트 42쪽", "Fourier_Workbook_KO.pdf", "application/pdf"),
+        ("슬라이드 34장", "Fourier_Slides_KO.pdf", "application/pdf"),
+        ("강의 영상 MP4", VIDEO, "video/mp4"),
+        ("한국어 자막 VTT", VTT, "text/vtt"),
+    ]:
+        st.download_button(
+            label,
+            film if name == VIDEO else (ASSETS / name).read_bytes(),
+            file_name=name,
+            mime=mime,
+            icon=":material/download:",
+            on_click="ignore",
+            type="primary" if name == "Fourier_Workbook_KO.pdf" else "secondary",
+        )
+st.html(notebook, unsafe_allow_javascript=True)

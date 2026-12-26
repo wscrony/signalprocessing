@@ -1,0 +1,72 @@
+.st-key-walkthrough-discovery {
+  .guide-stage .guide-cover {
+    background:#faf8f5;
+    &::before, .guide-kicker, strong {display:none}
+    .guide-trace {width:100%;height:100%;inset:0;filter:none;aspect-ratio:16/9}
+    .guide-play {position:absolute;z-index:1;left:5%;bottom:12%;background:#123259;color:white;font-size:2.2cqw}
+    .guide-play::before {border-left-color:#f9ae50}
+    &:hover .guide-play {background:#214d87}
+  }
+  .guide-list.chapters h3 button {font-size:.935rem;padding:.66rem .55rem;line-height:1.45}
+  [data-to-note] {color:var(--accent);background:var(--pale)}
+}
+.st-key-discovery-files {margin:.55rem 0 .7rem}
+.st-key-discovery-files button {min-height:2.7rem}
+.fd-study {
+  color:var(--ink);margin-top:.65rem;border-top:1px solid var(--rule);padding-top:1.35rem;
+  scroll-margin-top:3rem;word-break:keep-all;overflow-wrap:anywhere;line-height:1.65;
+  .fd-head,.fd-save,.fd-controls {display:flex;gap:.6rem;align-items:center;justify-content:space-between}
+  .fd-head,.fd-save {flex-wrap:wrap}
+  .fd-head h2 {margin:0;padding:0;letter-spacing:-.035em;font-size:1.42rem}
+  .fd-head label,.fd-ref {color:var(--accent);font-size:.91rem;font-weight:600}
+  input {accent-color:var(--accent);vertical-align:middle;width:1rem;height:1rem}
+  .fd-controls {margin:.85rem 0 1.15rem}
+  button,select,textarea {min-width:0;font:inherit;color:var(--ink);border:1px solid var(--rule);border-radius:.6rem;
+    background:light-dark(white,#131f31);padding:.5rem .85rem;font-size:.93rem;cursor:pointer}
+  select {flex:1;text-overflow:ellipsis;padding-right:1rem}
+  button {white-space:nowrap}
+  button:disabled {opacity:.45;cursor:default}
+  button:hover:not(:disabled) {background:var(--pale);color:var(--accent)}
+  button:focus-visible,textarea:focus,select:focus {outline:2px solid var(--accent)}
+  [data-play],[data-export] {font-weight:600;color:var(--accent);background:var(--pale)}
+  .fd-grid {display:grid;grid-template-columns:minmax(0,2.1fr) minmax(18.3rem,1fr);gap:1.8rem}
+  .fd-zoom {display:block;cursor:zoom-in;border-radius:.75rem;overflow:hidden;width:100%;padding:0}
+  img {display:block;width:100%;height:auto}
+  dialog {border:none;background:light-dark(white,#101926);padding:.5rem;width:min(97vw,160vh);max-width:99vw}
+  dialog::backdrop {background:#081832b8}
+  dialog form {text-align:right;margin:0 0 .4rem}
+  .fd-writing {display:flex;flex-direction:column;gap:.77rem}
+  .fd-question {font-size:1.15rem;font-weight:600;letter-spacing:-.025em;line-height:1.52}
+  textarea {cursor:text;display:block;box-sizing:border-box;width:100%;font-size:1rem;line-height:1.8;resize:vertical;min-height:8rem}
+  textarea::placeholder,small {color:var(--sub);opacity:1}
+  small {font-size:.83rem}
+  details {margin-top:.65rem;font-size:.95rem}
+  .fd-clear {font-size:.83rem;margin-top:-.35rem}
+  .fd-clear summary {color:var(--sub);font-weight:400}
+  summary {cursor:pointer;padding:.5rem 0;color:var(--accent);font-weight:600}
+  [data-hint] {font-weight:600}
+  [data-notes] {white-space:pre-line}
+  [data-sources] {font-size:.84rem}
+}
+@media(max-width:930px) {
+  .fd-study .fd-grid {grid-template-columns:minmax(0,1fr);gap:.85rem}
+  .fd-study .fd-controls {display:grid;grid-template-columns:auto auto 1fr}
+  .fd-study .fd-controls select {width:100%;grid-column:1/-1;grid-row:1}
+  .fd-study .fd-head h2 {font-size:1.27rem}
+}
+@media(max-width:600px) {
+  .st-key-walkthrough-discovery .guide-tools {gap:.32rem}
+  .st-key-walkthrough-discovery .guide-tools :is(button,select) {padding:.38rem .48rem;font-size:.82rem}
+  .st-key-discovery-files [data-testid="stElementContainer"] {flex:1 1 calc(50% - .4rem);min-width:0}
+  .st-key-discovery-files :is([data-testid="stDownloadButton"],button) {width:100%}
+  .st-key-discovery-files button {padding:.4rem .2rem}
+  .st-key-discovery-files button p {font-size:.86rem}
+}
+@media(max-width:600px) {
+  .stApp:has(.fd-study) .st-key-guide-nav {
+    display:grid;grid-template-columns:1fr 1fr;row-gap:0;
+    [data-testid="stPageLink"] a {min-height:2.2rem;padding:.3rem .45rem}
+    [data-testid="stPageLink"] p {font-size:.87rem}
+  }
+  .st-key-walkthrough-discovery .guide-list {height:min(34svh,19rem)}
+}
