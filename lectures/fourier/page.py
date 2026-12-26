@@ -26,6 +26,7 @@ with st.container(key="fourier-nav", horizontal=True, vertical_alignment="center
     st.page_link("lectures/home.py", label="홈", icon=":material/arrow_back:")
     st.page_link("lectures/fourier/guide.py", label="입문 영상", icon=":material/play_circle:")
     player.video_link(label="주제별 영상")
+    player.problem_link("p01", "연습문제 풀이")
     lab.link(label="Python 실습")
 with st.container(key="fourier-simulator"):
     st.iframe(simulator(st.context.theme.type), height=900, alt="퓨리에 변환 시뮬레이터")

@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from lectures.fourier import player
+from lectures.fourier import player, problems
 from lectures.lec01 import fourier_lab as lab
 
 # The player cover asks the opening question. The page title retains the simulator name.
@@ -27,6 +27,11 @@ QUESTIONS = {
     "image": "세로줄 하나가\n사진의 밝기를\n얼마나 바꿀까요?",
     "quiz": "같은 결과가 왜\n세 가지 숫자로 보일까요?",
 }
+
+solve = st.query_params.get("solve", "")
+if solve in problems.EXERCISES:
+    problems.render(solve)
+    st.stop()
 
 topics = list(lab.LABS)
 topic = st.query_params.get("lab", topics[0])
@@ -55,6 +60,7 @@ player.styles()
 with st.container(key="guide-nav", horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
     with st.container(horizontal=True, vertical_alignment="center", width="content", gap="xsmall"):
         lab.link(topic, "이 주제 실습")
+        player.problem_link(f"p{index + 1:02}", "연습문제 풀이")
         st.page_link(
             player.VIDEOS,
             query_params={"lab": topic} if review else {"lab": topic, "mode": "review"},

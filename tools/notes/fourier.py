@@ -238,8 +238,11 @@ class Workbook(Book):
             y = 129 + j * block
             self.line(L, y, R, y, GRID, 0.8)
             self.text(L, y + 21, f"{q:02d}", 12, self.key, True)
-            self.text(L + 29, y + 21, item.title, 11.6, INK, True)
             p = 19 if quiz else {20: 18, 21: 9}.get(q, q)
+            section = "q" if quiz else "p"
+            self.fit(L + 29, y + 21, item.title, 11.6, D - 205, INK, True)
+            self.text(R - 103, y + 20, "풀이 영상  ↗", 9.2, self.key, True, "right")
+            self.link(R - 169, y + 6, R - 102, y + 26, SITE + f"fourier-videos?solve={section}{q:02d}")
             self.text(R, y + 20, f"{item.kind}   /   실습 {p:02d}  ↗", 9, SUB, True, "right")
             self.link(R - 101, y + 6, R, y + 26, SITE + "lecture-01-fourier?lab=" + TOPICS[p - 1].slug)
             if self.solutions:

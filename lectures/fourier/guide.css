@@ -56,3 +56,9 @@
 [class*="st-key-walkthrough-lab-"] button.sentence[data-write] {
   border-left:3px solid #399b91;
 }
+.st-key-solve-question {
+  background:var(--pale);border-radius:.85rem;padding:1.1rem 1.25rem;margin-top:.6rem;
+  [data-testid="stText"] {font:inherit;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+  strong {color:var(--accent)}
+}
+.st-key-guide-nav [data-testid="stPageLink"] a[href*="solve="] {color:var(--accent)}

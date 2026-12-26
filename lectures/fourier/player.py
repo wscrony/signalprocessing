@@ -3,12 +3,16 @@
 import re
 from html import escape
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 import streamlit as st
 
 from lectures.lec01 import fourier_lab as lab
 from sp.captions import seconds, transcript
+
+if TYPE_CHECKING:
+    from .problems import Exercise
 
 HERE = Path(__file__).parent
 SHARED = HERE.parent / "lec01"
@@ -23,17 +27,34 @@ def video_link(topic: str = "clock", *, label: str) -> None:
     st.page_link(VIDEOS, label=label, icon=":material/playlist_play:", query_params={"lab": topic})
 
 
+def problem_link(code: str, label: str, icon: str = "edit_note") -> None:
+    st.page_link(VIDEOS, label=label, query_params={"solve": code}, icon=f":material/{icon}:")
+
+
 def materials(number: int) -> None:
     """Match the shared workbook and solution sheet to the currently selected topic."""
     exercise_page = 20 + (number - 1) // 3
     extra = "　Quiz 27–28쪽" if number == len(lab.LABS) else ""
     st.caption(f"필기 {number}쪽　연습문제 {number}번은 {exercise_page}쪽{extra}")
+    with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+        problem_link(f"p{number:02}", f"연습문제 {number:02} 풀이 영상")
+        if number == 18:
+            problem_link("p20", "종합 20 풀이")
+        if number == 9:
+            problem_link("p21", "종합 21 풀이")
+        problem_link("q01", "Quiz 풀이 8편", icon="quiz")
+    downloads(number)
+
+
+def downloads(number: int | None = None) -> None:
+    files = [
+        ("notes.pdf", "강의 노트 PDF", "application/pdf"),
+        ("solutions.pdf", "정답과 풀이 PDF", "application/pdf"),
+    ]
+    if number is not None:
+        files.append((f"{number:02}.py.txt", "영상 예제 .py", "text/x-python"))
     with st.container(horizontal=True, gap="xsmall", key="lecture-downloads"):
-        for name, label, mime in (
-            ("notes.pdf", "강의 노트 PDF", "application/pdf"),
-            ("solutions.pdf", "정답과 풀이 PDF", "application/pdf"),
-            (f"{number:02}.py.txt", "영상 예제 .py", "text/x-python"),
-        ):
+        for name, label, mime in files:
             path = FILES / name
             if path.is_file():
                 st.download_button(
@@ -80,20 +101,28 @@ def code_transcript(vtt: str, sentences: str, source: str) -> str:
 def mark_prompts(sentences: str) -> str:
     """Keep each handwritten checkpoint on the same clock as the Korean subtitles."""
     return re.sub(
-        r'(<button class="sentence" data-time="[\d.]+")(?=><time>[^<]+</time><span>노트 \d+ · 빈칸 )',
+        r'(<button class="sentence" data-time="[\d.]+")(?=><time>[^<]+</time><span>(?:노트 \d+ · 빈칸 |직접 계산 · ))',
         r'\1 data-write="true"',
         sentences,
     )
 
 
 def watch(
-    title: str, *, number: int | None = None, question: str = "", review: bool = False, winding: bool = False
+    title: str,
+    *,
+    number: int | None = None,
+    question: str = "",
+    review: bool = False,
+    winding: bool = False,
+    exercise: "Exercise | None" = None,
 ) -> None:
     """Load only this episode. The video contains captions, with a separate clickable WebVTT transcript."""
     folder = FILES if review else LESSONS
     stem = MEDIA / "guide" if number is None else folder / f"{number:02}"
     if winding:
         stem = MEDIA / "fourier-winding"
+    if exercise:
+        stem = FILES / "solutions" / exercise.key
     video = stem.with_suffix(".mp4")
     subtitles = stem.with_suffix(".ko.vtt")
     if not video.is_file() or not subtitles.is_file():
@@ -103,7 +132,13 @@ def watch(
         return
     vtt = subtitles.read_text(encoding="utf-8")
     sentences, duration = transcript(vtt)
-    if winding:
+    if exercise:
+        tag, prefix = f"lab-solve-{exercise.key}", f"<span>{exercise.key.upper()}</span>"
+        kicker = f"{exercise.title}  /  노트 {exercise.page}쪽  /  {exercise.problem.kind}"
+        cover = escape(title).replace(" · ", "<br>")
+        filename = f"fourier-{exercise.key}.ko.vtt"
+        duration = f"손계산 풀이 · 노트 {exercise.page}쪽 · {duration}"
+    elif winding:
         tag, kicker, prefix = "lab-winding", "FOURIER LAB &nbsp; / &nbsp; PYTHON", ""
         cover, filename = "표본 여덟 개로<br>푸리에 변환 시작하기", "fourier-winding.ko.vtt"
     elif number is None:
@@ -127,7 +162,7 @@ def watch(
         f"<p>{duration} &nbsp;·&nbsp; 한국어 AI 해설과 자막</p></div>"
     )
 
-    guided = bool(number and not review)
+    guided = bool(exercise or (number and not review))
     if guided:
         sentences = mark_prompts(sentences)
     with st.container(key=f"walkthrough-{tag}"):
@@ -142,7 +177,10 @@ def watch(
                 '<option value="1.25">1.25×</option><option value="1.5">1.5×</option>'
                 "</select></label>"
                 + (
-                    '<label class="write-stop"><input type="checkbox" data-stop> 빈칸마다 멈춤</label>'
+                    '<label class="write-stop"><input type="checkbox" data-stop> 손계산 전 멈춤</label>'
+                    '<button type="button" data-write-next data-solve>먼저 풀기</button>'
+                    if exercise
+                    else '<label class="write-stop"><input type="checkbox" data-stop> 빈칸마다 멈춤</label>'
                     '<button type="button" data-write-next>필기 시작</button>'
                     if guided
                     else ""
@@ -160,7 +198,7 @@ def watch(
             if guided:
                 html = html.replace("</script>", (HERE / "writing.js").read_text(encoding="utf-8") + "</script>")
             art = (HERE / "wound.svg").read_text(encoding="utf-8")
-            if number or winding:
+            if number or exercise or winding:
                 art = art.replace("#1b1730", "#66f4d9").replace("#c78f00", "#779ed3")
             st.html(
                 html.replace("1강 영상", f"{escape(title)} 영상")

@@ -53,7 +53,8 @@ def test_each_video_matches_its_lab_and_workbook(monkeypatch, key):
     links = [item.proto for item in app.get("page_link")]
     choices = [link for link in links if link.page == FOURIER_VIDEOS_PATH]
     assert any(link.query_string == f"lab={key}&mode=review" for link in choices)
-    others = [link for link in choices if "mode=" not in link.query_string]
+    others = [link for link in choices if link.query_string.startswith("lab=") and "mode=" not in link.query_string]
+    assert any(link.query_string == f"solve=p{number:02}" for link in choices)
     assert {link.query_string for link in others} == {f"lab={name}" for name in lab.LABS}
     assert [link.query_string for link in others if link.disabled] == [f"lab={key}"]
     assert any(link.page == "lecture-01-fourier" and link.query_string == f"lab={key}" for link in links)
@@ -132,3 +133,47 @@ def test_review_keeps_short_walkthrough_and_returns_to_same_lab(monkeypatch, key
     app.query_params.pop("mode")
     app.run()
     assert app.get("video")[0].proto.url == video
+
+
+@pytest.mark.parametrize("number", range(1, 30))
+def test_hand_calculation_page(monkeypatch, number):
+    from lectures.fourier.problems import EXERCISES
+
+    monkeypatch.chdir(ROOT)
+    key = list(EXERCISES)[number - 1]
+    ex = EXERCISES[key]
+    stem = player.FILES / "solutions" / key
+    with stem.with_suffix(".mp4").open("rb") as clip:
+        assert clip.read(8)[4:] == b"ftyp"
+    vtt = stem.with_suffix(".ko.vtt").read_text(encoding="utf-8")
+    assert vtt.count("\nNOTE ") == 5
+    times = [[seconds(t) for t in line.split(" --> ")] for line in vtt.splitlines() if " --> " in line]
+    assert len(times) == 13 and times[0][0] == 0
+    assert all(start < end for start, end in times)
+    assert all(a[1] == b[0] for a, b in zip(times, times[1:]))
+    assert times[5][1] - times[5][0] == pytest.approx(8)
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=30).run()
+    app.switch_page(player.VIDEOS)
+    app.query_params["solve"] = key
+    app.run()
+    assert not app.exception
+    assert len(app.get("video")) == 1
+    assert ex.problem.title in app.get("video")[0].proto.alt
+    assert ex.problem.prompt in [el.value for el in app.text]
+    markup = "".join(el.proto.body for el in app.get("html"))
+    assert f"노트 {ex.page}쪽" in markup
+    assert markup.count('data-write="true"') == 1
+    assert "손계산 전 멈춤" in markup and "먼저 풀기" in markup
+    assert "빈칸마다 멈춤" not in markup and 'data-view="python">' not in markup
+    links = [el.proto for el in app.get("page_link")]
+    solutions = [l for l in links if l.page == FOURIER_VIDEOS_PATH and l.query_string.startswith("solve=")]
+    assert {l.query_string for l in solutions} == {f"solve={k}" for k in EXERCISES}
+    assert [l.query_string for l in solutions if l.disabled] == [f"solve={key}"]
+    assert any(l.label == "이전" for l in solutions) == (number > 1)
+    assert any(l.label == "다음" for l in solutions) == (number < 29)
+    assert any(l.query_string == f"lab={list(lab.LABS)[ex.topic - 1]}" for l in links)
+    assert {btn.proto.label for btn in app.get("download_button")} == {
+        "한국어 자막 받기",
+        "강의 노트 PDF",
+        "정답과 풀이 PDF",
+    }
