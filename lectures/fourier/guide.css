@@ -21,7 +21,7 @@
   .guide-tabs {gap:.78rem;font-size:.94rem}
   .lab-statement {display:none}
   &:has([data-view="python"][aria-pressed=true]) .guide-list {
-    h3, .sentence:not(:has(.lab-statement)) {display:none}
+    h3, .sentence:not([data-explain]):not(:has(.lab-statement)) {display:none}
     &::before {content:"코드 한 줄을 눌러 설명을 들어 보세요.";display:block;padding:.5rem .6rem;color:var(--sub);font-size:.84rem}
     .sentence {
       display:grid;grid-template-columns:2.5rem minmax(0,1fr);gap:.28rem .3rem;
@@ -30,6 +30,7 @@
         font:600 .87rem/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;
       }
       .lab-statement::before {content:attr(data-line);display:inline-block;min-width:1.5em;color:var(--sub);font-weight:400}
+      &[data-explain] {padding-top:.18rem;margin-bottom:.65rem}
       span {grid-column:2;font-weight:400;font-size:.87rem}
     }
   }
@@ -39,4 +40,19 @@
     gap:.52rem;font-size:.86rem;padding:0 .6rem;
     .follow {font-size:.77rem}
   }
+}
+
+[class*="st-key-walkthrough-lab-"] .guide-tools {
+  flex-wrap:wrap;
+  .write-stop {display:flex;align-items:center;gap:.35rem;cursor:pointer;white-space:nowrap;font-size:.9rem}
+  .write-stop input {accent-color:var(--accent);margin:0;width:1rem;height:1rem}
+  [data-write-next] {color:var(--accent);font-weight:650}
+}
+@media(max-width:550px) {
+  [class*="st-key-walkthrough-lab-"] .guide-tools .write-stop {
+    margin-left:0;font-size:.85rem;padding:.35rem .25rem
+  }
+}
+[class*="st-key-walkthrough-lab-"] button.sentence[data-write] {
+  border-left:3px solid #399b91;
 }

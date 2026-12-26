@@ -33,12 +33,17 @@ topic = st.query_params.get("lab", topics[0])
 if topic not in lab.LABS:
     topic = topics[0]
 index = topics.index(topic)
+review = st.query_params.get("mode") == "review"
+
+
+def params(key: str) -> dict[str, str]:
+    return {"lab": key, "mode": "review"} if review else {"lab": key}
 
 
 def adjacent(key: str, *, forward: bool) -> None:
     st.page_link(
         player.VIDEOS,
-        query_params={"lab": key},
+        query_params=params(key),
         label="다음" if forward else "이전",
         icon=":material/chevron_right:" if forward else ":material/chevron_left:",
         icon_position="right" if forward else "left",
@@ -48,7 +53,14 @@ def adjacent(key: str, *, forward: bool) -> None:
 
 player.styles()
 with st.container(key="guide-nav", horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
-    lab.link(topic, "이 주제 실습")
+    with st.container(horizontal=True, vertical_alignment="center", width="content", gap="xsmall"):
+        lab.link(topic, "이 주제 실습")
+        st.page_link(
+            player.VIDEOS,
+            query_params={"lab": topic} if review else {"lab": topic, "mode": "review"},
+            label="상세 강의로" if review else "짧은 복습 영상",
+            icon=":material/school:" if review else ":material/fast_forward:",
+        )
     with st.container(key="guide-switch", horizontal=True, width="content", vertical_alignment="center", gap="xsmall"):
         if index:
             adjacent(topics[index - 1], forward=False)
@@ -62,7 +74,7 @@ with st.container(key="guide-nav", horizontal=True, horizontal_alignment="distri
                 st.page_link(
                     player.VIDEOS,
                     label=f"{i + 1:02}　{lab.LABS[key]}",
-                    query_params={"lab": key},
+                    query_params=params(key),
                     icon=":material/volume_up:" if key == topic else ":material/play_circle:",
                     help=QUESTIONS[key].replace("\n", " "),
                     disabled=key == topic,
@@ -71,7 +83,7 @@ with st.container(key="guide-nav", horizontal=True, horizontal_alignment="distri
         if index + 1 < len(topics):
             adjacent(topics[index + 1], forward=True)
 
-player.watch(lab.LABS[topic], number=index + 1, question=QUESTIONS[topic])
+player.watch(lab.LABS[topic], number=index + 1, question=QUESTIONS[topic], review=review)
 with st.container(horizontal=True, gap="small", vertical_alignment="center"):
     st.page_link("lectures/fourier/guide.py", label="Fourier 입문 영상", icon=":material/play_circle:")
     st.page_link("lectures/fourier/page.py", label="전체 시뮬레이터", icon=":material/graphic_eq:")

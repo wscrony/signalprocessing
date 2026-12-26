@@ -28,22 +28,32 @@ def open_page(script: str, key: str | None = None) -> AppTest:
 def test_each_video_matches_its_lab_and_workbook(monkeypatch, key):
     monkeypatch.chdir(ROOT)
     number = list(lab.LABS).index(key) + 1
-    stem = player.FILES / f"{number:02}"
+    stem = player.LESSONS / f"{number:02}"
     with stem.with_suffix(".mp4").open("rb") as clip:
         assert clip.read(8)[4:] == b"ftyp"
-    source = stem.with_suffix(".py.txt").read_text(encoding="utf-8")
+    source = (player.FILES / f"{number:02}.py.txt").read_text(encoding="utf-8")
     compile(source, key, "exec")
     vtt = stem.with_suffix(".ko.vtt").read_text(encoding="utf-8")
     assert vtt.startswith("WEBVTT") and "\nNOTE Python" in vtt
     times = [[seconds(t) for t in line.split(" --> ")] for line in vtt.splitlines() if " --> " in line]
     assert times and all(0 <= start < end for start, end in times)
+    assert [line.split()[1] for line in vtt.splitlines() if line.startswith("NOTE ")] == [
+        "Simulator",
+        "예제에서",
+        "Python",
+        "강의",
+        "그래프에서",
+    ]
+    assert times[0][0] == 0 and times[-1][1] > 240
     assert all(left[1] <= right[0] for left, right in zip(times, times[1:]))
 
     app = open_page(player.VIDEOS, key)
     assert len(app.get("video")) == 1
     assert lab.LABS[key] in app.get("video")[0].proto.alt
     links = [item.proto for item in app.get("page_link")]
-    others = [link for link in links if link.page == FOURIER_VIDEOS_PATH]
+    choices = [link for link in links if link.page == FOURIER_VIDEOS_PATH]
+    assert any(link.query_string == f"lab={key}&mode=review" for link in choices)
+    others = [link for link in choices if "mode=" not in link.query_string]
     assert {link.query_string for link in others} == {f"lab={name}" for name in lab.LABS}
     assert [link.query_string for link in others if link.disabled] == [f"lab={key}"]
     assert any(link.page == "lecture-01-fourier" and link.query_string == f"lab={key}" for link in links)
@@ -60,10 +70,17 @@ def test_each_video_matches_its_lab_and_workbook(monkeypatch, key):
 
     markup = "".join(item.proto.body for item in app.get("html"))
     assert markup.count('class="sentence"') == len(times)
+    assert "빈칸마다 멈춤" in markup and "필기 시작" in markup
+    prompts = [p for p in vtt.splitlines() if p.startswith(f"노트 {number:02} · 빈칸 ")]
+    assert len(prompts) == (2, 3, 2, 2, 3, 4, 2, 3, 3, 4, 2, 2, 2, 2, 2, 3, 3, 2, 3)[number - 1]
+    assert markup.count('data-write="true"') == len(prompts)
+    for i, prompt in enumerate(prompts, 1):
+        assert f"빈칸 {i}/{len(prompts)}" in prompt
     assert markup.count("<h3><button") == vtt.count("\nNOTE ")
     assert 'data-view="python"' in markup
     lines = [line for line in source.splitlines() if line.strip()]
     assert lines and markup.count('class="lab-statement"') == len(lines)
+    assert markup.count('data-explain="true"') == len(lines)
     for i, line in enumerate(lines, 1):
         assert f'data-line="{i}">{escape(line)}</code>' in markup
 
@@ -97,3 +114,21 @@ def test_no_mismatched_code_when_source_and_subtitles_disagree():
     cue = '<button class="sentence" data-time="0.0"><time>00:00</time>시작합니다.</button>'
     assert player.code_transcript(vtt, cue, "a = 1\nprint(a)") == cue
     assert "a &lt; b" in player.code_transcript(vtt, cue, "print(a < b)")
+
+
+@pytest.mark.parametrize("key", ["clock", "code", "image", "quiz"])
+def test_review_keeps_short_walkthrough_and_returns_to_same_lab(monkeypatch, key):
+    monkeypatch.chdir(ROOT)
+    app = open_page(player.VIDEOS, key)
+    video = app.get("video")[0].proto.url
+    app.query_params["mode"] = "review"
+    app.run()
+    assert not app.exception and app.get("video")[0].proto.url != video
+    html = "".join(row.proto.body for row in app.get("html"))
+    assert "짧은 복습" in html and "빈칸마다 멈춤" not in html
+    assert any(
+        link.proto.query_string == f"lab={key}" and link.proto.label == "상세 강의로" for link in app.get("page_link")
+    )
+    app.query_params.pop("mode")
+    app.run()
+    assert app.get("video")[0].proto.url == video

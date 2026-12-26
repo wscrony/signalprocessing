@@ -1,5 +1,6 @@
 """Shared playback, transcripts and downloads for the Fourier introduction and labs."""
 
+import re
 from html import escape
 from pathlib import Path
 from urllib.parse import quote
@@ -13,6 +14,7 @@ HERE = Path(__file__).parent
 SHARED = HERE.parent / "lec01"
 MEDIA = HERE.parents[1] / "assets" / "fourier"
 FILES = MEDIA / "lab"
+LESSONS = FILES / "lessons"
 VIDEOS = "lectures/fourier/videos.py"
 GROUPS = {0: "시계에서 코드로", 4: "회전에서 수식으로", 9: "시간과 크기", 14: "계산과 응용"}
 
@@ -60,6 +62,13 @@ def code_transcript(vtt: str, sentences: str, source: str) -> str:
             stamp = block.partition(" --> ")[0]
             anchors.append(f'<button class="sentence" data-time="{seconds(stamp)}"><time>{stamp[3:8]}</time>')
     lines = [line for line in source.splitlines() if line.strip()]
+    # The full-length lab pairs the execution with a second cue tracing the graph.
+    if len(anchors) == 2 * len(lines):
+        if any(anchor not in sentences for anchor in anchors):
+            return sentences
+        for detail in anchors[1::2]:
+            sentences = sentences.replace(detail, detail.replace("<button ", '<button data-explain="true" '), 1)
+        anchors = anchors[::2]
     if len(lines) != len(anchors) or any(anchor not in sentences for anchor in anchors):
         return sentences  # Don't suggest incorrect timestamps for a partially updated episode.
     for i, (anchor, line) in enumerate(zip(anchors, lines), 1):
@@ -68,9 +77,19 @@ def code_transcript(vtt: str, sentences: str, source: str) -> str:
     return sentences
 
 
-def watch(title: str, *, number: int | None = None, question: str = "") -> None:
+def mark_prompts(sentences: str) -> str:
+    """Keep each handwritten checkpoint on the same clock as the Korean subtitles."""
+    return re.sub(
+        r'(<button class="sentence" data-time="[\d.]+")(?=><time>[^<]+</time><span>노트 \d+ · 빈칸 )',
+        r'\1 data-write="true"',
+        sentences,
+    )
+
+
+def watch(title: str, *, number: int | None = None, question: str = "", review: bool = False) -> None:
     """Load only this episode. The video contains captions, with a separate clickable WebVTT transcript."""
-    stem = MEDIA / "guide" if number is None else FILES / f"{number:02}"
+    folder = FILES if review else LESSONS
+    stem = MEDIA / "guide" if number is None else folder / f"{number:02}"
     video = stem.with_suffix(".mp4")
     subtitles = stem.with_suffix(".ko.vtt")
     if not video.is_file() or not subtitles.is_file():
@@ -88,14 +107,22 @@ def watch(title: str, *, number: int | None = None, question: str = "") -> None:
         kicker = f"FOURIER LAB &nbsp; / &nbsp; {number:02} of {len(lab.LABS)}"
         cover = escape(question or title).replace("\n", "<br>")
         filename = f"fourier-lab-{number:02}.ko.vtt"
-        source = stem.with_suffix(".py.txt")
+        if not review:
+            tag += "-lesson"
+            filename = f"fourier-lab-{number:02}-lesson.ko.vtt"
+        source = FILES / f"{number:02}.py.txt"
         if source.is_file():
             sentences = code_transcript(vtt, sentences, source.read_text(encoding="utf-8"))
+    if number:
+        duration = ("짧은 복습" if review else "상세 강의") + " · " + duration
     st.html(
         f'<div class="guide-title"><h1>{prefix}{escape(title)}</h1>'
         f"<p>{duration} &nbsp;·&nbsp; 한국어 AI 해설과 자막</p></div>"
     )
 
+    guided = bool(number and not review)
+    if guided:
+        sentences = mark_prompts(sentences)
     with st.container(key=f"walkthrough-{tag}"):
         screen, panel = st.columns([2.1, 1], gap="medium")
         with screen:
@@ -106,7 +133,14 @@ def watch(title: str, *, number: int | None = None, question: str = "") -> None:
                 '<label>재생 속도 <select aria-label="재생 속도">'
                 '<option value="0.75">0.75×</option><option value="1" selected>1×</option>'
                 '<option value="1.25">1.25×</option><option value="1.5">1.5×</option>'
-                "</select></label></div>"
+                "</select></label>"
+                + (
+                    '<label class="write-stop"><input type="checkbox" data-stop> 빈칸마다 멈춤</label>'
+                    '<button type="button" data-write-next>필기 시작</button>'
+                    if guided
+                    else ""
+                )
+                + "</div>"
             )
         with panel:
             html = (SHARED / "guide.html").read_text(encoding="utf-8")
@@ -116,6 +150,8 @@ def watch(title: str, *, number: int | None = None, question: str = "") -> None:
                     '<button aria-pressed="false" data-view="python" title="코드 한 줄을 누르면 설명을 재생합니다">Python</button>'
                     '<button aria-pressed="false" data-view="chapters">',
                 )
+            if guided:
+                html = html.replace("</script>", (HERE / "writing.js").read_text(encoding="utf-8") + "</script>")
             art = (HERE / "wound.svg").read_text(encoding="utf-8")
             if number:
                 art = art.replace("#1b1730", "#66f4d9").replace("#c78f00", "#779ed3")
