@@ -5,7 +5,6 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse
 from starlette.routing import Route
 
-from lectures.fourier.episodes import lesson_file
 from sp import course, ui
 
 GUIDE_PATH = "lecture-01-subtitle"
@@ -99,6 +98,5 @@ else:
         routes=[
             Route("/lecture-01/subtitle", guide_redirect),
             Route("/fourier/subtitle", fourier_redirect),
-            Route("/fourier-media/{asset}", lesson_file),
         ],
     )

@@ -1,5 +1,7 @@
 """Interactive Fourier experiments with individual narrated lessons."""
 
+import json
+from html import escape
 from pathlib import Path
 
 import streamlit as st
@@ -56,8 +58,8 @@ def lab(steps: bool, number: int) -> None:
     if theme in ("light", "dark"):
         source = source.replace('<html lang="ko">', f'<html lang="ko" data-theme="{theme}">', 1)
     start = "steps" if steps else str(number)
-    # Relative URLs inherit Community Cloud's app prefix from the srcdoc frame.
-    source = source.replace("<body>", f'<body data-start="{start}" data-media="./fourier-media/">', 1)
+    media = escape(json.dumps(episodes.media_urls()))
+    source = source.replace("<body>", f'<body data-start="{start}" data-media="{media}">', 1)
 
     st.html(HERE / "page.css")
     st.html(

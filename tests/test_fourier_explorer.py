@@ -57,22 +57,20 @@ def test_all_explorer_episodes(monkeypatch):
         assert (episodes.MEDIA / (episodes.stem(i) + ".ko.vtt")).read_text().count("NOTE ") >= 6
 
 
-def test_individual_chapter_downloads():
-    import asyncio
+def test_individual_chapter_downloads(monkeypatch):
+    import json
+    import re
+    from html import unescape
 
-    from starlette.requests import Request
+    from lectures.fourier import episodes
 
-    from lectures.fourier.episodes import lesson_file
-
-    for name, mime in (
-        ("fourier-01.mp4", "video/mp4"),
-        ("fourier-07.ko.vtt", "text/vtt"),
-        ("fourier-04.py", "text/x-python"),
-    ):
-        req = Request({"type": "http", "path_params": {"asset": name}})
-        response = asyncio.run(lesson_file(req))
-        assert response.status_code == 200
-        assert response.media_type == mime
-        assert response.headers["content-disposition"].endswith(f'"{name}"')
-    missing = Request({"type": "http", "path_params": {"asset": "not-a-lesson.mp4"}})
-    assert asyncio.run(lesson_file(missing)).status_code == 404
+    monkeypatch.chdir(ROOT)
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+    app.switch_page("lectures/fourier/explorer.py").run()
+    assert not app.exception
+    doc = app.get("iframe")[0].proto.srcdoc
+    media = json.loads(unescape(re.search(r'data-media="([^"]+)"', doc)[1]))
+    assert set(media) == set(episodes.FILES)
+    assert len(set(media.values())) == 21
+    assert all(value.startswith("./mock/media/") for value in media.values())
+    assert all(media[name].endswith(".mp4") for name in media if name.endswith(".mp4"))

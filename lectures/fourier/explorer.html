@@ -4702,7 +4702,8 @@
           dialog = $("movieDialog"),
           opener = $("movieToggle"),
           error = $("movieError");
-        const prefix = document.body.dataset.media || "";
+        const media = JSON.parse(document.body.dataset.media || "null");
+        const mediaURL = (file) => media?.[file] || file;
         let selected = -1,
           buttons = [],
           transcript = [],
@@ -4714,7 +4715,7 @@
         }
         player.addEventListener("error", () =>
           showError(
-            prefix
+            media
               ? "영상을 열 수 없습니다. 상단의 영상 목록에서 같은 제목을 선택해 주세요."
               : "MP4와 HTML 파일을 같은 폴더에 놓고 다시 열어 주세요.",
           ),
@@ -4790,7 +4791,7 @@
             ["movieSub", m.vtt],
           ]) {
             const a = $(key);
-            a.href = prefix + file;
+            a.href = mediaURL(file);
             a.download = file;
           }
           buttons = m.chapters.map((row) => cueButton(row, "chip"));
@@ -4798,7 +4799,7 @@
           $("movieNav").replaceChildren(...buttons);
           $("cueList").replaceChildren(...transcript);
           $("lines").open = false;
-          player.src = prefix + m.film;
+          player.src = mediaURL(m.film);
           player.playbackRate = Number($("movieRate").value);
           prior = -1;
           speaking = -1;
