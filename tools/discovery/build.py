@@ -133,7 +133,7 @@ def table(headers, rows, cols):
 
 
 def diagram(step):
-    i = [1, 2, 3, "phase", 4, "projection", *range(5, 17)][step - 1]
+    i = [1, 2, 3, "phase", 4, "projection", "combine", "amplitude", *range(5, 17)][step - 1]
     a, b = 49, 507
 
     def c(t):
@@ -197,6 +197,45 @@ def diagram(step):
             [49, 181, 282, 416, 588, 754, 923],
         )
         text(480, 448, "신호와 두 기준이 모두 1초에 한 바퀴를 돈다.", 18, G, True, "center")
+    if i == "combine":
+        plot(
+            a,
+            "두 항   ·   실선 3 cos θ, 점선 4 sin θ",
+            lambda t: 3 * c(t),
+            extra=lambda t: 4 * sin(2 * pi * t),
+            ys=(-5, 0, 3, 4, 5),
+            marks=[(0, 3), (0.25, 4)],
+        )
+        peak = math.atan2(4, 3) / (2 * pi)
+        plot(
+            b,
+            "같은 시각의 높이를 더한 파동",
+            lambda t: y(t) - 2,
+            ys=(-5, 0, 3, 4, 5),
+            col=G,
+            marks=[(0, 3), (0.25, 4)],
+        )
+        xx = b + 25 + 377 * peak
+        line(xx, 219, xx, 285.5, INK, 1.6, True)
+        dot(xx, 219, G, 5)
+        text(xx + 10, 274, "A", 17, INK, True)
+        pair("θ = 2πt     ·     3 cos θ + 4 sin θ", "A cos(θ − φ)     ·     A ≥ 0")
+    if i == "amplitude":
+        for j, (label, formula, color) in enumerate(
+            [
+                ("1    측정값으로 얻은 식", "y = 3 cos θ + 4 sin θ     (θ = 2πt)", C),
+                ("2    하나의 파동으로 쓰기", "y = A cos(θ − φ)", G),
+                ("3    덧셈정리로 펼치기", "y = (A cos φ) cos θ + (A sin φ) sin θ", G),
+                ("4    같은 항의 계수 맞추기", "3 = A cos φ               4 = A sin φ", C),
+                ("5    제곱해서 더하기", "3² + 4² = A² (cos²φ + sin²φ) = A²", INK),
+                ("6    진폭 읽기", "A = √(9 + 16) = 5", S),
+            ]
+        ):
+            row = 184 + 49 * j
+            text(a, row, label, 17, SUB, True)
+            text(358, row, formula, 21, color, True)
+            if j < 5:
+                line(49, row + 14, 911, row + 14)
     if i == 4:
         plot(a, "반 바퀴씩 떨어진 네 점", None, ys=(-2, 0, 2, 4, 6), base=2, marks=raw, stems=True)
         text(b, 181, "반 주기 뒤에는 진동의 부호가 바뀐다", 18, INK, True)
@@ -323,8 +362,20 @@ def build(fonts):
     cv = Canvas(out, pagesize=(960, 540), invariant=True)
     for i, row in enumerate(Path(__file__).with_name("steps.txt").read_text().splitlines(), 1):
         scene, tag, title, desc, why, prompt, hint, notes = row.split("|")
+        # Keep previously published browser notes tied to the same example.
+        note_id = {7: "combine", 8: "amplitude"}.get(i, i if i < 7 else i - 2)
         data.append(
-            dict(scene=int(scene), tag=tag, title=title, desc=desc, why=why, prompt=prompt, hint=hint, notes=notes)
+            dict(
+                scene=int(scene),
+                note_id=note_id,
+                tag=tag,
+                title=title,
+                desc=desc,
+                why=why,
+                prompt=prompt,
+                hint=hint,
+                notes=notes,
+            )
         )
         text(49, 34, f"가정 {i:02}     {tag}", 14, SUB, True)
         text(911, 34, f"영상 장면 {int(scene):02} 전", 14, SUB, anchor="right")
@@ -356,7 +407,7 @@ def build(fonts):
             deck.insert_pdf(original, from_page=j, to_page=j)
             toc.append([1, f"{j + 1:02}   {ch['title']}", len(deck)])
     deck.set_toc(toc)
-    deck.set_metadata({"title": "푸리에 변환을 처음부터 발견하기 · 가정을 하나씩 풀어 보는 52장"})
+    deck.set_metadata({"title": f"푸리에 변환을 처음부터 발견하기 · 가정을 하나씩 풀어 보는 {len(deck)}장"})
     deck.save(ASSET / "Fourier_Slides_KO.pdf", garbage=4, deflate=True)
     (ASSET / "assumptions.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 

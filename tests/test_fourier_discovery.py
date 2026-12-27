@@ -46,16 +46,18 @@ def test_assumption_pages_keep_the_original_timeline_and_note_references():
     import re
 
     steps = json.loads((ASSETS / "assumptions.json").read_text())
-    assert len(steps) == 18
+    assert len(steps) == 20
     scenes = [step["scene"] for step in steps]
     assert scenes == sorted(scenes) and min(scenes) == 2 and max(scenes) == 33
     assert all(step[k] for step in steps for k in ("title", "tag", "desc", "why", "prompt", "notes", "hint"))
+    assert [s["note_id"] for s in steps if s["scene"] == 6] == ["combine", "amplitude"]
+    assert [s["note_id"] for s in steps if s["scene"] != 6] == list(range(1, 19))
     assert scenes.count(3) == 3
     assert [s["tag"] for s in steps if s["scene"] == 3] == ["기준 파동", "DC Offset", "Phase"]
     with ZipFile(ASSETS / "assumptions.zip") as z:
-        assert z.namelist() == [f"{n:02d}.png" for n in range(1, 19)]
+        assert z.namelist() == [f"{n:02d}.png" for n in range(1, 21)]
         assert z.testzip() is None
     pdf = (ASSETS / "Fourier_Slides_KO.pdf").read_bytes()
     assert len(re.findall(rb"/Type\s*/Page\b", pdf)) == 34 + len(steps)
     html = (ROOT / "lectures/fourier/discovery.html").read_text()
-    assert "'step.' + ch.step : ch.scene - 1" in html
+    assert "'step.' + ch.note_id : ch.scene - 1" in html

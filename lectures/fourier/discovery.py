@@ -78,7 +78,7 @@ cover, notebook = study_materials()
 film = recording(DIGEST)
 st.html(
     f'<div class="guide-title"><h1>{TITLE}</h1>'
-    f"<p>{duration} &nbsp;·&nbsp; 한국어 AI 해설과 자막 &nbsp;·&nbsp; 영상 34장면 · 가정 슬라이드 18장</p></div>"
+    f"<p>{duration} &nbsp;·&nbsp; 한국어 AI 해설과 자막 &nbsp;·&nbsp; 영상 34장면 · 가정 슬라이드 20장</p></div>"
 )
 with st.container(key="walkthrough-discovery"):
     st.html(
@@ -105,7 +105,7 @@ with st.container(key="walkthrough-discovery"):
 with st.container(key="discovery-files", horizontal=True, gap="small"):
     for label, name, mime in [
         ("필기노트 42쪽", "Fourier_Workbook_KO.pdf", "application/pdf"),
-        ("슬라이드 52장", "Fourier_Slides_KO.pdf", "application/pdf"),
+        ("슬라이드 54장", "Fourier_Slides_KO.pdf", "application/pdf"),
         ("강의 영상 MP4", VIDEO, "video/mp4"),
         ("한국어 자막 VTT", VTT, "text/vtt"),
     ]:

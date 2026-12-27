@@ -11,7 +11,7 @@
     <button type="button" data-play>이 장면 재생</button>
   </div>
   <div class="fd-steps">
-    <label><input type="checkbox" data-only> 가정 슬라이드 18장만 넘기기</label>
+    <label><input type="checkbox" data-only> 가정 슬라이드 20장만 넘기기</label>
     <span data-position></span>
   </div>
   <div class="fd-grid">
@@ -37,7 +37,7 @@
       </div>
       <small>필기는 이 브라우저에만 남습니다. 공용 기기에서는 파일로 저장한 뒤 메모를 지우세요.</small>
       <details class="fd-clear"><summary>이 브라우저의 필기 지우기</summary>
-        <button type="button" data-reset>52장 슬라이드의 필기를 모두 지우기</button>
+        <button type="button" data-reset>54장 슬라이드의 필기를 모두 지우기</button>
         <div hidden data-confirm>저장한 파일은 유지됩니다. 이 브라우저에서만 지울까요?
           <button type="button" data-delete>지우기</button> <button type="button" data-cancel>취소</button>
         </div>
@@ -65,9 +65,10 @@
     return two(i+1) + '  ·  ' + kind + '   ' + ch.title;
   };
   const only = $('[data-only]');
-  const key = ch => prefix + (ch.step ? 'step.' + ch.step : ch.scene - 1);
+  const key = ch => prefix + (ch.step ? 'step.' + ch.note_id : ch.scene - 1);
   const steps = chapters.flatMap((ch,i) => ch.step ? [i] : []);
   const related = i => steps.findLast(k => k <= i) ?? steps[0];
+  const startOfTopic = i => steps.find(k => chapters[k].scene === chapters[i].scene) ?? related(i);
   const neighbor = (i,d) => only.checked ? steps[steps.indexOf(i)+d] : i+d;
   const updateOptions = () => {
     select.replaceChildren();
@@ -98,9 +99,9 @@
     $('[data-play]').textContent = chapter.step ? '이어지는 영상 보기' : '이 장면 재생';
     $('[data-review]').hidden = !!chapter.step;
     $('[data-review]').textContent = '가정 보기 · ' + chapters[related(i)].tag;
-    $('[data-assumption]').hidden = !chapter.step;
-    $('[data-assumption] strong').textContent = chapter.tag || '';
-    $('[data-assumption] p').textContent = chapter.desc || '';
+    $('[data-assumption]').hidden = !chapter.step && !chapter.summary;
+    $('[data-assumption] strong').textContent = chapter.tag || (chapter.summary ? 'Amplitude' : '');
+    $('[data-assumption] p').textContent = chapter.desc || chapter.summary || '';
     slide.alt = label(i) + ' · 누르면 크게 봅니다';
     slide.src = 'data:image/png;base64,' + slides[i];
     $('.fd-ref').textContent = chapter.step ?
@@ -126,7 +127,7 @@
   $('[data-prev]').onclick = () => choose(neighbor(current,-1));
   $('[data-next]').onclick = () => choose(neighbor(current,1));
   only.onchange = () => { updateOptions(); choose(only.checked ? related(current) : current); };
-  $('[data-review]').onclick = () => choose(related(current));
+  $('[data-review]').onclick = () => choose(startOfTopic(current));
   select.onchange = () => choose(Number(select.value));
   $('.fd-zoom').onclick = () => {
     video?.pause();
@@ -192,8 +193,7 @@
       follow();
     }
     open.onclick = () => {
-      const matches = steps.filter(i => chapters[i].scene === chapters[active].scene);
-      choose(matches[0] ?? related(active));
+      choose(startOfTopic(active));
       section.scrollIntoView({block:'start'});
     };
     sync.onchange = () => { if (sync.checked) track(); };
