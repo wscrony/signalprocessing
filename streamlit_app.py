@@ -43,7 +43,6 @@ def main() -> None:
     pages = {
         "": [
             st.Page("lectures/home.py", title="Signal Processing", icon=":material/home:", default=True),
-            st.Page("lectures/source_lab.py", title="Source Lab", url_path="source-lab", visibility="hidden"),
             st.Page("lectures/lec01/guide.py", title="1강 영상 해설", url_path=GUIDE_PATH, visibility="hidden"),
             st.Page(
                 "lectures/lec01/fourier.py", title="Fourier Lab", url_path="lecture-01-fourier", visibility="hidden"
@@ -70,6 +69,9 @@ def main() -> None:
             )
             for lec in course.LECTURES
             if lec.ready
+        ],
+        "원본 대조와 실습": [
+            st.Page("lectures/source_lab.py", title="1~14강 보충편", url_path="source-lab", icon=":material/ondemand_video:"),
         ],
         "특별 시뮬레이터": [
             st.Page(

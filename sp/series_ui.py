@@ -29,7 +29,11 @@ def video_link(ep: Episode, label=None, *, current=False):
 
 
 def playlist(n, current=None):
-    with st.popover("영상 13편", icon=":material/playlist_play:"):
+    with st.popover("영상 13편 + 보충", icon=":material/playlist_play:"):
+        st.page_link(
+            "lectures/source_lab.py", label="원 강의 보충 영상 · 실습 6개",
+            query_params={"n": str(n)}, icon=":material/ondemand_video:",
+        )
         st.caption("실험 · 수식 · Python · 노트 빈칸")
         for i, lab in enumerate(module(n, "walk").LABS, 1):
             video_link(Episode(n, i), f"{i}. {lab[0]}　·　노트 {i}쪽", current=i == current)

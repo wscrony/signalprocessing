@@ -47,6 +47,10 @@ def navigation(episodes: list[Episode], current: Episode) -> None:
                 ),
                 st.container(key="guide-playlist"),
             ):
+                st.page_link(
+                    "lectures/source_lab.py", label="원 강의 보충 영상 · 실습 6개",
+                    query_params={"n": "1"}, icon=":material/ondemand_video:",
+                )
                 for ep in episodes:
                     if ep.topic in ("01", "10"):
                         st.caption("개념과 실험" if ep.topic == "01" else "문제 풀이")

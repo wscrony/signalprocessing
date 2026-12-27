@@ -119,6 +119,10 @@ st.markdown(
     f"순서는 Barry Van Veen 교수의 공개 강의 시리즈 [Introduction and Background]({course.PLAYLIST_URL})를 따릅니다. "
     "2~14강에는 강의마다 실험 영상 3편과 문제별 풀이 영상 10편이 있습니다. 강의 제목을 누르면 개요에서 실험, 핵심 정리, 연습 문제로 이동할 수 있습니다."
 )
+st.markdown(
+    "**원본 대조 보충편**　각 강의에 보충 영상 1편과 실습 6개를 더했습니다. "
+    "원 강의에서 예제가 나온 시각을 찾고, 보충 노트에 직접 계산한 다음 Python으로 확인하세요."
+)
 course_downloads()
 st.html(_syllabus())
 
