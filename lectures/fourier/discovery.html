@@ -10,6 +10,10 @@
     <button type="button" data-next aria-label="다음 슬라이드">다음</button>
     <button type="button" data-play>이 장면 재생</button>
   </div>
+  <div class="fd-steps">
+    <label><input type="checkbox" data-only> 가정 슬라이드 18장만 넘기기</label>
+    <span data-position></span>
+  </div>
   <div class="fd-grid">
     <div>
       <button class="fd-zoom" aria-label="슬라이드 크게 보기" type="button"><img data-slide alt=""></button>
@@ -23,6 +27,8 @@
     </div>
     <div class="fd-writing">
       <div class="fd-ref"></div>
+      <div data-assumption hidden><strong></strong><p></p></div>
+      <button type="button" data-review>이 장면의 가정 보기</button>
       <label for="fd-response" class="fd-question"></label>
       <textarea id="fd-response" rows="6" placeholder="그래프에서 읽은 값, 계산 과정, 아직 궁금한 점을 적어 보세요."></textarea>
       <div class="fd-save">
@@ -31,7 +37,7 @@
       </div>
       <small>필기는 이 브라우저에만 남습니다. 공용 기기에서는 파일로 저장한 뒤 메모를 지우세요.</small>
       <details class="fd-clear"><summary>이 브라우저의 필기 지우기</summary>
-        <button type="button" data-reset>34개 장면의 필기를 모두 지우기</button>
+        <button type="button" data-reset>52장 슬라이드의 필기를 모두 지우기</button>
         <div hidden data-confirm>저장한 파일은 유지됩니다. 이 브라우저에서만 지울까요?
           <button type="button" data-delete>지우기</button> <button type="button" data-cancel>취소</button>
         </div>
@@ -53,10 +59,25 @@
   const prefix = 'signalprocessing.fourier.discovery.v1.';
   const two = n => String(n).padStart(2, '0');
   const stamp = t => two(Math.floor(t/60)) + ':' + two(Math.floor(t%60));
-  const label = i => two(i+1) + '  ·  ' + stamp(chapters[i].start) + '  ' + chapters[i].title;
-  const drafts = chapters.map((ch,i) => {
-    select.add(new Option(label(i), String(i)));
-    try { return localStorage.getItem(prefix+i) || ''; } catch { return ''; }
+  const label = i => {
+    const ch = chapters[i];
+    const kind = ch.step ? '가정 ' + two(ch.step) : '영상 ' + two(ch.scene) + '  ' + stamp(ch.start);
+    return two(i+1) + '  ·  ' + kind + '   ' + ch.title;
+  };
+  const only = $('[data-only]');
+  const key = ch => prefix + (ch.step ? 'step.' + ch.step : ch.scene - 1);
+  const steps = chapters.flatMap((ch,i) => ch.step ? [i] : []);
+  const related = i => steps.findLast(k => k <= i) ?? steps[0];
+  const neighbor = (i,d) => only.checked ? steps[steps.indexOf(i)+d] : i+d;
+  const updateOptions = () => {
+    select.replaceChildren();
+    chapters.forEach((ch,i) => {
+      if (!only.checked || ch.step) select.add(new Option(label(i),String(i)));
+    });
+  };
+  updateOptions();
+  const drafts = chapters.map(ch => {
+    try { return localStorage.getItem(key(ch)) || ''; } catch { return ''; }
   });
   let current = 0, video;
   let blocked = false;
@@ -71,11 +92,20 @@
     current = i;
     const chapter = chapters[i];
     select.value = String(i);
-    $('[data-prev]').disabled = i === 0;
-    $('[data-next]').disabled = i === chapters.length-1;
+    $('[data-prev]').disabled = !chapters[neighbor(i,-1)];
+    $('[data-next]').disabled = !chapters[neighbor(i,1)];
+    $('[data-position]').textContent = 'PDF ' + (i+1) + ' / ' + chapters.length + '쪽';
+    $('[data-play]').textContent = chapter.step ? '이어지는 영상 보기' : '이 장면 재생';
+    $('[data-review]').hidden = !!chapter.step;
+    $('[data-review]').textContent = '가정 보기 · ' + chapters[related(i)].tag;
+    $('[data-assumption]').hidden = !chapter.step;
+    $('[data-assumption] strong').textContent = chapter.tag || '';
+    $('[data-assumption] p').textContent = chapter.desc || '';
     slide.alt = label(i) + ' · 누르면 크게 봅니다';
     slide.src = 'data:image/png;base64,' + slides[i];
-    $('.fd-ref').textContent = '장면 ' + two(i+1) + '   ·   필기노트 ' + (i+2) + '쪽   ·   해설 ' + (36+Math.floor(i/5)) + '쪽';
+    $('.fd-ref').textContent = chapter.step ?
+      '가정 ' + two(chapter.step) + '  ·  영상 ' + two(chapter.scene) + ' 전  ·  ' + stamp(chapter.start) :
+      '장면 ' + two(chapter.scene) + '   ·   필기노트 ' + (chapter.scene+1) + '쪽   ·   해설 ' + (36+Math.floor((chapter.scene-1)/5)) + '쪽';
     $('.fd-question').textContent = chapter.prompt;
     $('[data-hint]').textContent = chapter.hint;
     $('[data-notes]').textContent = chapter.notes;
@@ -93,8 +123,10 @@
     updateStatus();
   }
   function choose(i) { video?.pause(); sync.checked = false; show(i); }
-  $('[data-prev]').onclick = () => choose(current-1);
-  $('[data-next]').onclick = () => choose(current+1);
+  $('[data-prev]').onclick = () => choose(neighbor(current,-1));
+  $('[data-next]').onclick = () => choose(neighbor(current,1));
+  only.onchange = () => { updateOptions(); choose(only.checked ? related(current) : current); };
+  $('[data-review]').onclick = () => choose(related(current));
   select.onchange = () => choose(Number(select.value));
   $('.fd-zoom').onclick = () => {
     video?.pause();
@@ -105,8 +137,8 @@
   field.oninput = () => {
     drafts[current] = field.value;
     try {
-      if (field.value) localStorage.setItem(prefix+current,field.value);
-      else localStorage.removeItem(prefix+current);
+      if (field.value) localStorage.setItem(key(chapters[current]),field.value);
+      else localStorage.removeItem(key(chapters[current]));
     } catch { blocked = true; }
     updateStatus();
   };
@@ -122,7 +154,7 @@
   $('[data-delete]').onclick = () => {
     drafts.fill('');
     for (let i=0;i < chapters.length;i++) {
-      try { localStorage.removeItem(prefix+i); } catch { blocked = true; }
+      try { localStorage.removeItem(key(chapters[i])); } catch { blocked = true; }
     }
     $('[data-confirm]').hidden = true; $('.fd-clear').open = false;
     show(current); status.textContent = blocked ? '브라우저 저장소를 확인하세요' : '필기를 모두 지웠습니다';
@@ -137,19 +169,40 @@
     video.fdEvents?.abort();
     video.fdEvents = new AbortController();
     const {signal} = video.fdEvents;
+    const open = stage.querySelector('[data-fd-open]');
+    const summary = stage.querySelector('[data-fd-summary]');
+    summary.dataset.initial ??= summary.textContent;
+    let active = -1;
     function follow() {
       const last = Math.max(0,chapters.findLastIndex(ch => ch.start <= video.currentTime+.01));
+      if (last !== active) {
+        active = last;
+        const item = chapters[related(last)];
+        stage.querySelector('[data-fd-topic]').textContent = last === 0 ? '출발 조건' : '가정 ' + two(item.step) + ' · ' + item.tag;
+        summary.textContent = last === 0 ? summary.dataset.initial : item.desc;
+        open.textContent = last === 0 ? '가정부터 읽기' : '관련 가정 보기';
+      }
       if (sync.checked && last !== current) show(last);
     }
     video.addEventListener('timeupdate',follow,{signal});
     video.addEventListener('seeked',follow,{signal});
-    sync.onchange = follow;
+    function track() {
+      if (only.checked) { only.checked = false; updateOptions(); }
+      sync.checked = true;
+      follow();
+    }
+    open.onclick = () => {
+      const matches = steps.filter(i => chapters[i].scene === chapters[active].scene);
+      choose(matches[0] ?? related(active));
+      section.scrollIntoView({block:'start'});
+    };
+    sync.onchange = () => { if (sync.checked) track(); };
     stop.onclick = () => {
-      video.pause(); sync.checked = true; follow();
+      video.pause(); track();
       section.scrollIntoView({block:'start'}); field.focus({preventScroll:true});
     };
     $('[data-play]').onclick = () => {
-      sync.checked = true; video.currentTime = chapters[current].start;
+      video.currentTime = chapters[current].start; track();
       video.play().catch(() => {}); video.scrollIntoView({block:'center'});
     };
     follow();

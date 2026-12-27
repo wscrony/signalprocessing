@@ -70,3 +70,20 @@
   }
   .st-key-walkthrough-discovery .guide-list {height:min(34svh,19rem)}
 }
+
+.fd-intro,.fd-study .fd-steps {
+  display:flex;align-items:center;justify-content:space-between;gap:.6rem 1.25rem;
+  color:var(--ink);word-break:keep-all;overflow-wrap:anywhere;line-height:1.55;
+}
+.fd-intro {border-left:3px solid var(--accent);padding:.5rem 1rem;background:var(--pale)}
+.fd-intro strong {color:var(--accent);margin-right:.7rem}
+.fd-intro button {font:inherit;font-size:.92rem;font-weight:600;white-space:nowrap;
+  background:var(--accent);color:light-dark(white,#101926);border:0;padding:.52rem .85rem;border-radius:.5rem;cursor:pointer}
+.fd-study .fd-steps {flex-wrap:wrap;margin:-.45rem 0 .85rem;color:var(--sub);font-size:.92rem}
+.fd-study [data-assumption] p {font-size:1rem;margin:.25rem 0 0}
+.fd-study [data-review] {align-self:flex-start;color:var(--accent)}
+.fd-study [hidden] {display:none!important}
+@media(max-width:680px) {
+  .fd-intro {flex-wrap:wrap;font-size:.94rem;padding:.7rem}
+  .fd-study .fd-controls button {padding:.4rem .55rem;font-size:.87rem}
+}

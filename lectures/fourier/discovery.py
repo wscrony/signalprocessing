@@ -1,5 +1,6 @@
 """A complete, chapter-synchronized Fourier lesson with private browser notes."""
 
+import json
 from base64 import b64encode
 from hashlib import sha256
 from pathlib import Path
@@ -44,14 +45,23 @@ def player_html(sentences: str, cover: str) -> str:
 
 
 def study_materials() -> tuple[str, str]:
-    with ZipFile(ASSETS / "slides.zip") as slides:
-        pages = [b64encode(slides.read(f"{i:02d}.png")).decode("ascii") for i in range(1, 35)]
-    # The slides and explanations are shipped with the course. No student text
-    # passes through Python, session state, server logs or the source repository.
-    chapters = (ASSETS / "chapters.json").read_text(encoding="utf-8").replace("<", r"\u003c")
+    # Scene ids and workbook references stay stable when a new study page is inserted.
+    scenes = json.loads((ASSETS / "chapters.json").read_text(encoding="utf-8"))
+    steps = json.loads((ASSETS / "assumptions.json").read_text(encoding="utf-8"))
+    pages = []
+    sequence = []
+    with ZipFile(ASSETS / "slides.zip") as slides, ZipFile(ASSETS / "assumptions.zip") as extras:
+        for scene, chapter in enumerate(scenes, 1):
+            for step, item in enumerate(steps, 1):
+                if item["scene"] == scene:
+                    sequence.append(dict(item, step=step, start=chapter["start"], links=[]))
+                    pages.append(extras.read(f"{step:02}.png"))
+            sequence.append(dict(chapter, scene=scene))
+            pages.append(slides.read(f"{scene:02}.png"))
+    chapters = json.dumps(sequence, ensure_ascii=False).replace("<", r"\u003c")
     html = (HERE / "discovery.html").read_text(encoding="utf-8")
-    items = "".join(f'<span data-png="{data}"></span>' for data in pages)
-    return pages[0], html.replace("__CHAPTERS__", chapters).replace("__PAGES__", items)
+    items = "".join(f'<span data-png="{b64encode(data).decode()}"></span>' for data in pages)
+    return b64encode(pages[0]).decode(), html.replace("__CHAPTERS__", chapters).replace("__PAGES__", items)
 
 
 st.html(SHARED / "guide.css")
@@ -68,9 +78,14 @@ cover, notebook = study_materials()
 film = recording(DIGEST)
 st.html(
     f'<div class="guide-title"><h1>{TITLE}</h1>'
-    f"<p>{duration} &nbsp;·&nbsp; 한국어 AI 해설과 자막 &nbsp;·&nbsp; 34개 장면</p></div>"
+    f"<p>{duration} &nbsp;·&nbsp; 한국어 AI 해설과 자막 &nbsp;·&nbsp; 영상 34장면 · 가정 슬라이드 18장</p></div>"
 )
 with st.container(key="walkthrough-discovery"):
+    st.html(
+        '<div class="fd-intro"><div><strong data-fd-topic>출발 조건</strong>'
+        "<span data-fd-summary>첫 실험에서는 신호와 기준 파동을 모두 1 Hz로 맞추고 0초에 꼭대기에서 출발합니다. 중심선만 0에서 +2로 옮겨 봅니다.</span></div>"
+        '<button type="button" data-fd-open>가정부터 읽기</button></div>'
+    )
     screen, transcript_panel = st.columns([2.1, 1], gap="medium")
     with screen:
         # The movie already includes Korean captions. Keep the VTT in the companion panel.
@@ -78,7 +93,7 @@ with st.container(key="walkthrough-discovery"):
         st.html(
             '<div class="guide-tools"><button data-rewind>↶ 5초 전</button>'
             "<button data-repeat>문장 다시 듣기</button>"
-            '<button data-to-note>멈추고 필기</button>'
+            "<button data-to-note>멈추고 필기</button>"
             '<label>재생 속도 <select aria-label="재생 속도">'
             '<option value="0.75">0.75×</option><option value="1" selected>1×</option>'
             '<option value="1.25">1.25×</option><option value="1.5">1.5×</option>'
@@ -90,7 +105,7 @@ with st.container(key="walkthrough-discovery"):
 with st.container(key="discovery-files", horizontal=True, gap="small"):
     for label, name, mime in [
         ("필기노트 42쪽", "Fourier_Workbook_KO.pdf", "application/pdf"),
-        ("슬라이드 34장", "Fourier_Slides_KO.pdf", "application/pdf"),
+        ("슬라이드 52장", "Fourier_Slides_KO.pdf", "application/pdf"),
         ("강의 영상 MP4", VIDEO, "video/mp4"),
         ("한국어 자막 VTT", VTT, "text/vtt"),
     ]:
