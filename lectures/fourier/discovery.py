@@ -65,6 +65,8 @@ def study_materials() -> tuple[str, str, int, int]:
         ch.update(timing)
     chapters = json.dumps(sequence, ensure_ascii=False).replace("<", r"\u003c")
     html = (HERE / "discovery.html").read_text(encoding="utf-8")
+    html = html.replace("__SAMPLING__", (HERE / "sampling.html").read_text(encoding="utf-8"))
+    html = html.replace("__LAB_SCRIPT__", (HERE / "sampling.js").read_text(encoding="utf-8"))
     items = "".join(f'<span data-png="{b64encode(data).decode()}"></span>' for data in pages)
     html = html.replace("__STEP_COUNT__", str(len(steps))).replace("__COUNT__", str(len(pages)))
     return (
@@ -95,6 +97,7 @@ with st.container(key="walkthrough-discovery"):
     st.html(
         '<div class="fd-intro"><div><strong data-fd-topic>강의의 출발점</strong>'
         "<span data-fd-summary>한 줄의 센서 기록에서 어떤 진동이 얼마나 섞였는지 찾고, 다시 더해 원래 파형과 비교합니다.</span></div>"
+        '<button type="button" data-fd-area>21쪽 측정 실험</button>'
         '<button type="button" data-fd-open>전체 흐름 한눈에 보기</button></div>'
     )
     screen, transcript_panel = st.columns([2.1, 1], gap="medium")
@@ -115,7 +118,7 @@ with st.container(key="walkthrough-discovery"):
 
 with st.container(key="discovery-files", horizontal=True, gap="small"):
     for label, name, mime in [
-        ("필기노트·풀이 89쪽", "Fourier_Workbook_KO.pdf", "application/pdf"),
+        ("필기노트·풀이 100쪽", "Fourier_Workbook_KO.pdf", "application/pdf"),
         (f"슬라이드 {scene_count + step_count}장", "Fourier_Slides_KO.pdf", "application/pdf"),
         ("강의 영상 MP4", VIDEO, "video/mp4"),
         ("한국어 자막 VTT", VTT, "text/vtt"),

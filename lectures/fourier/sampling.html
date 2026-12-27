@@ -1,0 +1,46 @@
+<div class="fd-lab" data-area hidden>
+  <div class="fd-law" aria-label="계수의 합을 적분의 비로 바꾸기">
+    <span>a<sub>N</sub> =</span>
+    <span class="fd-fraction"><span>Σ yₙ Cₙ</span><span>Σ Cₙ²</span></span>
+    <span>=</span>
+    <span class="fd-fraction"><span>Σ yₙ Cₙ Δt</span><span>Σ Cₙ² Δt</span></span>
+    <span class="fd-limit">N → ∞<br>⟶</span>
+    <span class="fd-fraction"><span>∫₀¹ y(t) C(t) dt</span><span>∫₀¹ C²(t) dt</span></span>
+  </div>
+  <p>같은 1초를 N칸으로 나눕니다. 두 합에 같은 밑변 Δt = 1/N초를 곱하면 비율은 그대로입니다. 측정 횟수를 늘릴수록 두 넓이의 합은 각각 적분에 가까워집니다.</p>
+  <strong>한 주기 1초 안에서 몇 번 측정할까요?</strong>
+  <div class="fd-lab-row">
+    <label>측정 횟수 N
+      <select data-n aria-label="측정 횟수">
+        <option value="2">2번</option><option value="4" selected>4번</option>
+        <option value="8">8번</option><option value="16">16번</option>
+        <option value="32">32번</option><option value="128">128번</option>
+      </select>
+    </label>
+    <select data-mode aria-label="직사각형의 높이">
+      <option value="square">분모 · C²</option><option value="product">분자 · yC</option>
+    </select>
+    <button type="button" data-run>한 칸씩 재생</button>
+    <button type="button" data-all>전체 보기</button>
+  </div>
+  <div class="fd-lab-body">
+    <div>
+      <canvas data-plot role="img" aria-label="한 주기의 Cosine 표본과 같은 시각의 직사각형"></canvas>
+      <label class="fd-lab-row"><span data-count></span>
+        <input type="range" min="1" value="4" max="4" aria-label="표시할 측정 횟수" data-scrub>
+      </label>
+    </div>
+    <div class="fd-calc">
+      <strong data-width></strong><span data-read></span>
+      <span data-cell></span><span data-sum></span>
+      <strong data-ratio></strong><span data-limit></span>
+    </div>
+  </div>
+  <details><summary>표본값과 넓이 계산표</summary>
+    <div class="fd-scroll"><table>
+      <thead><tr><th>n</th><th>t (초)</th><th>C</th><th>y</th><th>C²</th><th>yC</th><th>C² Δt</th><th>yC Δt</th></tr></thead>
+      <tbody data-rows></tbody>
+    </table></div>
+    <small>소수점 아래 여섯 자리까지 표시합니다. 합계는 반올림 전 값으로 구합니다.</small>
+  </details>
+</div>

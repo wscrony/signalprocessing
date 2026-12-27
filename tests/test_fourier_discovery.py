@@ -32,10 +32,10 @@ def test_chapters_and_captions_stay_in_sync():
     html, duration = transcript(vtt)
     timing = json.loads((ASSETS / "timeline.json").read_text())["pages"]
     steps = json.loads((ASSETS / "assumptions.json").read_text())
-    assert len(timing) == html.count("<h3><button") == 67
-    assert duration == "60:24"
+    assert len(timing) == html.count("<h3><button") == 76
+    assert duration == "69:56"
     cues = [[seconds(x) for x in line.split(" --> ")] for line in vtt.splitlines() if " --> " in line]
-    assert len(cues) == 334
+    assert len(cues) == 390
     assert cues[0][0] == 0 and cues[-1][1] == timing[-1]["end"]
     assert all(a < b for a, b in cues)
     assert all(a[1] == b[0] for a, b in zip(cues, cues[1:]))
@@ -53,7 +53,7 @@ def test_assumption_pages_keep_the_original_timeline_and_note_references():
     import re
 
     steps = json.loads((ASSETS / "assumptions.json").read_text())
-    assert len(steps) == 33
+    assert len(steps) == 42
     scenes = [step["scene"] for step in steps]
     assert scenes == sorted(scenes) and min(scenes) == 2 and max(scenes) == 33
     assert all(step[k] for step in steps for k in ("title", "tag", "desc", "why", "prompt", "notes", "hint"))
@@ -61,7 +61,14 @@ def test_assumption_pages_keep_the_original_timeline_and_note_references():
     assert [s["note_id"] for s in steps if isinstance(s["note_id"], int)] == list(range(1, 19))
     ids = [s["note_id"] for s in steps]
     assert len(set(ids)) == len(ids)
-    assert [s["note_id"] for s in steps if s["scene"] == 7] == ["inputs", "outputs", "proof", "miss", "scale"]
+    assert [s["note_id"] for s in steps if s["scene"] == 7] == [
+        "inputs",
+        "outputs",
+        "proof",
+        "miss",
+        "scale",
+        *(f"area{p}" for p in range(21, 30)),
+    ]
     assert ids.index("scale") < ids.index("area") < ids.index("recover") < ids.index("series")
     assert ids.index("series") < ids.index("synthesis") < ids.index("density") < ids.index("recap")
     assert scenes.count(3) == 3
@@ -100,10 +107,27 @@ def test_notes_are_aligned_and_have_separate_solution_pages():
     import re
 
     checkpoints = (ROOT / "tools/discovery/checkpoints.txt").read_text().splitlines()
-    assert len(checkpoints) == 67
+    assert len(checkpoints) == 76
     for row in checkpoints:
         _, q, choices, answer = row.split("|")
         assert "____" in q and len(choices.split(", ")) >= 2
         assert answer.split(". ", 1)[0] in choices.split(", ")
     doc = (ASSETS / "Fourier_Workbook_KO.pdf").read_bytes()
-    assert len(re.findall(rb"/Type\s*/Page\b", doc)) == 89
+    assert len(re.findall(rb"/Type\s*/Page\b", doc)) == 100
+
+
+def test_sampling_rectangles_and_pairs():
+    from math import cos, isclose, pi
+
+    for n in (2, 4, 8, 16, 32, 128):
+        values = [cos(2 * pi * i / n) ** 2 for i in range(n)]
+        assert isclose(sum(values) / n, 1.0 if n == 2 else 0.5)
+    pairs = [(i, i + 8) for i in (*range(8), *range(16, 24))]
+    assert sorted(i for pair in pairs for i in pair) == list(range(32))
+    assert all(isclose(sum(cos(2 * pi * j / 32) ** 2 for j in pair), 1) for pair in pairs)
+    new_cues = (ROOT / "tools/discovery/area_speech.txt").read_text().splitlines()
+    scripts = {int(line.split("|")[0]): line.split("|")[1:] for line in new_cues}
+    vtt = (ASSETS / "Fourier_Discovery_KO.ko.vtt").read_text().split("NOTE ")[1:]
+    for page, k in enumerate([80, *range(71, 80)], 21):
+        actual = vtt[page - 1].strip().split("\n\n")[1:]
+        assert [" ".join(cue.splitlines()[1:]) for cue in actual] == scripts[k]

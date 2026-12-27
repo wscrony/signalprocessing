@@ -18,9 +18,11 @@
     <button type="button" data-jump="1">전체 흐름</button>
     <button type="button" data-jump="inputs">주파수가 다르면?</button>
     <button type="button" data-jump="miss">왜 더 자주 잴까?</button>
+    <button type="button" data-jump="area21">21쪽 · 표본과 적분</button>
     <button type="button" data-jump="series">Fourier Series</button>
     <button type="button" data-jump="12">Fourier Transform</button>
   </nav>
+  __SAMPLING__
   <div class="fd-grid">
     <div>
       <button class="fd-zoom" aria-label="슬라이드 크게 보기" type="button"><img data-slide alt=""></button>
@@ -98,9 +100,11 @@
     status.textContent = blocked ? '자동 저장 불가 · 파일로 저장하세요' :
       (drafts[current] ? '이 브라우저에 저장됨' : '입력하면 자동 저장됩니다');
   }
+  __LAB_SCRIPT__
   function show(i) {
     if (i < 0 || i >= chapters.length) return;
     current = i;
+    setLabPage(i+1);
     const chapter = chapters[i];
     select.value = String(i);
     $('[data-prev]').disabled = !chapters[neighbor(i,-1)];
@@ -114,7 +118,7 @@
     $('[data-assumption] p').textContent = chapter.desc || chapter.summary || '';
     slide.alt = label(i) + ' · 누르면 크게 봅니다';
     slide.src = 'data:image/png;base64,' + slides[i];
-    $('.fd-ref').textContent = '장면 ' + two(i+1) + '   ·   필기노트 ' + (i+1) + '쪽   ·   해설 ' + (68+Math.floor(i/4)) + '쪽';
+    $('.fd-ref').textContent = '장면 ' + two(i+1) + '   ·   필기노트 ' + (i+1) + '쪽   ·   해설 ' + (77+Math.floor(i/4)) + '쪽';
     $('.fd-question').textContent = chapter.prompt;
     $('[data-hint]').textContent = chapter.hint;
     $('[data-notes]').textContent = chapter.notes;
@@ -199,6 +203,10 @@
       sync.checked = true;
       follow();
     }
+    stage.querySelector('[data-fd-area]').onclick = () => {
+      choose(20);
+      section.scrollIntoView({block:'start'});
+    };
     open.onclick = () => {
       if (active !== 0 && only.checked && !chapters[active].step) {
         only.checked = false; updateOptions();

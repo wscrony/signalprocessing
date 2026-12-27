@@ -2,7 +2,7 @@
 
 Use python -m tools.discovery.recording WORK_DIRECTORY FONT_DIRECTORY.
 WORK_DIRECTORY contains original.wav (48 kHz mono PCM), old.vtt and audio/01a.wav
-through 33a.wav. The release manifest supplies the packaged movie checksum.
+through 33a.wav and 71a.wav through 80a.wav. The release manifest supplies the packaged movie checksum.
 """
 
 import hashlib
@@ -21,6 +21,7 @@ from reportlab.lib.colors import HexColor
 from reportlab.pdfgen.canvas import Canvas
 
 from sp.captions import seconds
+from tools.discovery.area import draw as draw_area
 from tools.discovery.build import ASSET
 from tools.notes.layout import register_fonts, runs, width
 
@@ -52,15 +53,19 @@ def ordered():
 def narration(w, steps, original, lines):
     with wave.open(str(w / "original.wav")) as audio:
         for p, ch in enumerate(steps, 1):
-            if "step" in ch:
-                k = ch["step"]
+            if "step" in ch or 21 <= p <= 30:
+                if 21 <= p <= 30:
+                    k = 80 if p == 21 else p + 49
+                else:
+                    k = ch["step"] - (9 if p > 30 else 0)
                 num, *words = lines[k - 1].split("|")
                 assert int(num) == k
                 cues = []
                 t = 0
                 for s in words:
                     cues.append((t, s))
-                    t += round(len(re.sub("[^가-힣]", "", s)) / 4.9 + 1.25, 1)
+                    duration = len(re.sub("[^가-힣]", "", s)) / 4.9 + 1.25
+                    t += math.floor(duration * 10 + 0.5) / 10 if k >= 71 else round(duration, 1)
                 take = w / "takes" / f"{k:02}a.wav"
                 if not take.exists():
                     take = w / "audio" / take.name
@@ -122,8 +127,8 @@ def strips(w, seq, timeline):
         cv.setFillColor(HexColor("#102740"))
         cv.rect(0, 0, 1280, 152, fill=1, stroke=0)
         cv.setFillColor(HexColor("#40daca"))
-        cv.rect(0, 147, 1280 * page / 67, 5, fill=1, stroke=0)
-        draw(cv, 40, 112, f"{page:02} / 67     {seq[page - 1]['title']}", 19, "#87e3d7", True)
+        cv.rect(0, 147, 1280 * page / 76, 5, fill=1, stroke=0)
+        draw(cv, 40, 112, f"{page:02} / 76     {seq[page - 1]['title']}", 19, "#87e3d7", True)
         draw(cv, 1060, 112, f"필기노트  {page:02}쪽", 18, "#c5d8ea")
         sz = 29
         lines = wrap(s, sz, 1190)
@@ -151,6 +156,37 @@ def strips(w, seq, timeline):
         strip.set_origin(0, 720)
         pic.copy(strip, strip.irect)
         frame = path / f"{idx:03}.png"
+        if 21 <= page <= 30:
+            # One vector drawing per animation frame. Hold static scenes for the full cue.
+            ticks = round((b - a) * 10)
+            rate = 2 if page in (22, 24, 25, 26, 27, 28, 29) else ticks
+            batch = BytesIO()
+            cv = Canvas(batch, pagesize=(960, 540), invariant=True)
+            for tick in range(0, ticks, rate):
+                draw_area(cv, seq[page - 1], page, _j + tick / ticks)
+                cv.showPage()
+            cv.save()
+            last = None
+            total = 0
+            with fitz.open(stream=batch.getvalue(), filetype="pdf") as frames:
+                for k, anim in enumerate(frames):
+                    tick = k * rate
+                    length = min(rate, ticks - tick)
+                    image = anim.get_pixmap(matrix=fitz.Matrix(4 / 3, 4 / 3))
+                    pic.copy(image, image.irect)
+                    if tick <= ticks / 2 < tick + length:
+                        pic.save(frame)
+                    digest = image.digest
+                    if last == digest:
+                        total += length
+                        listing[-1] = f"duration {total / 10:.1f}"
+                        continue
+                    total = length
+                    last = digest
+                    target = path / f"{idx:03}-{tick:03}.png"
+                    pic.save(target)
+                    listing += ["file " + str(target), "option framerate 10", f"duration {total / 10:.1f}"]
+            continue
         pic.save(frame)
         listing += ["file " + str(frame), "option framerate 10", f"duration {b - a:.1f}"]
     listing += ["file " + str(frame), "option framerate 10"]
@@ -160,10 +196,12 @@ def strips(w, seq, timeline):
 def build(w):
     seq = ordered()
     vtt = ["WEBVTT"]
-    info = [";FFMETADATA1", "title=푸리에 변환을 처음부터 발견하기 · 67장"]
+    info = [";FFMETADATA1", "title=푸리에 변환을 처음부터 발견하기 · 76장"]
     timeline = []
     start = 0
     lines = Path(__file__).with_name("narration.txt").read_text().splitlines()
+    lines.extend([""] * (70 - len(lines)))
+    lines.extend(Path(__file__).with_name("area_speech.txt").read_text().splitlines())
     with wave.open(str(w / "narration.wav"), "wb") as dest:
         dest.setparams((1, 2, 48000, 0, "NONE", ""))
         for p, (samples, cues) in enumerate(narration(w, seq, source(w), lines), 1):
