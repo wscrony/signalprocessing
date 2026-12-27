@@ -28,6 +28,12 @@ def lecture_downloads(lecture: Lecture) -> None:
                     help=hint,
                     on_click="ignore",
                 )
+    st.page_link(
+        "lectures/source_lab.py",
+        label=f"{lecture.number}강 원본 대조 · 보충 영상과 실습",
+        icon=":material/ondemand_video:",
+        query_params={"n": str(lecture.number)},
+    )
 
 
 def course_downloads() -> None:
@@ -54,3 +60,8 @@ def course_downloads() -> None:
             on_click="ignore",
             icon=":material/code:",
         )
+    st.page_link(
+        "lectures/source_lab.py",
+        label="1~14강 원본 대조 · 보충 노트, 영상, Python",
+        icon=":material/ondemand_video:",
+    )
