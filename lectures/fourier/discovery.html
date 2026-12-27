@@ -11,9 +11,16 @@
     <button type="button" data-play>이 장면 재생</button>
   </div>
   <div class="fd-steps">
-    <label><input type="checkbox" data-only> 가정 슬라이드 20장만 넘기기</label>
+    <label><input type="checkbox" data-only> 가정 슬라이드 __STEP_COUNT__장만 넘기기</label>
     <span data-position></span>
   </div>
+  <nav class="fd-topics" aria-label="핵심 질문">
+    <button type="button" data-jump="1">전체 흐름</button>
+    <button type="button" data-jump="inputs">주파수가 다르면?</button>
+    <button type="button" data-jump="miss">왜 더 자주 잴까?</button>
+    <button type="button" data-jump="series">Fourier Series</button>
+    <button type="button" data-jump="12">Fourier Transform</button>
+  </nav>
   <div class="fd-grid">
     <div>
       <button class="fd-zoom" aria-label="슬라이드 크게 보기" type="button"><img data-slide alt=""></button>
@@ -37,7 +44,7 @@
       </div>
       <small>필기는 이 브라우저에만 남습니다. 공용 기기에서는 파일로 저장한 뒤 메모를 지우세요.</small>
       <details class="fd-clear"><summary>이 브라우저의 필기 지우기</summary>
-        <button type="button" data-reset>54장 슬라이드의 필기를 모두 지우기</button>
+        <button type="button" data-reset>__COUNT__장 슬라이드의 필기를 모두 지우기</button>
         <div hidden data-confirm>저장한 파일은 유지됩니다. 이 브라우저에서만 지울까요?
           <button type="button" data-delete>지우기</button> <button type="button" data-cancel>취소</button>
         </div>
@@ -76,6 +83,10 @@
       if (!only.checked || ch.step) select.add(new Option(label(i),String(i)));
     });
   };
+  section.querySelectorAll('[data-jump]').forEach(button => {
+    const index = steps.find(i => String(chapters[i].note_id) === button.dataset.jump);
+    button.onclick = () => choose(index);
+  });
   updateOptions();
   const drafts = chapters.map(ch => {
     try { return localStorage.getItem(key(ch)) || ''; } catch { return ''; }
@@ -98,9 +109,9 @@
     $('[data-position]').textContent = 'PDF ' + (i+1) + ' / ' + chapters.length + '쪽';
     $('[data-play]').textContent = chapter.step ? '이어지는 영상 보기' : '이 장면 재생';
     $('[data-review]').hidden = !!chapter.step;
-    $('[data-review]').textContent = '가정 보기 · ' + chapters[related(i)].tag;
+    $('[data-review]').textContent = '가정 보기 · ' + chapters[startOfTopic(i)].tag;
     $('[data-assumption]').hidden = !chapter.step && !chapter.summary;
-    $('[data-assumption] strong').textContent = chapter.tag || (chapter.summary ? 'Amplitude' : '');
+    $('[data-assumption] strong').textContent = chapter.tag || '';
     $('[data-assumption] p').textContent = chapter.desc || chapter.summary || '';
     slide.alt = label(i) + ' · 누르면 크게 봅니다';
     slide.src = 'data:image/png;base64,' + slides[i];
@@ -178,10 +189,10 @@
       const last = Math.max(0,chapters.findLastIndex(ch => ch.start <= video.currentTime+.01));
       if (last !== active) {
         active = last;
-        const item = chapters[related(last)];
-        stage.querySelector('[data-fd-topic]').textContent = last === 0 ? '출발 조건' : '가정 ' + two(item.step) + ' · ' + item.tag;
-        summary.textContent = last === 0 ? summary.dataset.initial : item.desc;
-        open.textContent = last === 0 ? '가정부터 읽기' : '관련 가정 보기';
+        const item = chapters[startOfTopic(last)];
+        stage.querySelector('[data-fd-topic]').textContent = last === 0 ? '강의의 출발점' : chapters[last].tag || ('가정 ' + two(item.step) + ' · ' + item.tag);
+        summary.textContent = last === 0 ? summary.dataset.initial : chapters[last].summary || item.desc;
+        open.textContent = last === 0 ? '전체 흐름 한눈에 보기' : '관련 가정 보기';
       }
       if (sync.checked && last !== current) show(last);
     }

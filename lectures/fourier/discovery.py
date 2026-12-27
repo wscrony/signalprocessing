@@ -44,7 +44,7 @@ def player_html(sentences: str, cover: str) -> str:
     )
 
 
-def study_materials() -> tuple[str, str]:
+def study_materials() -> tuple[str, str, int, int]:
     # Scene ids and workbook references stay stable when a new study page is inserted.
     scenes = json.loads((ASSETS / "chapters.json").read_text(encoding="utf-8"))
     steps = json.loads((ASSETS / "assumptions.json").read_text(encoding="utf-8"))
@@ -61,7 +61,13 @@ def study_materials() -> tuple[str, str]:
     chapters = json.dumps(sequence, ensure_ascii=False).replace("<", r"\u003c")
     html = (HERE / "discovery.html").read_text(encoding="utf-8")
     items = "".join(f'<span data-png="{b64encode(data).decode()}"></span>' for data in pages)
-    return b64encode(pages[0]).decode(), html.replace("__CHAPTERS__", chapters).replace("__PAGES__", items)
+    html = html.replace("__STEP_COUNT__", str(len(steps))).replace("__COUNT__", str(len(pages)))
+    return (
+        b64encode(pages[0]).decode(),
+        html.replace("__CHAPTERS__", chapters).replace("__PAGES__", items),
+        len(scenes),
+        len(steps),
+    )
 
 
 st.html(SHARED / "guide.css")
@@ -74,17 +80,17 @@ with st.container(key="guide-nav", horizontal=True, horizontal_alignment="distri
 
 vtt = (ASSETS / VTT).read_text(encoding="utf-8")
 sentences, duration = transcript(vtt)
-cover, notebook = study_materials()
+cover, notebook, scene_count, step_count = study_materials()
 film = recording(DIGEST)
 st.html(
     f'<div class="guide-title"><h1>{TITLE}</h1>'
-    f"<p>{duration} &nbsp;·&nbsp; 한국어 AI 해설과 자막 &nbsp;·&nbsp; 영상 34장면 · 가정 슬라이드 20장</p></div>"
+    f"<p>{duration} &nbsp;·&nbsp; 한국어 AI 해설과 자막 &nbsp;·&nbsp; 영상 {scene_count}장면 · 가정 슬라이드 {step_count}장</p></div>"
 )
 with st.container(key="walkthrough-discovery"):
     st.html(
-        '<div class="fd-intro"><div><strong data-fd-topic>출발 조건</strong>'
-        "<span data-fd-summary>첫 실험에서는 신호와 기준 파동을 모두 1 Hz로 맞추고 0초에 꼭대기에서 출발합니다. 중심선만 0에서 +2로 옮겨 봅니다.</span></div>"
-        '<button type="button" data-fd-open>가정부터 읽기</button></div>'
+        '<div class="fd-intro"><div><strong data-fd-topic>강의의 출발점</strong>'
+        "<span data-fd-summary>한 줄의 센서 기록에서 어떤 진동이 얼마나 섞였는지 찾고, 다시 더해 원래 파형과 비교합니다.</span></div>"
+        '<button type="button" data-fd-open>전체 흐름 한눈에 보기</button></div>'
     )
     screen, transcript_panel = st.columns([2.1, 1], gap="medium")
     with screen:
@@ -105,7 +111,7 @@ with st.container(key="walkthrough-discovery"):
 with st.container(key="discovery-files", horizontal=True, gap="small"):
     for label, name, mime in [
         ("필기노트 42쪽", "Fourier_Workbook_KO.pdf", "application/pdf"),
-        ("슬라이드 54장", "Fourier_Slides_KO.pdf", "application/pdf"),
+        (f"슬라이드 {scene_count + step_count}장", "Fourier_Slides_KO.pdf", "application/pdf"),
         ("강의 영상 MP4", VIDEO, "video/mp4"),
         ("한국어 자막 VTT", VTT, "text/vtt"),
     ]:

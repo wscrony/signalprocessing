@@ -46,18 +46,44 @@ def test_assumption_pages_keep_the_original_timeline_and_note_references():
     import re
 
     steps = json.loads((ASSETS / "assumptions.json").read_text())
-    assert len(steps) == 20
+    assert len(steps) == 33
     scenes = [step["scene"] for step in steps]
     assert scenes == sorted(scenes) and min(scenes) == 2 and max(scenes) == 33
     assert all(step[k] for step in steps for k in ("title", "tag", "desc", "why", "prompt", "notes", "hint"))
-    assert [s["note_id"] for s in steps if s["scene"] == 6] == ["combine", "amplitude"]
-    assert [s["note_id"] for s in steps if s["scene"] != 6] == list(range(1, 19))
+    assert [s["note_id"] for s in steps if s["scene"] == 6] == ["combine", "amplitude", "shared"]
+    assert [s["note_id"] for s in steps if isinstance(s["note_id"], int)] == list(range(1, 19))
+    ids = [s["note_id"] for s in steps]
+    assert len(set(ids)) == len(ids)
+    assert [s["note_id"] for s in steps if s["scene"] == 7] == ["inputs", "outputs", "proof", "miss", "scale"]
+    assert ids.index("scale") < ids.index("area") < ids.index("recover") < ids.index("series")
+    assert ids.index("series") < ids.index("synthesis") < ids.index("density") < ids.index("recap")
     assert scenes.count(3) == 3
     assert [s["tag"] for s in steps if s["scene"] == 3] == ["기준 파동", "DC Offset", "Phase"]
     with ZipFile(ASSETS / "assumptions.zip") as z:
-        assert z.namelist() == [f"{n:02d}.png" for n in range(1, 21)]
+        assert z.namelist() == [f"{n:02d}.png" for n in range(1, len(steps) + 1)]
         assert z.testzip() is None
     pdf = (ASSETS / "Fourier_Slides_KO.pdf").read_bytes()
     assert len(re.findall(rb"/Type\s*/Page\b", pdf)) == 34 + len(steps)
     html = (ROOT / "lectures/fourier/discovery.html").read_text()
     assert "'step.' + ch.note_id : ch.scene - 1" in html
+
+
+def test_frequency_comparison_and_sampling_example():
+    from math import cos, isclose, pi, sin
+
+    def mixed(t):
+        return 3 * cos(2 * pi * t) + 4 * sin(4 * pi * t)
+
+    assert isclose(mixed(0.125) + mixed(0.625), 8)
+    for n in (4, 8, 32):
+        times = [j / n for j in range(n)]
+        y = [mixed(t) for t in times]
+        c = [cos(2 * pi * t) for t in times]
+        s = [sin(4 * pi * t) for t in times]
+        assert isclose(sum(v**2 for v in c) / n, 0.5)
+        assert isclose(sum(a * b for a, b in zip(y, c)) / n, 1.5)
+        if n == 4:
+            assert all(abs(v) < 1e-12 for v in s)
+        else:
+            assert isclose(sum(a * b for a, b in zip(y, s)), 2 * n)
+            assert isclose(sum(v**2 for v in s), n / 2)

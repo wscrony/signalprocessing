@@ -132,8 +132,10 @@ def table(headers, rows, cols):
         line(49, y, 911, y, RULE if i else INK, 1 if i else 1.6)
 
 
-def diagram(step):
-    i = [1, 2, 3, "phase", 4, "projection", "combine", "amplitude", *range(5, 17)][step - 1]
+def diagram(note_id):
+    i = {1: 1, 2: 2, 3: 3, 4: "phase", 5: 4, 6: "projection"}.get(note_id, note_id)
+    if isinstance(note_id, int) and note_id >= 7:
+        i = note_id - 2
     a, b = 49, 507
 
     def c(t):
@@ -148,15 +150,183 @@ def diagram(step):
     raw = [(0, 5), (0.25, 6), (0.5, -1), (0.75, -2)]
     if i == 1:
         table(
-            ["단계", "처음 정한 조건", "바꿔 볼 조건", "새로 필요한 방법"],
+            ["영상", "어디서 막힐까?", "무엇을 해 볼까?", "무엇을 얻을까?"],
             [
-                ("01", "꼭대기에서 출발", "중심선과 출발점을 모른다", "평균을 빼고 두 방향으로 잰다"),
-                ("02", "1 Hz 진동 한 개", "여러 주파수가 섞여 있다", "후보마다 곱해서 더한다"),
-                ("03", "1초마다 반복", "반복 간격이 다르다", "한 주기 T에 맞춰 기준을 바꾼다"),
-                ("04", "주기적으로 반복", "딱 한 번만 켜진다", "복사 간격을 늘려 적분으로 바꾼다"),
-                ("05", "연속 파형을 안다", "유한한 표본만 받는다", "DFT를 계산하고 한계를 확인한다"),
+                ("03–06", "꼭대기를 놓쳤다", "같은 1 Hz의 두 기준과 비교", "진폭과 위상"),
+                ("07", "네 점에 다른 진동이 숨는다", "더 자주 재고 합에 시간 폭 곱하기", "한 주기의 적분"),
+                ("08–15", "여러 주파수가 섞였다", "주파수별로 나누고 다시 더하기", "Fourier Series"),
+                ("16–19", "계수가 두 개씩 생긴다", "두 값을 복소수 하나로 기록", "크기와 각도"),
+                ("20–28", "한 번만 나타나 주기가 없다", "복사 간격을 늘려 연속으로 비교", "Fourier Transform"),
+                ("29–34", "컴퓨터에는 유한한 점만 있다", "주파수 후보별로 곱해서 더하기", "DFT와 그 한계"),
             ],
-            [49, 128, 350, 616, 925],
+            [49, 142, 419, 718, 925],
+        )
+    if i == "shared":
+        table(
+            ["두 파동의 조건", "같은 항을 묶는 과정"],
+            [
+                ("같은 속도, 다른 출발점", "B cos(θ − α) + D cos(θ − β)"),
+                ("각각 덧셈정리로 펼치기", "a = B cos α + D cos β       b = B sin α + D sin β"),
+                ("두 계수 a, b는 상수", "a cos θ + b sin θ        A = √(a² + b²)"),
+                ("A > 0이면 각도 φ를 정한다", "cos φ = a/A       sin φ = b/A"),
+                ("하나의 파동으로 복원", "A cos(θ − φ)       A = 0이면 합은 항상 0"),
+            ],
+            [49, 365, 925],
+        )
+
+    def mixed(t):
+        return 3 * c(t) + 4 * sin(4 * pi * t)
+
+    if i == "inputs":
+        for x, k in [(a, 1), (b, 2)]:
+            plot(
+                x,
+                f"실선 1 Hz   +   점선 {k} Hz",
+                lambda t: 3 * c(t),
+                extra=lambda t, k=k: 4 * sin(2 * pi * k * t),
+                ys=(-4, 0, 4),
+                marks=[(0.25, 4 if k == 1 else 0)],
+            )
+        pair("점선   4 sin(2πt)      ·      0.25초에 4", "점선   4 sin(4πt)      ·      0.25초에 0")
+    if i == "outputs":
+        plot(a, "같은 주파수    1 Hz + 1 Hz", lambda t: y(t) - 2, ys=(-7, 0, 4, 7), marks=[(0, 3), (0.25, 4)])
+        plot(b, "다른 주파수    1 Hz + 2 Hz", mixed, ys=(-7, 0, 4, 7), marks=[(0, 3), (0.25, 0)], col=G)
+        pair("3 cos(2πt) + 4 sin(2πt)", "3 cos(2πt) + 4 sin(4πt)")
+    if i == "proof":
+        text(a, 179, "1초에 짝수 번 돌면 반 초 뒤에 같은 높이여야 한다", 18, INK, True)
+        text(a, 219, "y(0) = 3          y(0.5) = −3        →        두 높이가 다르다", 20, C, True)
+        line(49, 247, 910, 247)
+        text(a, 284, "1초에 홀수 번 돌면 반 초 뒤에 부호가 바뀌어야 한다", 18, INK, True)
+        text(a, 328, "y(0.125) = 3 cos(π/4) + 4 sin(π/2) = 3√2 / 2 + 4", 20, S, True)
+        text(a, 373, "y(0.625) = 3 cos(5π/4) + 4 sin(5π/2) = −3√2 / 2 + 4", 20, S, True)
+        text(a, 432, "y(0.125) + y(0.625) = 8", 23, G, True)
+    if i == "miss":
+        for x, n in [(a, 4), (b, 8)]:
+            plot(
+                x,
+                f"{n}번 측정   ·   {1 / n}초 간격",
+                mixed,
+                ys=(-7, 0, 7),
+                extra=lambda t: 3 * c(t),
+                marks=[(j / n, mixed(j / n)) for j in range(n)],
+            )
+        pair("점선   3 cos(2πt)", "실선   3 cos(2πt) + 4 sin(4πt)")
+    if i == "scale":
+        table(
+            ["측정 횟수 N", "곱의 합 ΣyC", "기준의 제곱합 ΣC²", "1 Hz 계수  ΣyC / ΣC²"],
+            [("4", "6", "2", "6 / 2 = 3"), ("8", "12", "4", "12 / 4 = 3"), ("32", "48", "16", "48 / 16 = 3")],
+            [49, 232, 430, 666, 925],
+        )
+        text(
+            480, 445, "다음 장면에서는 측정할수록 커지는 분모 2, 4, 16을 같은 눈금으로 비교한다.", 17, G, True, "center"
+        )
+    if i == "area":
+        table(
+            ["계수의 두 부분", "4점에서 합 × 폭", "32점에서 합 × 폭", "한 주기 적분 (0~1초)"],
+            [
+                ("분자   yC", "6 × 1/4", "48 × 1/32", "∫ y(t) C(t) dt = 1.5"),
+                ("분모   C²", "2 × 1/4", "16 × 1/32", "∫ C²(t) dt = 0.5"),
+                ("1 Hz 계수", "1.5 / 0.5 = 3", "1.5 / 0.5 = 3", "1.5 / 0.5 = 3"),
+            ],
+            [49, 247, 452, 668, 925],
+        )
+        text(
+            480,
+            445,
+            "이 예에서는 네 점으로도 비가 정확하다. 다른 파형에서는 측정 간격을 줄여 넓이를 근사한다.",
+            17,
+            G,
+            True,
+            "center",
+        )
+    if i == "recover":
+        table(
+            ["측정 횟수", "한 주기에서 읽은 S", "ΣyS", "ΣS²", "2 Hz 계수"],
+            [
+                ("4", "0, 0, 0, 0", "0", "0", "0 / 0   결정 불가"),
+                ("8", "0, 1, 0, −1, 0, 1, 0, −1", "16", "4", "16 / 4 = 4"),
+            ],
+            [49, 189, 536, 636, 727, 925],
+        )
+        text(
+            480,
+            445,
+            "0.125초 간격이면 S가 ±1인 순간이 네 번 생긴다. 4 × 1²이 네 번 남아 합은 16이다.",
+            17,
+            G,
+            True,
+            "center",
+        )
+    if i == "synthesis":
+        table(
+            ["네 점에서 출발한 방법", "한 주기 전체에 적용한 식"],
+            [
+                ("기준을 제곱해 더한 값", "∫ C² dt = ∫ S² dt = T/2"),
+                ("곱의 넓이를 T/2로 나누기", "aₖ = (2/T) ∫ x(t) C dt       bₖ = (2/T) ∫ x(t) S dt"),
+                ("0 Hz는 평균을 따로 계산", "m = (1/T) ∫ x(t) dt"),
+            ],
+            [49, 368, 925],
+        )
+        text(480, 445, "x(t) = m + Σ [aₖ cos(2πkt/T) + bₖ sin(2πkt/T)]       (k = 1, 2, 3, …)", 20, G, True, "center")
+    if i == "split":
+        plot(a, "반 초 뒤의 값을 빼고 2로 나누기", lambda t: 3 * c(t), ys=(-4, 0, 4))
+        plot(b, "반 초 뒤의 값을 더하고 2로 나누기", lambda t: 4 * sin(4 * pi * t), ys=(-4, 0, 4), col=S)
+        pair("[y(t) − y(t + 0.5)] / 2 = 3 cos(2πt)", "[y(t) + y(t + 0.5)] / 2 = 4 sin(4πt)")
+    if i == "series":
+        table(
+            ["주파수", "Cosine 계수", "Sine 계수", "복원에 쓰는 항"],
+            [("2 Hz", "2", "0", "2 cos(4πt)"), ("5 Hz", "0", "1", "sin(10πt)"), ("1, 3, 4, 6 Hz", "0", "0", "0")],
+            [49, 269, 458, 661, 925],
+        )
+        text(480, 445, "x(t) = 2 cos(4πt) + sin(10πt)", 22, G, True, "center")
+    if i == "density":
+        for x, T in [(a, 4), (b, 16)]:
+            text(x, 177, f"T = {T}초      ·      Δf = 1/{T} Hz", 18, INK, True)
+
+            def X(f, x=x):
+                return x + 26 + (f + 2) * 94
+
+            def Y(v):
+                return 326 - 112 * v
+
+            def sinc(f):
+                return sin(pi * f) / (pi * f) if f else 1
+
+            for v in (0, 1):
+                line(X(-2), Y(v), X(2), Y(v))
+                text(x + 9, Y(v) + 4, str(v), 13, SUB)
+            for n in range(-2, 3):
+                text(X(n), 378, str(n).replace("-", "−"), 14, SUB, anchor="center")
+            text(X(2), 399, "주파수 (Hz)", 13, SUB, anchor="right")
+            for j in range(-2 * T, 2 * T + 1):
+                f = j / T
+                v = sinc(f)
+                col = S if f == 0.5 else C
+                line(X(f), Y(0), X(f), Y(v), col, 1.4)
+                dot(X(f), Y(v), col, 4.6 if f == 0.5 else 2.3)
+            for j in range(-100, 100, 2):
+                line(X(j / 50), Y(sinc(j / 50)), X((j + 1) / 50), Y(sinc((j + 1) / 50)), SUB, 1.35)
+            text(X(0.5) + 12, 242, "0.5 Hz", 15, S, True)
+        text(480, 435, "파란 점은 각 주파수의 계수 / Δf이고 점선은 펄스 하나의 X(f)다.", 18, G, True, "center")
+    if i == "recap":
+        table(
+            ["풀어 가는 조건", "예제", "주파수 표현"],
+            [
+                ("한 주파수만 허용", "1 Hz + 1 Hz", "한 개의 Cosine"),
+                ("다른 주파수도 허용", "1 Hz + 2 Hz, 주기 1초", "정수 Hz별로 계수를 구한다"),
+                ("반복 간격도 자유롭게", "주기 T초인 파형", "Fourier Series    f = k/T"),
+                ("반복 조건까지 제거", "한 번만 켜지는 펄스", "Fourier Transform    X(f)"),
+            ],
+            [49, 314, 590, 925],
+        )
+        text(
+            480,
+            444,
+            "앞에서는 시간 간격 Δt를 줄였다. 여기서는 주파수 간격 Δf를 줄여 합을 적분으로 바꾼다.",
+            17,
+            G,
+            True,
+            "center",
         )
     if i == 2:
         plot(a, "기준 파동 C(t)   ·   1 Hz", c, ys=(-3, -1, 0, 1, 3), marks=[(0, 1), (0.5, -1)])
@@ -361,9 +531,9 @@ def build(fonts):
     out = BytesIO()
     cv = Canvas(out, pagesize=(960, 540), invariant=True)
     for i, row in enumerate(Path(__file__).with_name("steps.txt").read_text().splitlines(), 1):
-        scene, tag, title, desc, why, prompt, hint, notes = row.split("|")
-        # Keep previously published browser notes tied to the same example.
-        note_id = {7: "combine", 8: "amplitude"}.get(i, i if i < 7 else i - 2)
+        key, scene, tag, title, desc, why, prompt, hint, notes = row.split("|")
+        # Keep browser notes attached to their original example after reordering.
+        note_id = int(key) if key.isdigit() else key
         data.append(
             dict(
                 scene=int(scene),
@@ -381,11 +551,13 @@ def build(fonts):
         text(911, 34, f"영상 장면 {int(scene):02} 전", 14, SUB, anchor="right")
         text(48, 84, title, 31, INK, True)
         text(49, 125, desc, 18, SUB)
-        diagram(i)
+        diagram(note_id)
         line(49, 466, 911, 466)
         text(480, 504, why, 18, INK, True, "center")
         cv.showPage()
     cv.save()
+    assert len({s["note_id"] for s in data}) == len(data)
+    assert [s["scene"] for s in data] == sorted(s["scene"] for s in data)
     original = pymupdf.open()
     with ZipFile(ASSET / "slides.zip") as src:
         for j in range(1, 35):
