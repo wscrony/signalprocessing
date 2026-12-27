@@ -221,7 +221,7 @@ LESSON = Lesson(
                 r"두 근 $r e^{\pm j\theta}$를 오일러 공식으로 풀면 실수 출력은 $r^n(A\cos(n\theta)+B\sin(n\theta))$ 꼴입니다. $y[0]=1$을 대입하면 $A=1$입니다.",
                 r"$y[1]=2r\cos\theta$이므로 $\cos\theta+B\sin\theta=2\cos\theta$입니다. 따라서 $B=\cos\theta/\sin\theta$입니다.",
                 r"두 항을 통분하고 사인의 덧셈 공식을 쓰면 분자는 $\sin\theta\cos(n\theta)+\cos\theta\sin(n\theta)=\sin((n+1)\theta)$입니다. 한 칸 더한 각도는 여기서 나옵니다.",
-                r"따라서 $y[n]=r^n\sin((n+1)\theta)/\sin\theta$입니다. P칸 뒤에는 사인이 한 바퀴 돌아 $y[n+P]=r^P y[n]$입니다.",
+                r"따라서 $y[n]=r^n\sin((n+1)\theta)/\sin\theta$입니다. 이 실험에서 $P>2$는 정수이고 $\theta=2\pi/P$입니다. $P$칸 뒤에 위상이 한 바퀴 돌아 $y[n+P]=r^P y[n]$이 됩니다. $r$이 1과 다르면 진폭은 달라집니다.",
             ),
             example=r"$P=4$, $r=0.5$이면 $\cos(\pi/2)=0$입니다. 0번 이후에는 두 칸 전 값에 −0.25를 곱합니다. 처음 다섯 값은 $1,0,-0.25,0,0.0625$입니다. 반면 $r=1$에서 $1,0,-1,0$을 계속 반복해 넣으면 $y[n]=x[n]-y[n-2]$이므로 $1,0,-2,0,3,\ldots$로 커집니다. 한 번만 건드린 결과와 계속 힘을 준 결과가 다릅니다.",
             lab_title="반복식과 진동의 일반식 겹치기",

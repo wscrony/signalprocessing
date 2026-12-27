@@ -18,25 +18,26 @@ SHARED = ROOT / "lectures/lec01"
 PLAYER = ROOT / "lectures/fourier"
 
 
-def video_link(ep: Episode, label=None):
+def video_link(ep: Episode, label=None, *, current=False):
     st.page_link(
         course.lecture(ep.n).page,
         label=label or ep.label,
         query_params={"watch": str(ep.i)},
-        icon=":material/play_circle:",
+        icon=":material/volume_up:" if current else ":material/play_circle:",
+        disabled=current,
     )
 
 
-def playlist(n):
+def playlist(n, current=None):
     with st.popover("영상 13편", icon=":material/playlist_play:"):
         st.caption("실험 · 수식 · Python · 노트 빈칸")
         for i, lab in enumerate(module(n, "walk").LABS, 1):
-            video_link(Episode(n, i), f"{i}. {lab[0]}")
+            video_link(Episode(n, i), f"{i}. {lab[0]}　·　노트 {i}쪽", current=i == current)
         st.divider()
         st.caption("문제별 손계산 풀이")
         for i in range(4, 14):
             ep = Episode(n, i)
-            video_link(ep, f"{ep.label}　·　노트 {ep.page}쪽")
+            video_link(ep, f"{ep.label}　·　노트 {ep.page}쪽", current=i == current)
 
 
 def downloads(n):
@@ -54,6 +55,12 @@ def downloads(n):
         )
 
 
+def glossary(n):
+    extra = module(n, "extras")
+    for term, (name, explain) in zip(TERMS[n].split("|"), extra.GLOSSARY, strict=True):
+        st.markdown(f"**{name}** ({term})　{explain}")
+
+
 def reading(n, part):
     extra = module(n, "extras")
     sec, term, summary = TOPICS[n][part - 1]
@@ -63,8 +70,7 @@ def reading(n, part):
         st.markdown(f"[{term} · 원 강의 {sec // 60}:{sec % 60:02d}부터 보기]({source}&t={sec}s)")
     with st.expander("먼저 읽기 · 예시와 주요 용어", icon=":material/menu_book:"):
         st.write(extra.PRIMER)
-        for term, (_, explain) in zip(TERMS[n].split("|"), extra.GLOSSARY, strict=True):
-            st.markdown(f"**{term}**　{explain}")
+        glossary(n)
     with st.container(horizontal=True, vertical_alignment="center"):
         video_link(Episode(n, part), module(n, "walk").LABS[part - 1][0] + " · 영상으로 따라 하기")
         playlist(n)
@@ -125,17 +131,23 @@ def paper(n, i):
         format_func=lambda j: f"{'ABC'[j]}　{options[j]}",
         horizontal=True,
         key=f"paper-{n}-{i}",
+        persist_state="session",
     )
-    if pick is not None:
+    saved = f"paper-checked-{n}-{i}"
+    if st.button("선택 확인", key=f"paper-submit-{n}-{i}", disabled=pick is None):
+        st.session_state[saved] = pick
+    if pick is not None and st.session_state.get(saved) == pick:
         if pick == item["answer"]:
             st.success(blank[0].replace("□", options[pick]))
             st.write(blank[2])
         else:
             st.info("첫 단계부터 다시 확인하세요. " + item["working"][0])
-    with st.expander("계산 과정과 정답 확인"):
-        for j, line in enumerate(item["working"], 1):
-            st.write(f"{j}. {line}")
-        st.write(blank[2])
+        with st.expander("계산 과정과 정답 확인"):
+            for j, line in enumerate(item["working"], 1):
+                st.write(f"{j}. {line}")
+            st.write(blank[2])
+    else:
+        st.caption("답을 고르고 ‘선택 확인’을 누르면 손계산 풀이가 열립니다.")
     expr, prompt, result = PYTHON_CHECKS[n][i - 1]
     st.markdown("**Python으로 확인하기**　" + prompt)
     st.code(f"print({expr})", language="python")
@@ -231,13 +243,15 @@ def watch(lesson: Lesson, i: int):
     st.html(PLAYER / "guide.css")
     with st.container(horizontal=True, vertical_alignment="center"):
         st.page_link(lec.page, label=f"{n}강 본문", query_params={"part": str(part)}, icon=":material/arrow_back:")
-        playlist(n)
+        playlist(n, current=i)
         if i > 1:
             video_link(Episode(n, i - 1), "이전 영상")
         if i < 13:
             video_link(Episode(n, i + 1), "다음 영상")
-        elif n < 14:
-            video_link(Episode(n + 1, 1), f"{n + 1}강 시작")
+        else:
+            st.page_link(lec.page, label="핵심 정리", query_params={"part": "summary"})
+            if n < 14:
+                video_link(Episode(n + 1, 1), f"{n + 1}강 시작")
     title = module(n, "walk").LABS[i - 1][0] if i <= 3 else f"{lec.short} · {ep.label} 풀이"
     track = ep.stem.with_suffix(".ko.vtt")
     if track.is_file() and ep.stem.with_suffix(".mp4").is_file():

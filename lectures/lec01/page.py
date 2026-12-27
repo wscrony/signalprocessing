@@ -151,6 +151,10 @@ def pager(index: int) -> None:
             )
         else:
             ui.jump_button("강의 개요로", cm.KEY, cm.OVERVIEW, "l1-return")
+            st.page_link(
+                course.lecture(2).page, label="2강 · 신호 처리의 역사",
+                icon=":material/arrow_forward:", query_params={"part": "overview"},
+            )
 
 
 st.html(Path(__file__).with_name("lesson.css"))

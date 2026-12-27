@@ -302,14 +302,24 @@ def _analog(t):
     return np.sin(2 * np.pi * 1.0 * t) + 0.5 * np.sin(2 * np.pi * 3.0 * t + 0.6)
 
 
-# Feed both traces from _analog so the cursor and the data table agree.
+def _alias_4hz(t):
+    """A 1 Hz alternative. At t=n/4 the two small waves differ in phase by 2πn."""
+    return np.sin(2 * np.pi * t) + 0.5 * np.sin(0.6 - 2 * np.pi * t)
+
+
+def _set_sample_rate(rate: int):
+    st.session_state["smp_fs"] = rate
+
+
+# Compute the two waveforms independently on the same grid.
 # Playback and seeking stay in the browser, with no server round trips.
 _SAMPLER = """
 <style>
 #smp_plot {
   --curve: light-dark(#245be1, #83b2ff);
   --sample: light-dark(#ed723e, #ffa172);
-  --join: light-dark(#059582, #53d9bc);
+  --alias: light-dark(#078147, #54df91);
+  --join: light-dark(#686f7c, #bec7d5);
   --paper: light-dark(#f6f9fd, #20252f);
   background: var(--paper); border-radius: 14px; padding: 16px;
   font-variant-numeric: tabular-nums; word-break: keep-all; container-type: inline-size;
@@ -325,6 +335,9 @@ _SAMPLER = """
 #smp_plot .keys .sample::before {
   width: 9px; height: 9px; border: none; background: var(--sample); border-radius: 50%;
 }
+#smp_plot [hidden] { display:none !important; }
+#smp_plot .keys .alias::before { border-top-color: var(--alias); }
+#smp_plot .readings .alias span { color:var(--alias); }
 #smp_plot .keys .join::before { border-top: 2px dashed var(--join); }
 #smp_plot .graph { cursor: crosshair; touch-action: pan-y; }
 #smp_plot svg { width: 100%; height: 218px; display: block; }
@@ -359,13 +372,15 @@ _SAMPLER = """
 <div id="smp_plot">
   <div class="keys">
     <span>연속 신호 x(t)</span><span class="sample">표본 x[n]</span>
-    <span class="join" hidden>이은 선</span>
+    <span class="alias" hidden>비교 신호 g(t) · 1 Hz</span>
+    <span class="join" hidden>직선 보조선</span>
   </div>
   <div class="graph" role="img" aria-label="2초 동안의 연속 신호와 일정한 간격으로 읽은 표본"></div>
   <div class="readings">
     <div><small>표본 번호</small><span></span></div>
     <div><small>시각 t</small><span></span></div>
     <div><small>표본값 x[n]</small><span></span></div>
+    <div class="alias" hidden><small>초록 곡선 g[n]</small><span></span></div>
   </div>
   <div class="playback">
     <button type="button">재생</button>
@@ -374,16 +389,18 @@ _SAMPLER = """
 </div>
 <script>
 (() => {
-  const {curve, samples, fs, connect} = __SIGNAL_DATA__;
+  const {curve, samples, fs, connect, comparison} = __SIGNAL_DATA__;
   const panel = document.getElementById("smp_plot");
   if (!panel) return;
   const graph = panel.querySelector(".graph");
   const play = panel.querySelector("button");
   const scrub = panel.querySelector("input");
-  const [index, time, value] = panel.querySelectorAll(".readings span");
+  const [index, time, value, other] = panel.querySelectorAll(".readings span");
   const last = samples.length - 1, left = 29, right = 18;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   panel.querySelector(".join").hidden = !connect;
+  panel.querySelectorAll(".alias").forEach(el => el.hidden = !comparison);
+  if (comparison) graph.setAttribute("aria-label", "4 Hz에서 파란 곡선과 초록 곡선이 주황색 표본 9개를 모두 통과합니다.");
   scrub.max = last;
   let n = last, timer = null;
   function select(i) {
@@ -392,6 +409,7 @@ _SAMPLER = """
     index.textContent = "n = " + i;
     time.textContent = (i / fs).toFixed(3) + " 초";
     value.textContent = samples[i].toFixed(3);
+    if (comparison) other.textContent = comparison.samples[i].toFixed(3);
     scrub.setAttribute("aria-valuetext", i + "번, " + time.textContent + ", 값 " + value.textContent);
     graph.querySelectorAll(".stem").forEach((g, j) => {
       g.setAttribute("opacity", j > i ? 0.2 : 1);
@@ -423,6 +441,11 @@ _SAMPLER = """
       element(svg, "text", {x: x(k/4), y: 204, "text-anchor": "middle"}, k/2 + "초");
     }
     element(svg, "polyline", {points: points(curve), fill: "none", stroke: "var(--curve)", "stroke-width": 2.5});
+    if (comparison) {
+      element(svg, "polyline", {
+        points: points(comparison.curve), fill: "none", stroke: "var(--alias)", "stroke-width": 2.5
+      });
+    }
     if (connect) {
       element(svg, "polyline", {
         points: points(samples), fill: "none", stroke: "var(--join)", "stroke-width": 2, "stroke-dasharray": "5 4"
@@ -476,25 +499,43 @@ def _sampling() -> None:
         c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
         fs = c1.slider("초당 표본 수 $f_s$ (Hz)", 2, 40, 12, key="smp_fs", persist_state="session")
         connect = c2.toggle("표본을 직선으로 잇기", value=False, key="smp_connect", persist_state="session")
+        st.button(
+            "12 Hz로 돌아가기" if fs == 4 else "4 Hz로 비교하기", key="smp_compare",
+            on_click=_set_sample_rate, args=(12 if fs == 4 else 4,),
+        )
         n = np.arange(2 * fs + 1)
         ts = n / fs
         samples = _analog(ts)
+        grid = np.linspace(0, 2, 801)
         data = {
-            "curve": _analog(np.linspace(0, 2, 801)).round(6).tolist(),
+            "curve": _analog(grid).round(6).tolist(),
             "samples": samples.tolist(),
             "fs": fs,
             "connect": connect,
         }
+        columns = {"n": n, "t = n·Ts (초)": ts.round(4), "x[n]": samples.round(4)}
+        if fs == 4:
+            other = _alias_4hz(ts)
+            data["comparison"] = {"curve": _alias_4hz(grid).round(6).tolist(), "samples": other.tolist()}
+            columns["초록 g[n]"] = other.round(4)
+            columns["절대 차이"] = np.abs(samples - other).round(8)
         st.html(_SAMPLER.replace("__SIGNAL_DATA__", json.dumps(data)), unsafe_allow_javascript=True)
         st.caption(
             f"재생하면 {1000 / fs:.1f} ms 간격으로 값을 읽는 과정을 느리게 보여 줍니다. "
             "그래프를 누르거나 재생 막대를 움직여 원하는 표본을 확인하세요."
         )
+        if fs == 4:
+            st.info(
+                "파란 곡선에는 1 Hz와 3 Hz가 섞여 있습니다. 초록 곡선에는 1 Hz만 있습니다. "
+                "0.25초마다 읽으면 0초부터 2초까지 **주황색 점 9개**에서 두 값이 모두 같습니다. "
+                f"두 점 사이인 0.375초에는 파란 값이 **{_analog(0.375):.3f}**, "
+                f"초록 값이 **{_alias_4hz(0.375):.3f}**입니다. 이때는 측정하지 않았습니다."
+            )
         table = st.expander("표로 보기", key="smp_plot__table", on_change="rerun", icon=":material/table_rows:")
         if table.open:
             with table:
                 st.dataframe(
-                    pd.DataFrame({"n": n, "t = n·Ts (초)": ts.round(4), "x[n]": samples.round(4)}),
+                    pd.DataFrame(columns),
                     hide_index=True,
                     height=280,
                 )
@@ -505,16 +546,33 @@ def _sampling() -> None:
     ui.try_it(
         [
             "파란 곡선에는 1초에 한 번 반복되는 큰 물결(1 Hz)과 세 번 반복되는 작은 물결(3 Hz)이 겹쳐 있습니다.",
-            "**표본을 직선으로 잇기**를 켜고 40 Hz에서 4 Hz까지 낮춰 보세요. "
-            "4 Hz에서 주황색 점만 봐도 작은 물결이 세 번 반복된다는 걸 알 수 있을까요?",
+            "**4 Hz로 비교하기**를 누르거나 슬라이더를 4 Hz에 맞추세요. 초록 곡선이 나타납니다.",
+            "0.25초와 0.5초의 점을 눌러 두 값을 비교하세요. 그 사이에서도 두 곡선이 같나요?",
+            "표로 보기에서 아홉 줄을 확인하세요. 표만 받은 사람은 어느 곡선을 기록했는지 알 수 있을까요?",
         ],
         key="sampling",
     )
-    ui.later(
-        "4 Hz로 읽으면 3 Hz의 작은 물결은 1 Hz의 다른 물결과 같은 표본을 남깁니다. "
-        "이렇게 서로 다른 주파수를 구별할 수 없게 되는 현상을 <b>에일리어싱(aliasing)</b>이라고 합니다. "
-        "점들을 이은 직선은 모양을 비교하기 위한 보조선입니다."
-    )
+    if fs == 4:
+        ui.later(
+            "4 Hz에서 두 곡선 모두 주황색 점을 지납니다. 기록한 숫자만으로는 3 Hz 성분이 있었는지 구별할 수 없습니다. "
+            "이런 현상을 <b>에일리어싱(aliasing)</b>이라고 합니다."
+        )
+    else:
+        ui.later(
+            f"지금은 1초에 {fs}번 읽습니다. 파란 곡선은 원래 신호이고 주황색 점은 읽은 값입니다. "
+            "4 Hz에 맞추면 같은 점을 지나는 초록 곡선을 함께 볼 수 있습니다."
+        )
+    if connect:
+        st.caption("회색 점선은 주황색 점을 직선으로 이은 보조선입니다. 점 사이의 실제 신호는 기록되지 않았습니다.")
+    with st.expander("왜 4 Hz에서 일치할까요?"):
+        st.markdown("두 식에서 첫 물결은 같습니다. 두 번째 물결만 비교해 보세요.")
+        st.latex(r"x(t)=\sin(2\pi t)+0.5\sin(6\pi t+0.6)")
+        st.latex(r"g(t)=\sin(2\pi t)+0.5\sin(0.6-2\pi t)")
+        st.markdown(
+            r"표본 시각 $t=n/4$에서 두 번째 물결의 각도 차이는 $8\pi t=2\pi n$입니다. "
+            r"사인은 정수 바퀴만큼 돌아도 값이 같아서 $x(n/4)=g(n/4)$가 됩니다. "
+            "두 번째 식의 작은 물결은 한 바퀴에 1초가 걸리고 회전 방향만 반대입니다."
+        )
 
 
 # --------------------------------------------------------------------------

@@ -99,6 +99,8 @@ def render() -> None:
     nxt = course.lecture(2)
     st.markdown(
         f"다음은 **{nxt.number}강 {nxt.title}**, 그리고 **3강 {course.lecture(3).title}**로 이어집니다. "
-        "두 강의 페이지는 준비 중입니다. 그 전에 마지막 연습 문제로 이번 강의를 점검해 보세요."
+        "2강에서는 1강에서 본 에일리어싱을 다시 실험합니다. 4 Hz를 8 Hz로 바꾸면 어느 시각에 두 신호를 구별할 수 있을까요?"
     )
     ui.jump_button("연습 문제 풀기", cm.KEY, cm.QUIZ, "sum_go_quiz")
+    st.page_link(nxt.page, label="2강 개요 · 신호 처리의 역사", query_params={"part": "overview"})
+    st.page_link(nxt.page, label="2강 실험 · 두 파형을 구별하는 표본 찾기", query_params={"part": "2"})

@@ -5,7 +5,7 @@ Signal processing을 **개념, 수식, 예제, simulator, quiz**로 공부하는
 [Introduction and Background](https://www.youtube.com/playlist?list=PLGI7M8vwfrFPtrWL_o6CluZYkshj-hqUr)를 따르고,
 설명과 예제, simulator는 같은 주제를 직접 실험하며 공부할 수 있도록 새로 구성했습니다.
 
-배포 주소(배포 후): <https://signalprocessing.streamlit.app>
+[Streamlit 강의 목록](https://sigprocessing.streamlit.app) · [2강부터 시작하기](https://sigprocessing.streamlit.app/lecture-02?part=overview) · [14강 핵심 정리](https://sigprocessing.streamlit.app/lecture-14?part=summary)
 
 ## 지금 들어 있는 것
 
@@ -13,6 +13,7 @@ Signal processing을 **개념, 수식, 예제, simulator, quiz**로 공부하는
 |---|---|
 | Home | 사이트 소개, 바로 만져 보는 ECG simulator, 강의 목록 |
 | 1강 Introduction to Signal Processing | 10개 section: 큰 그림, Signal, Signal processing, ① Noise 제거, ② Distortion 보정, ③ 정보 추출, Model, 수학, 정리, Quiz |
+| 2~14강 | 강마다 개요, 실험 3개, 핵심 정리, 연습 문제 16개와 서술형 1개. 노트와 풀이 PDF, 파이썬 노트북, 자막이 있는 영상 13편을 제공합니다. |
 | [푸리에 변환을 처음부터 발견하기](https://sigprocessing.streamlit.app/fourier-discovery) | 네 표본에서 출발해 푸리에 급수, 변환, DFT를 유도하는 27분 14초 강의. 장면별 자막과 슬라이드 34장, 필기노트 42쪽, 브라우저 메모와 텍스트 내보내기. |
 | 특별 시뮬레이터: 퓨리에 변환 (`/fourier`) | 신호를 원에 감는 simulator와 수학 유도 14개 section. [영상 해설](https://sigprocessing.streamlit.app/fourier-subtitle)은 `/fourier/subtitle`에서도 열립니다 |
 
@@ -20,6 +21,14 @@ Signal processing을 **개념, 수식, 예제, simulator, quiz**로 공부하는
 ECG noise 제거와 M의 trade-off, moving average 창 animation, σ²/M 확인, echo 넣고 지우기(소리 재생),
 image blur 복원(역필터와 정규화), radar 거리와 속도 추정, model 차수와 오차, inner product 탐색기,
 누적 합(가속도에서 거리까지), 평균의 불확실성. 확인 문제 14개와 quiz 16문제가 있습니다.
+
+### 학습 화면
+
+[1강 표본화 실험](https://sigprocessing.streamlit.app/lecture-01?lec01=Signal)에서 **4 Hz로 비교하기**를 누르면 원 신호와 1 Hz 비교 신호의 표본 9개가 겹칩니다. [2강 두 번째 실험](https://sigprocessing.streamlit.app/lecture-02?part=2)에서는 서로 다른 코사인 두 개를 4 Hz와 8 Hz로 관찰합니다.
+
+2~14강은 각 강의 개요에서 실험으로 들어갑니다. 각 실험의 예측과 확인 문제를 합해 14개, 연습 문제는 16개입니다. 개요와 핵심 정리에서 현재 탭의 채점 현황을 확인할 수 있습니다. 필기 문제는 답을 고르고 **선택 확인**을 누르면 풀이가 열립니다.
+
+기존 강의 주소는 첫 실험으로 연결됩니다. 주소 뒤에 `?part=overview`, `?part=1`, `?part=2`, `?part=3`, `?part=summary`, `?part=4`를 붙여 각각 개요, 세 실험, 정리, 연습 문제로 이동합니다. 영상 주소는 `?watch=1`부터 `?watch=13`까지입니다.
 
 ### 1강 인쇄 자료
 
@@ -41,7 +50,7 @@ Python 3.12 또는 3.13에서 확인했습니다 (Streamlit 1.69는 Python 3.11 
 
 1. <https://share.streamlit.io>에 GitHub 계정으로 로그인하고 **Create app**을 누른 뒤 "Yup, I have an app"을 고릅니다.
 2. Repository `wscrony/signalprocessing`, Branch `main`, Main file path `streamlit_app.py`를 넣습니다.
-3. App URL에 `signalprocessing`을 넣습니다 (`signalprocessing.streamlit.app`이 됩니다).
+3. 기존 앱의 주소는 `sigprocessing.streamlit.app`입니다.
 4. Advanced settings의 Python version은 기본값(3.12)을 그대로 두거나 3.13을 고릅니다.
 5. **Deploy**를 누릅니다.
 

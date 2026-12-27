@@ -144,23 +144,29 @@ def _reset(questions: Sequence[Question]) -> None:
         st.session_state.pop(f"quiz_in_{q.qid}", None)
 
 
-@st.fragment
-def quiz(questions: Sequence[Question], key: str) -> None:
-    """A numbered set of questions with a running score."""
+def score(questions: Sequence[Question]) -> tuple[int, int]:
+    """Count graded and correct answers, excluding edits awaiting a new grade."""
     results = _results()
+    done = [
+        q for q in questions
+        if q.qid in results and results[q.qid]["given"] == st.session_state.get(f"quiz_in_{q.qid}")
+    ]
+    return len(done), sum(1 for q in done if results[q.qid]["correct"])
+
+
+@st.fragment
+def quiz(questions: Sequence[Question], key: str, *, practice: bool = False) -> None:
+    """A numbered set of questions with a running score."""
     head = st.container()  # filled last, so the score includes the answer just graded
 
     for i, q in enumerate(questions, start=1):
         _render(q, i)
 
     # Editing a graded answer invalidates its score until it is graded again.
-    done = [
-        q for q in questions if q.qid in results and results[q.qid]["given"] == st.session_state.get(f"quiz_in_{q.qid}")
-    ]
-    right = sum(1 for q in done if results[q.qid]["correct"])
+    graded, right = score(questions)
     with head:
         with st.container(horizontal=True, vertical_alignment="center"):
-            st.markdown(f"**{len(questions)}문제 중 {len(done)}문제 채점, {right}문제 정답**")
+            st.markdown(f"**{len(questions)}문제 중 {graded}문제 채점, {right}문제 정답**")
             st.button(
                 "처음부터 다시 풀기",
                 key=f"{key}_reset",
@@ -169,11 +175,12 @@ def quiz(questions: Sequence[Question], key: str) -> None:
                 on_click=_reset,
                 args=(questions,),
             )
-        st.progress(len(done) / max(len(questions), 1))
+        st.progress(graded / max(len(questions), 1))
 
-    if len(done) == len(questions):
+    if graded == len(questions):
         if right == len(questions):
-            st.success("모든 문제를 맞혔습니다. 다음 강의로 넘어가도 좋습니다.", icon=":material/verified:")
+            message = "이 실험의 추가 문제를 모두 맞혔습니다." if practice else "모든 문제를 맞혔습니다. 다음 강의로 넘어가도 좋습니다."
+            st.success(message, icon=":material/verified:")
         else:
             st.info(
                 f"{len(questions) - right}문제가 남았습니다. 틀린 문제의 해설을 읽고, 관련 주제의 실험으로 "

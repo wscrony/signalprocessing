@@ -44,7 +44,8 @@ def _syllabus() -> str:
     for lec in course.LECTURES:
         if lec.ready:
             label = "신호 처리 입문" if lec.number == 1 else lec.short
-            title = f'<a href="{lec.url_path}" target="_self">{html.escape(label)}</a>'
+            start = lec.url_path if lec.number == 1 else f"{lec.url_path}?part=overview"
+            title = f'<a href="{start}" target="_self">{html.escape(label)}</a>'
             title += f'<div class="sp-topic">{html.escape(lec.title)}</div>'
             topics = f'<div class="sp-topic">{html.escape(lec.topics)}</div>'
             state, cls = "공부할 수 있음", "open"
@@ -81,9 +82,9 @@ with right:
 
 st.space("medium")
 with st.container(horizontal=True, vertical_alignment="center"):
-    st.page_link("lectures/lec02/page.py", label="2강 · 신호 처리의 역사", icon=":material/history_edu:")
-    st.page_link("lectures/lec07/page.py", label="7강 · 시스템의 성질", icon=":material/tune:")
-    st.page_link("lectures/lec11/page.py", label="11강 · 임펄스 응답", icon=":material/graphic_eq:")
+    st.page_link("lectures/lec02/page.py", query_params={"part": "overview"}, label="2강 · 신호 처리의 역사", icon=":material/history_edu:")
+    st.page_link("lectures/lec07/page.py", query_params={"part": "overview"}, label="7강 · 시스템의 성질", icon=":material/tune:")
+    st.page_link("lectures/lec11/page.py", query_params={"part": "overview"}, label="11강 · 임펄스 응답", icon=":material/graphic_eq:")
 
 ui.heading("한 강의를 공부하는 순서")
 st.markdown(
@@ -116,7 +117,7 @@ with words:
 ui.heading("강의 목록")
 st.markdown(
     f"순서는 Barry Van Veen 교수의 공개 강의 시리즈 [Introduction and Background]({course.PLAYLIST_URL})를 따릅니다. "
-    "2~14강에는 강의마다 실험 영상 3편과 문제별 풀이 영상 10편이 있습니다. 강의 제목을 누르면 실험을 직접 할 수 있습니다."
+    "2~14강에는 강의마다 실험 영상 3편과 문제별 풀이 영상 10편이 있습니다. 강의 제목을 누르면 개요에서 실험, 핵심 정리, 연습 문제로 이동할 수 있습니다."
 )
 course_downloads()
 st.html(_syllabus())
