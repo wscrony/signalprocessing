@@ -110,3 +110,10 @@
 .fd-fraction span:first-child {border-bottom:1px solid var(--ink);color:var(--accent)}
 .fd-limit {text-align:center;font-size:.82em;line-height:1.2}
 .fd-lab > p {margin:.7rem 0 1rem}
+.fd-study [data-conditions] {color:var(--accent);background:var(--pale);padding:.6rem .8rem}
+.fd-study [data-solutions] button[aria-pressed=true] {background:var(--accent);color:light-dark(white,#101926)}
+.fd-study [data-subtitle] {font-weight:600;margin:.5rem 0}
+.fd-study [data-coeff] td {text-align:center}
+.fd-study [data-sensor] .fd-scroll:first-of-type {max-height:none}
+.fd-intro {flex-wrap:wrap}
+.fd-intro > div {flex:1 1 22rem}

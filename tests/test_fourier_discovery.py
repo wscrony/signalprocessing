@@ -33,9 +33,9 @@ def test_chapters_and_captions_stay_in_sync():
     timing = json.loads((ASSETS / "timeline.json").read_text())["pages"]
     steps = json.loads((ASSETS / "assumptions.json").read_text())
     assert len(timing) == html.count("<h3><button") == 76
-    assert duration == "69:56"
+    assert duration == "72:03"
     cues = [[seconds(x) for x in line.split(" --> ")] for line in vtt.splitlines() if " --> " in line]
-    assert len(cues) == 390
+    assert len(cues) == 401
     assert cues[0][0] == 0 and cues[-1][1] == timing[-1]["end"]
     assert all(a < b for a, b in cues)
     assert all(a[1] == b[0] for a, b in zip(cues, cues[1:]))
@@ -131,3 +131,41 @@ def test_sampling_rectangles_and_pairs():
     for page, k in enumerate([80, *range(71, 80)], 21):
         actual = vtt[page - 1].strip().split("\n\n")[1:]
         assert [" ".join(cue.splitlines()[1:]) for cue in actual] == scripts[k]
+
+
+def test_sensor_measurements_determine_components_from_all_twelve_candidates():
+    from math import cos, isclose, pi, sin, sqrt
+
+    # Only the record, sampling interval and band limit are given.
+    a, b, q = sqrt(2 + sqrt(2)) / 2, sqrt(2 - sqrt(2)) / 2, sqrt(2) / 2
+    u = sqrt(2)
+    x = [2, u + a, -q, -u - b, -1, -u - b, -q, u + a, 2, u - a, q, -u + b, -3, -u + b, q, u - a]
+    components = {}
+    for k in range(1, 7):
+        terms = []
+        for basis in (cos, sin):
+            r = [basis(2 * pi * k * n / 16) for n in range(16)]
+            den = sum(v * v for v in r)
+            num = sum(y * z for y, z in zip(x, r))
+            assert isclose(den, 8)
+            terms.append(round(num / den, 10))
+        if any(terms):
+            components[k] = terms
+    assert components == {2: [2, 0], 5: [0, 1]}
+    for n, value in enumerate(x):
+        assert isclose(
+            value,
+            sum(a * cos(2 * pi * k * n / 16) + b * sin(2 * pi * k * n / 16) for k, (a, b) in components.items()),
+            abs_tol=1e-12,
+        )
+
+
+def test_worked_examples_match_the_download():
+    import re
+
+    with ZipFile(ASSETS / "worked.zip") as z:
+        titles = json.loads(z.read("titles.json"))
+        assert len(titles) == 30
+        assert {"34A", "38B", "38C", "39A", "39B", "39C", "40A"}.issubset(titles)
+        assert all(z.read(k + ".png").startswith(b"\x89PNG") for k in titles)
+    assert len(re.findall(rb"/Type\s*/Page\b", (ASSETS / "Fourier_Guided_KO.pdf").read_bytes())) == 76 + len(titles)

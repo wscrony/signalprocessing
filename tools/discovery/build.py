@@ -16,6 +16,7 @@ import pymupdf
 from reportlab.lib.colors import HexColor
 from reportlab.pdfgen.canvas import Canvas
 
+from tools.discovery import guided
 from tools.discovery.area import draw as draw_area
 from tools.notes.layout import register_fonts, runs, width
 
@@ -269,10 +270,6 @@ def diagram(note_id):
             [49, 368, 925],
         )
         text(480, 445, "x(t) = m + Σ [aₖ cos(2πkt/T) + bₖ sin(2πkt/T)]       (k = 1, 2, 3, …)", 20, G, True, "center")
-    if i == "split":
-        plot(a, "반 초 뒤의 값을 빼고 2로 나누기", lambda t: 3 * c(t), ys=(-4, 0, 4))
-        plot(b, "반 초 뒤의 값을 더하고 2로 나누기", lambda t: 4 * sin(4 * pi * t), ys=(-4, 0, 4), col=S)
-        pair("[y(t) − y(t + 0.5)] / 2 = 3 cos(2πt)", "[y(t) + y(t + 0.5)] / 2 = 4 sin(4πt)")
     if i == "series":
         table(
             ["주파수", "Cosine 계수", "Sine 계수", "복원에 쓰는 항"],
@@ -423,11 +420,11 @@ def diagram(note_id):
         plot(b, "기준 후보   ·   1 Hz와 2 Hz", f, extra=c, col=S)
         pair("x(t) = cos(4πt)", "점선 1 Hz     /     실선 2 Hz")
     if i == 6:
-        plot(a, "두 성분을 더한 기록 x = u + v", lambda t: 2 * cos(4 * pi * t) + sin(10 * pi * t), ys=(-3, 0, 3))
-        plot(b, "한 번에 비교할 기준 C", lambda t: cos(4 * pi * t), col=S)
-        pair("각 순간에 두 높이를 더한다", "x C = (u + v) C = u C + v C")
+        plot(a, "새 센서 x   ·   성분 개수는 모른다", lambda t: 2 * cos(4 * pi * t) + sin(10 * pi * t), ys=(-3, 0, 3))
+        plot(b, "시험 중인 후보 C₂(t) = cos(4πt)", lambda t: cos(4 * pi * t), col=S)
+        pair("x를 한 항 u와 나머지 v로 나누어 생각한다", "x C₂ = (u + v) C₂ = u C₂ + v C₂")
     if i == 7:
-        plot(a, "한 주기 T = 1초", c, end=2, ticks=[0, 0.5, 1, 1.5, 2])
+        plot(a, "한 주기 T = 1초    ·    0~1초에 한 바퀴", c, end=2, ticks=[0, 0.5, 1, 1.5, 2])
         plot(b, "한 주기 T = 2초", lambda t: cos(pi * t), end=2, ticks=[0, 0.5, 1, 1.5, 2], col=S)
         pair("한 주기에 한 바퀴     1/1 = 1 Hz", "한 주기에 한 바퀴     1/2 = 0.5 Hz")
     if i == 8:
@@ -458,21 +455,6 @@ def diagram(note_id):
         dot(712, 179, G)
         for x, v, s, col in [(627, 413, "3", C), (725, 288, "4", S), (604, 279, "5", G), (735, 183, "(3, 4)", INK)]:
             text(x, v, s, 19, col, True)
-    if i == 10:
-        for x, T, col in [(a, 2, C), (b, 4, S)]:
-            plot(
-                x,
-                f"복사 간격 T = {T}초",
-                None,
-                ys=(0, 1),
-                end=10,
-                ticks=[0, 2, 4, 6, 8, 10],
-                col=col,
-                rectangles=[
-                    (center - 0.5, center + 0.5) for center in range(5 - 2 * T, 6 + 2 * T, T) if 0 < center < 10
-                ],
-            )
-        pair("Δf = 1/2 = 0.5 Hz", "Δf = 1/4 = 0.25 Hz")
     if i == 11:
         table(
             ["복사 간격 T", "주파수 번호 k", "칸의 폭 Δf", "한 칸의 계수", "계수 / Δf"],
@@ -494,14 +476,14 @@ def diagram(note_id):
         pair("x(t) = 2 + 3 cos(2πt) + 4 sin(2πt)", "x[n] = x(n/4)     →     5, 6, −1, −2")
     if i == 14:
         for x, f, col, title in [
-            (a, y, C, "1 Hz 후보"),
-            (b, lambda t: 2 + 3 * cos(6 * pi * t) - 4 * sin(6 * pi * t), G, "3 Hz 후보"),
+            (a, y, C, "1 Hz    2 + 3 cos(2πt) + 4 sin(2πt)"),
+            (b, lambda t: 2 + 3 * cos(6 * pi * t) - 4 * sin(6 * pi * t), G, "3 Hz    2 + 3 cos(6πt) − 4 sin(6πt)"),
         ]:
             plot(x, title, f, ys=(-4, 0, 4, 8), marks=raw, col=col)
             xx = x + 25 + 377 / 8
             line(xx, 213, xx, 352, SUB, 1, True)
             dot(xx, 352 - 133 * (f(0.125) + 4) / 12, INK, 4.5)
-        pair("0.125초에 약 6.95", "0.125초에 약 −2.95")
+        pair("2 + (3 + 4)√2/2 ≈ 6.95", "2 − (3 + 4)√2/2 ≈ −2.95")
     if i == 15:
         plot(a, "1초 기록   ·   2.5바퀴", lambda t: sin(5 * pi * t))
         plot(b, "2초 기록   ·   5바퀴", lambda t: sin(5 * pi * t), end=2, ticks=[0, 0.5, 1, 1.5, 2], col=S)
@@ -553,11 +535,15 @@ def build(fonts):
             draw_area(cv, data[-1], int(key[4:]))
             cv.showPage()
             continue
-        text(49, 34, f"가정 {i:02}     {tag}", 14, SUB, True)
+        text(49, 34, guided.context(int(scene) + i - 1, tag), 14, SUB, True)
         text(911, 34, f"{int(scene) + i - 1:02} / 76", 14, SUB, anchor="right")
         text(48, 84, title, 31, INK, True)
         text(49, 125, desc, 18, SUB)
-        diagram(note_id)
+        pg = int(scene) + i - 1
+        if pg in (35, 53):
+            guided.main_example(sys.modules[__name__], pg)
+        else:
+            diagram(note_id)
         line(49, 466, 911, 466)
         text(480, 504, why, 18, INK, True, "center")
         cv.showPage()
@@ -582,6 +568,43 @@ def build(fonts):
         elif scene_id > 1:
             white(800, 10, 140, 39)
             text(911, 34, f"{page_no:02} / 76", 14, SUB, anchor="right")
+        if page_no >= 31:
+            ch = chapters[scene_id - 1]
+            white(0, 0, 960, 141)
+            if page_no in (39, 40):
+                white(0, 141, 960, 399)
+                guided.main_example(sys.modules[__name__], page_no)
+            if page_no == 56:
+                white(455, 203, 477, 210)
+                for k, row in enumerate(
+                    [
+                        ("T (s)", "k", "Δf", "cₖ", "cₖ / Δf"),
+                        ("2", "1", "1/2", "1/π", "2/π"),
+                        ("4", "2", "1/4", "1/(2π)", "2/π"),
+                        ("8", "4", "1/8", "1/(4π)", "2/π"),
+                    ]
+                ):
+                    for x, num in zip([495, 570, 642, 748, 862], row):
+                        text(x, 225 + k * 50, num, 17, INK if k else C, not k, "center")
+                    line(455, 239 + k * 50, 911, 239 + k * 50)
+                white(457, 405, 485, 48)
+                text(468, 434, "예를 들어   (1/π) ÷ (1/2) = 2/π ≈ 0.637", 17, G, True)
+            if page_no == 68:
+                white(654, 247, 252, 41)
+                text(895, 274, "0 Hz (표본의 합)", 16, INK, False, "right")
+            if page_no == 76:
+                white(0, 445, 960, 95)
+                text(480, 448, "X(f) = 0.25 sinc(0.25f) exp(−i2πf × 0.25)", 19, G, True, "center")
+            if page_no == 73:
+                white(20, 404, 920, 53)
+                pair("2 Hz에서 0.702, 3 Hz에서 0.584", "2.5 Hz에서 진폭 1")
+            white(0, 474 if page_no == 49 else 465, 960, 75 if page_no != 49 else 66)
+            text(49, 34, guided.context(page_no, ch.get("tag") or "FOURIER"), 14, SUB, True)
+            text(911, 34, f"{page_no:02} / 76", 14, SUB, anchor="right")
+            text(48, 83, ch["title"], 30, INK, True)
+            text(49, 124, ch["desc"], 18, SUB)
+            line(49, 477 if page_no == 49 else 469, 911, 477 if page_no == 49 else 469)
+            text(480, 508, ch["why"], 18, INK, True, "center")
         if scene_id == 2:
             white(820, 115, 110, 355)
             for j, ref in enumerate(["04–32", "33–47", "48–52", "53–66", "67–76"]):
@@ -635,6 +658,7 @@ def build(fonts):
             toc.append([1, f"{j + 1:02}   {ch['title']}", len(deck)])
     deck.set_toc([[1, f"{page:02}   {title.split('   ', 1)[1]}", page] for _, title, page in toc])
     deck.set_metadata({"title": f"푸리에 변환을 처음부터 발견하기 · 가정을 하나씩 풀어 보는 {len(deck)}장"})
+    guided.render(sys.modules[__name__], ASSET, deck)
     deck.save(ASSET / "Fourier_Slides_KO.pdf", garbage=4, deflate=True)
     (ASSET / "assumptions.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 

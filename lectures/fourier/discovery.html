@@ -19,13 +19,18 @@
     <button type="button" data-jump="inputs">주파수가 다르면?</button>
     <button type="button" data-jump="miss">왜 더 자주 잴까?</button>
     <button type="button" data-jump="area21">21쪽 · 표본과 적분</button>
+    <button type="button" data-page="34">34쪽 · 봉우리 5개</button>
+    <button type="button" data-page="39">39쪽 · 2 Hz 계산</button>
     <button type="button" data-jump="series">Fourier Series</button>
     <button type="button" data-jump="12">Fourier Transform</button>
   </nav>
   __SAMPLING__
+  <p data-conditions hidden>새 센서 x의 조건은 1초 주기, 평균 0, 후보 1~6 Hz입니다. 몇 개가 섞였는지는 검사해서 알아냅니다.</p>
   <div class="fd-grid">
     <div>
+      <nav data-solutions class="fd-topics" aria-label="손계산 슬라이드" hidden></nav>
       <button class="fd-zoom" aria-label="슬라이드 크게 보기" type="button"><img data-slide alt=""></button>
+      <div data-subtitle></div>
       <dialog aria-label="슬라이드 확대"><form method="dialog"><button>닫기</button></form><img alt=""></dialog>
       <details>
         <summary>슬라이드 해설과 참고 자료</summary>
@@ -53,6 +58,7 @@
       </details>
     </div>
   </div>
+  __SENSOR__
 </section>
 <script>
 (() => {
@@ -61,6 +67,7 @@
   section.dataset.active = 'true';
   const chapters = __CHAPTERS__;
   const slides = Array.from(section.querySelectorAll('[data-png]'), el => el.dataset.png);
+  const extraImages = Array.from(section.querySelectorAll('[data-extra]'), el => el.dataset.extra);
   section.querySelector('.fd-data').remove();
   const $ = s => section.querySelector(s);
   const select = $('[data-index]'), field = $('textarea'), sync = $('[data-sync]');
@@ -101,6 +108,38 @@
       (drafts[current] ? '이 브라우저에 저장됨' : '입력하면 자동 저장됩니다');
   }
   __LAB_SCRIPT__
+  __SENSOR_JS__
+  const supplements = __WORKED__;
+  supplements.forEach((o,j)=>o.image=extraImages[j]);
+  function openSlide(i, item) {
+    if (item) {video?.pause();sync.checked = false;}
+    slide.alt = (item ? item.key+' · '+item.title : label(i))+' · 누르면 크게 봅니다';
+    slide.src = 'data:image/png;base64,' + (item?.image || slides[i]);
+    $('[data-subtitle]').textContent=item? item.key+' · '+item.title:'';
+    for (const el of $('[data-solutions]').children)
+      el.setAttribute('aria-pressed', String(el.dataset.key===(item?.key || 'main')));
+  }
+  function examples(i) {
+    const nav=$('[data-solutions]'), p=i+1;
+    const group=supplements.filter(o=>parseInt(o.key,10)===p || (p===39 && ['38B','38C'].includes(o.key)));
+    nav.hidden=group.length===0;
+    nav.replaceChildren();
+    for (const item of [null,...group]) {
+      const button=document.createElement('button');
+      button.type='button';
+      button.dataset.key=item?.key || 'main';
+      button.textContent=item? item.key+' · '+({'38B':'표본값','38C':'16과 8','39A':'다른 후보','39B':'남은 파동','39C':'5 Hz'}[item.key] || '손계산'):p+'쪽 본문';
+      button.title=item?.title || chapters[i].title;
+      button.onclick=()=>openSlide(i,item);
+      nav.append(button);
+    }
+    openSlide(i,null);
+  }
+  function jumpToPage(p) {
+    if(only.checked) {only.checked=false;updateOptions();}
+    choose(p-1);section.scrollIntoView({block:'start'});
+  }
+  section.querySelectorAll('[data-page]').forEach(el=>el.onclick=()=>jumpToPage(Number(el.dataset.page)));
   function show(i) {
     if (i < 0 || i >= chapters.length) return;
     current = i;
@@ -116,8 +155,9 @@
     $('[data-assumption]').hidden = !chapter.step && !chapter.summary;
     $('[data-assumption] strong').textContent = chapter.tag || '';
     $('[data-assumption] p').textContent = chapter.desc || chapter.summary || '';
-    slide.alt = label(i) + ' · 누르면 크게 봅니다';
-    slide.src = 'data:image/png;base64,' + slides[i];
+    examples(i);
+    $('[data-conditions]').hidden=i < 33 || i > 40;
+    setSensor(i+1);
     $('.fd-ref').textContent = '장면 ' + two(i+1) + '   ·   필기노트 ' + (i+1) + '쪽   ·   해설 ' + (77+Math.floor(i/4)) + '쪽';
     $('.fd-question').textContent = chapter.prompt;
     $('[data-hint]').textContent = chapter.hint;
@@ -144,7 +184,7 @@
   $('.fd-zoom').onclick = () => {
     video?.pause();
     const img = dialog.querySelector('img');
-    img.src = slide.src; img.alt = chapters[current].title; dialog.showModal();
+    img.src = slide.src; img.alt = slide.alt; dialog.showModal();
   };
   field.onfocus = () => video?.pause();
   field.oninput = () => {
@@ -203,6 +243,7 @@
       sync.checked = true;
       follow();
     }
+    stage.querySelector('[data-fd-sensor]').onclick=()=>jumpToPage(34);
     stage.querySelector('[data-fd-area]').onclick = () => {
       choose(20);
       section.scrollIntoView({block:'start'});

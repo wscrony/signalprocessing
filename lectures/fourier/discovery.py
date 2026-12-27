@@ -63,15 +63,24 @@ def study_materials() -> tuple[str, str, int, int]:
         if (ch["scene"], ch.get("step")) != (timing["scene"], timing.get("step")):
             raise ValueError("영상과 슬라이드 연결을 확인해 주세요.")
         ch.update(timing)
+    with ZipFile(ASSETS / "worked.zip") as examples:
+        worked = [
+            {"key": key, "title": title, "image": b64encode(examples.read(key + ".png")).decode()}
+            for key, title in json.loads(examples.read("titles.json")).items()
+        ]
     chapters = json.dumps(sequence, ensure_ascii=False).replace("<", r"\u003c")
     html = (HERE / "discovery.html").read_text(encoding="utf-8")
     html = html.replace("__SAMPLING__", (HERE / "sampling.html").read_text(encoding="utf-8"))
     html = html.replace("__LAB_SCRIPT__", (HERE / "sampling.js").read_text(encoding="utf-8"))
+    images = "".join(f'<span data-extra="{item.pop("image")}"></span>' for item in worked)
+    html = html.replace("__WORKED__", json.dumps(worked, ensure_ascii=False).replace("<", r"\u003c"))
+    html = html.replace("__SENSOR__", (HERE / "sensor.html").read_text())
+    html = html.replace("__SENSOR_JS__", (HERE / "sensor.js").read_text())
     items = "".join(f'<span data-png="{b64encode(data).decode()}"></span>' for data in pages)
     html = html.replace("__STEP_COUNT__", str(len(steps))).replace("__COUNT__", str(len(pages)))
     return (
         b64encode(pages[0]).decode(),
-        html.replace("__CHAPTERS__", chapters).replace("__PAGES__", items),
+        html.replace("__CHAPTERS__", chapters).replace("__PAGES__", items + images),
         len(scenes),
         len(steps),
     )
@@ -97,6 +106,7 @@ with st.container(key="walkthrough-discovery"):
     st.html(
         '<div class="fd-intro"><div><strong data-fd-topic>강의의 출발점</strong>'
         "<span data-fd-summary>한 줄의 센서 기록에서 어떤 진동이 얼마나 섞였는지 찾고, 다시 더해 원래 파형과 비교합니다.</span></div>"
+        '<button type="button" data-fd-sensor>봉우리 5개 실험</button>'
         '<button type="button" data-fd-area>21쪽 측정 실험</button>'
         '<button type="button" data-fd-open>전체 흐름 한눈에 보기</button></div>'
     )
@@ -118,6 +128,7 @@ with st.container(key="walkthrough-discovery"):
 
 with st.container(key="discovery-files", horizontal=True, gap="small"):
     for label, name, mime in [
+        ("손계산 포함 106장", "Fourier_Guided_KO.pdf", "application/pdf"),
         ("필기노트·풀이 100쪽", "Fourier_Workbook_KO.pdf", "application/pdf"),
         (f"슬라이드 {scene_count + step_count}장", "Fourier_Slides_KO.pdf", "application/pdf"),
         ("강의 영상 MP4", VIDEO, "video/mp4"),

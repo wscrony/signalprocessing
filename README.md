@@ -14,7 +14,7 @@ Signal processing을 **개념, 수식, 예제, simulator, quiz**로 공부하는
 | Home | 사이트 소개, 바로 만져 보는 ECG simulator, 강의 목록 |
 | 1강 Introduction to Signal Processing | 10개 section: 큰 그림, Signal, Signal processing, ① Noise 제거, ② Distortion 보정, ③ 정보 추출, Model, 수학, 정리, Quiz |
 | 2~14강 | 강마다 개요, 실험 3개, 핵심 정리, 연습 문제 16개와 서술형 1개. 노트와 풀이 PDF, 파이썬 노트북, 자막이 있는 영상 13편을 제공합니다. |
-| [푸리에 변환을 처음부터 발견하기](https://sigprocessing.streamlit.app/fourier-discovery) | 네 표본에서 출발해 푸리에 급수, 변환, DFT를 유도하는 약 70분 강의. 21–30쪽에서 측정 횟수와 직사각형의 관계를 실험하고 계수의 합을 적분으로 바꿉니다. 장면별 자막과 슬라이드 76장, 필기노트와 풀이 100쪽, 브라우저 메모와 텍스트 내보내기. |
+| [푸리에 변환을 처음부터 발견하기](https://sigprocessing.streamlit.app/fourier-discovery) | 네 표본에서 출발해 푸리에 급수, 변환, DFT를 유도하는 72분 3초 강의. 21–30쪽에서 측정 횟수와 직사각형의 관계를 실험하고 계수의 합을 적분으로 바꿉니다. 장면별 자막과 본문 76장과 손계산 보충 30장, 필기노트와 풀이 100쪽, 브라우저 메모와 텍스트 내보내기. |
 | 특별 시뮬레이터: 퓨리에 변환 (`/fourier`) | 신호를 원에 감는 simulator와 수학 유도 14개 section. [영상 해설](https://sigprocessing.streamlit.app/fourier-subtitle)은 `/fourier/subtitle`에서도 열립니다 |
 
 1강의 simulator: signal gallery(온도, 소리, ECG, sunspot, image, movie), sampling, system 맛보기,

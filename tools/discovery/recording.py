@@ -2,7 +2,7 @@
 
 Use python -m tools.discovery.recording WORK_DIRECTORY FONT_DIRECTORY.
 WORK_DIRECTORY contains original.wav (48 kHz mono PCM), old.vtt and audio/01a.wav
-through 33a.wav and 71a.wav through 80a.wav. The release manifest supplies the packaged movie checksum.
+through 33a.wav and 71a.wav through 85a.wav. The release manifest supplies the packaged movie checksum.
 """
 
 import hashlib
@@ -14,6 +14,7 @@ import sys
 import wave
 from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile
 
 import numpy as np
 import pymupdf as fitz
@@ -51,10 +52,13 @@ def ordered():
 
 
 def narration(w, steps, original, lines):
+    sensor = {34: 81, 35: 82, 36: 83, 39: 84, 40: 85}
     with wave.open(str(w / "original.wav")) as audio:
         for p, ch in enumerate(steps, 1):
-            if "step" in ch or 21 <= p <= 30:
-                if 21 <= p <= 30:
+            if "step" in ch or 21 <= p <= 30 or p in sensor:
+                if p in sensor:
+                    k = sensor[p]
+                elif 21 <= p <= 30:
                     k = 80 if p == 21 else p + 49
                 else:
                     k = ch["step"] - (9 if p > 30 else 0)
@@ -142,6 +146,11 @@ def strips(w, seq, timeline):
     cv.save()
     doc = fitz.open(stream=buf.getvalue(), filetype="pdf")
     slides = fitz.open(ASSET / "Fourier_Slides_KO.pdf")
+    with ZipFile(ASSET / "worked.zip") as z:
+        worked = {}
+        for key in ("34A", "35A", "38B", "38C", "39B", "39C"):
+            raw = fitz.Pixmap(z.read(key + ".png"))
+            worked[key] = fitz.Pixmap(raw, 1280, 720, None)
     path = w / "frames"
     path.mkdir(exist_ok=True)
     prev = 0
@@ -151,7 +160,14 @@ def strips(w, seq, timeline):
             pg = slides[page - 1].get_pixmap(matrix=fitz.Matrix(4 / 3, 4 / 3))
             prev = page
         pic = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 1280, 872), False)
-        pic.copy(pg, pg.irect)
+        focus = {
+            34: {4: "34A", 5: "34A", 6: "34A"},
+            35: {3: "35A", 4: "35A"},
+            39: {1: "38B", 2: "38B", 3: "38C", 4: "38C", 5: "38C"},
+            40: {0: "39B", 3: "39C", 4: "39C"},
+        }.get(page, {}).get(_j)
+        visual = worked[focus] if focus else pg
+        pic.copy(visual, visual.irect)
         strip = doc[idx].get_pixmap()
         strip.set_origin(0, 720)
         pic.copy(strip, strip.irect)
@@ -202,6 +218,7 @@ def build(w):
     lines = Path(__file__).with_name("narration.txt").read_text().splitlines()
     lines.extend([""] * (70 - len(lines)))
     lines.extend(Path(__file__).with_name("area_speech.txt").read_text().splitlines())
+    lines.extend(Path(__file__).with_name("sensor_speech.txt").read_text().splitlines())
     with wave.open(str(w / "narration.wav"), "wb") as dest:
         dest.setparams((1, 2, 48000, 0, "NONE", ""))
         for p, (samples, cues) in enumerate(narration(w, seq, source(w), lines), 1):
