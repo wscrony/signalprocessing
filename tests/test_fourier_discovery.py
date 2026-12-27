@@ -13,14 +13,15 @@ ASSETS = ROOT / "assets" / "fourier" / "discovery"
 
 def test_discovery_assets_match_the_recording():
     parts = sorted((ASSETS / "media").glob("Fourier_Discovery_KO.mp4.*"))
-    assert len(parts) == 10
+    manifest = json.loads((ASSETS / "timeline.json").read_text())
+    assert len(parts) == manifest["parts"]
     digest = sha256()
     for part in parts:
         digest.update(part.read_bytes())
-    assert digest.hexdigest() == "e10dcbb798d75b4a3c5d327a243cfbd74522f521112237df0ba3d10823551532"
+    assert digest.hexdigest() == manifest["digest"]
     for item in ("Fourier_Workbook_KO.pdf", "Fourier_Slides_KO.pdf"):
         assert (ASSETS / item).read_bytes().startswith(b"%PDF-")
-    with ZipFile(ASSETS / "slides.zip") as slides:
+    with ZipFile(ASSETS / "synced.zip") as slides:
         assert slides.namelist() == [f"{n:02d}.png" for n in range(1, 35)]
         assert slides.testzip() is None
 
@@ -29,17 +30,23 @@ def test_chapters_and_captions_stay_in_sync():
     vtt = (ASSETS / "Fourier_Discovery_KO.ko.vtt").read_text(encoding="utf-8")
     chapters = json.loads((ASSETS / "chapters.json").read_text(encoding="utf-8"))
     html, duration = transcript(vtt)
-    assert len(chapters) == html.count("<h3><button") == 34
-    assert duration == "27:14"
+    timing = json.loads((ASSETS / "timeline.json").read_text())["pages"]
+    steps = json.loads((ASSETS / "assumptions.json").read_text())
+    assert len(timing) == html.count("<h3><button") == 67
+    assert duration == "60:24"
     cues = [[seconds(x) for x in line.split(" --> ")] for line in vtt.splitlines() if " --> " in line]
-    assert len(cues) == 136
-    assert cues[0][0] == 0 and cues[-1][1] == 1634.2
+    assert len(cues) == 334
+    assert cues[0][0] == 0 and cues[-1][1] == timing[-1]["end"]
     assert all(a < b for a, b in cues)
     assert all(a[1] == b[0] for a, b in zip(cues, cues[1:]))
-    for i, chapter in enumerate(chapters):
-        assert chapter["start"] == cues[i * 4][0]
+    notes = vtt.split("NOTE ")[1:]
+    assert len(notes) == len(timing)
+    for i, (ch, block) in enumerate(zip(timing, notes)):
+        chapter = steps[ch["step"] - 1] if "step" in ch else chapters[ch["scene"] - 1]
         assert chapter["prompt"] and chapter["notes"]
-        assert f"NOTE {i + 1:02d}　{chapter['title']}" in vtt
+        assert block.startswith(f"{i + 1:02d}　{chapter['title']}\n")
+        rows = [l.split(" --> ") for l in block.splitlines() if " --> " in l]
+        assert seconds(rows[0][0]) == ch["start"] and seconds(rows[-1][1]) == ch["end"]
 
 
 def test_assumption_pages_keep_the_original_timeline_and_note_references():
@@ -87,3 +94,16 @@ def test_frequency_comparison_and_sampling_example():
         else:
             assert isclose(sum(a * b for a, b in zip(y, s)), 2 * n)
             assert isclose(sum(v**2 for v in s), n / 2)
+
+
+def test_notes_are_aligned_and_have_separate_solution_pages():
+    import re
+
+    checkpoints = (ROOT / "tools/discovery/checkpoints.txt").read_text().splitlines()
+    assert len(checkpoints) == 67
+    for row in checkpoints:
+        _, q, choices, answer = row.split("|")
+        assert "____" in q and len(choices.split(", ")) >= 2
+        assert answer.split(". ", 1)[0] in choices.split(", ")
+    doc = (ASSETS / "Fourier_Workbook_KO.pdf").read_bytes()
+    assert len(re.findall(rb"/Type\s*/Page\b", doc)) == 89

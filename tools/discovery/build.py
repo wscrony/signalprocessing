@@ -150,14 +150,14 @@ def diagram(note_id):
     raw = [(0, 5), (0.25, 6), (0.5, -1), (0.75, -2)]
     if i == 1:
         table(
-            ["영상", "어디서 막힐까?", "무엇을 해 볼까?", "무엇을 얻을까?"],
+            ["쪽", "어디서 막힐까?", "무엇을 해 볼까?", "무엇을 얻을까?"],
             [
-                ("03–06", "꼭대기를 놓쳤다", "같은 1 Hz의 두 기준과 비교", "진폭과 위상"),
-                ("07", "네 점에 다른 진동이 숨는다", "더 자주 재고 합에 시간 폭 곱하기", "한 주기의 적분"),
-                ("08–15", "여러 주파수가 섞였다", "주파수별로 나누고 다시 더하기", "Fourier Series"),
-                ("16–19", "계수가 두 개씩 생긴다", "두 값을 복소수 하나로 기록", "크기와 각도"),
-                ("20–28", "한 번만 나타나 주기가 없다", "복사 간격을 늘려 연속으로 비교", "Fourier Transform"),
-                ("29–34", "컴퓨터에는 유한한 점만 있다", "주파수 후보별로 곱해서 더하기", "DFT와 그 한계"),
+                ("04–15", "꼭대기를 놓쳤다", "같은 1 Hz의 두 기준과 비교", "진폭과 위상"),
+                ("16–23", "네 점에 다른 진동이 숨는다", "더 자주 재고 합에 시간 폭 곱하기", "한 주기의 적분"),
+                ("24–38", "여러 주파수가 섞였다", "주파수별로 나누고 다시 더하기", "Fourier Series"),
+                ("39–43", "계수가 두 개씩 생긴다", "두 값을 복소수 하나로 기록", "크기와 각도"),
+                ("44–57", "한 번만 나타나 주기가 없다", "복사 간격을 늘려 연속으로 비교", "Fourier Transform"),
+                ("58–67", "컴퓨터에는 유한한 점만 있다", "주파수 후보별로 곱해서 더하기", "DFT와 그 한계"),
             ],
             [49, 142, 419, 718, 925],
         )
@@ -548,7 +548,7 @@ def build(fonts):
             )
         )
         text(49, 34, f"가정 {i:02}     {tag}", 14, SUB, True)
-        text(911, 34, f"영상 장면 {int(scene):02} 전", 14, SUB, anchor="right")
+        text(911, 34, f"{int(scene) + i - 1:02} / 67", 14, SUB, anchor="right")
         text(48, 84, title, 31, INK, True)
         text(49, 125, desc, 18, SUB)
         diagram(note_id)
@@ -558,11 +558,76 @@ def build(fonts):
     cv.save()
     assert len({s["note_id"] for s in data}) == len(data)
     assert [s["scene"] for s in data] == sorted(s["scene"] for s in data)
+    # Retain the original mathematical diagrams. Update page references and
+    # frame the two transitions explicitly in the printed and recorded views.
     original = pymupdf.open()
+    layer = BytesIO()
+    cv = Canvas(layer, pagesize=(960, 540), invariant=True)
+
+    def white(x, y, w, h):
+        cv.setFillColor(HexColor("#ffffff"))
+        cv.rect(x, 540 - y - h, w, h, fill=1, stroke=0)
+
+    for scene_id in range(1, 35):
+        page_no = scene_id + sum(item["scene"] <= scene_id for item in data)
+        if scene_id > 1:
+            white(800, 10, 140, 39)
+            text(911, 34, f"{page_no:02} / 67", 14, SUB, anchor="right")
+        if scene_id == 2:
+            white(820, 115, 110, 355)
+            for j, ref in enumerate(["04–23", "24–38", "39–43", "44–57", "58–67"]):
+                text(908, 155 + 70 * j, ref, 16, SUB, anchor="right")
+        if scene_id in (3, 7):
+            white(33, 49, 903, 92)
+            white(28, 461, 906, 70)
+            if scene_id == 3:
+                text(48, 84, "반대로, 네 점만 보고 진폭을 찾을 수 있을까?", 30, INK, True)
+                text(
+                    49,
+                    124,
+                    "앞에서는 진폭과 출발점을 정해 그렸다. 이제 1 Hz 한 성분만 가정하고, 중심선과 진폭, 위상을 모른다고 하자.",
+                    18,
+                    SUB,
+                )
+                text(
+                    480,
+                    501,
+                    "4는 두 끝을 모두 쟀을 때의 추측이다. 다음에는 반 주기 차이인 두 점으로 중심선부터 찾자.",
+                    18,
+                    INK,
+                    True,
+                    "center",
+                )
+            else:
+                text(48, 84, "계수의 분모 2와 16은 왜 같은 역할을 할까?", 30, INK, True)
+                text(
+                    49,
+                    124,
+                    "숨은 진동을 찾으려고 더 자주 쟀다. 이제 제곱합에 한 칸의 시간 폭을 곱해 같은 1초의 넓이로 비교하자.",
+                    18,
+                    SUB,
+                )
+                text(
+                    480,
+                    501,
+                    "두 넓이는 모두 0.5초다. 분자에도 같은 폭을 곱하면 계수는 두 적분의 비가 된다.",
+                    18,
+                    INK,
+                    True,
+                    "center",
+                )
+        cv.showPage()
+    cv.save()
+    stamps = pymupdf.open(stream=layer.getvalue(), filetype="pdf")
     with ZipFile(ASSET / "slides.zip") as src:
         for j in range(1, 35):
             pg = original.new_page(width=960, height=540)
             pg.insert_image(pg.rect, stream=src.read(f"{j:02}.png"))
+            if j > 1:
+                pg.show_pdf_page(pg.rect, stamps, j - 1)
+    with ZipFile(ASSET / "synced.zip", "w", ZIP_DEFLATED) as z:
+        for j, pg in enumerate(original, 1):
+            z.writestr(f"{j:02}.png", pg.get_pixmap(matrix=pymupdf.Matrix(4 / 3, 4 / 3)).tobytes())
     additions = pymupdf.open(stream=out.getvalue(), filetype="pdf")
     deck = pymupdf.open()
     toc = []
@@ -578,7 +643,7 @@ def build(fonts):
                 z.writestr(f"{k + 1:02}.png", png)
             deck.insert_pdf(original, from_page=j, to_page=j)
             toc.append([1, f"{j + 1:02}   {ch['title']}", len(deck)])
-    deck.set_toc(toc)
+    deck.set_toc([[1, f"{page:02}   {title.split('   ', 1)[1]}", page] for _, title, page in toc])
     deck.set_metadata({"title": f"푸리에 변환을 처음부터 발견하기 · 가정을 하나씩 풀어 보는 {len(deck)}장"})
     deck.save(ASSET / "Fourier_Slides_KO.pdf", garbage=4, deflate=True)
     (ASSET / "assumptions.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")

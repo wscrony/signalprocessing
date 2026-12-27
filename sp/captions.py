@@ -21,7 +21,7 @@ def transcript(vtt: str) -> tuple[str, str]:
         start, _, finish = header.partition(" --> ")
         at = seconds(start)
         end = round(seconds(finish))
-        clock = start[3:8]
+        clock = f"{int(at) // 60:02}:{int(at) % 60:02}"
         if chapter:
             parts.append(f'<h3><button data-time="{at}"><time>{clock}</time>{chapter}</button></h3>')
             chapter = ""

@@ -68,8 +68,7 @@
   const stamp = t => two(Math.floor(t/60)) + ':' + two(Math.floor(t%60));
   const label = i => {
     const ch = chapters[i];
-    const kind = ch.step ? '가정 ' + two(ch.step) : '영상 ' + two(ch.scene) + '  ' + stamp(ch.start);
-    return two(i+1) + '  ·  ' + kind + '   ' + ch.title;
+    return two(i+1) + '  ·  ' + stamp(ch.start) + '   ' + ch.title;
   };
   const only = $('[data-only]');
   const key = ch => prefix + (ch.step ? 'step.' + ch.note_id : ch.scene - 1);
@@ -107,7 +106,7 @@
     $('[data-prev]').disabled = !chapters[neighbor(i,-1)];
     $('[data-next]').disabled = !chapters[neighbor(i,1)];
     $('[data-position]').textContent = 'PDF ' + (i+1) + ' / ' + chapters.length + '쪽';
-    $('[data-play]').textContent = chapter.step ? '이어지는 영상 보기' : '이 장면 재생';
+    $('[data-play]').textContent = '이 장면 재생';
     $('[data-review]').hidden = !!chapter.step;
     $('[data-review]').textContent = '가정 보기 · ' + chapters[startOfTopic(i)].tag;
     $('[data-assumption]').hidden = !chapter.step && !chapter.summary;
@@ -115,9 +114,7 @@
     $('[data-assumption] p').textContent = chapter.desc || chapter.summary || '';
     slide.alt = label(i) + ' · 누르면 크게 봅니다';
     slide.src = 'data:image/png;base64,' + slides[i];
-    $('.fd-ref').textContent = chapter.step ?
-      '가정 ' + two(chapter.step) + '  ·  영상 ' + two(chapter.scene) + ' 전  ·  ' + stamp(chapter.start) :
-      '장면 ' + two(chapter.scene) + '   ·   필기노트 ' + (chapter.scene+1) + '쪽   ·   해설 ' + (36+Math.floor((chapter.scene-1)/5)) + '쪽';
+    $('.fd-ref').textContent = '장면 ' + two(i+1) + '   ·   필기노트 ' + (i+1) + '쪽   ·   해설 ' + (68+Math.floor(i/4)) + '쪽';
     $('.fd-question').textContent = chapter.prompt;
     $('[data-hint]').textContent = chapter.hint;
     $('[data-notes]').textContent = chapter.notes;
@@ -189,10 +186,9 @@
       const last = Math.max(0,chapters.findLastIndex(ch => ch.start <= video.currentTime+.01));
       if (last !== active) {
         active = last;
-        const item = chapters[startOfTopic(last)];
-        stage.querySelector('[data-fd-topic]').textContent = last === 0 ? '강의의 출발점' : chapters[last].tag || ('가정 ' + two(item.step) + ' · ' + item.tag);
-        summary.textContent = last === 0 ? summary.dataset.initial : chapters[last].summary || item.desc;
-        open.textContent = last === 0 ? '전체 흐름 한눈에 보기' : '관련 가정 보기';
+        stage.querySelector('[data-fd-topic]').textContent = '장면 ' + two(last+1) + ' · ' + (chapters[last].tag || '핵심 질문');
+        summary.textContent = last === 0 ? summary.dataset.initial : chapters[last].summary || chapters[last].desc || chapters[last].prompt;
+        open.textContent = last === 0 ? '전체 흐름 한눈에 보기' : '이 장면 필기하기';
       }
       if (sync.checked && last !== current) show(last);
     }
@@ -204,7 +200,10 @@
       follow();
     }
     open.onclick = () => {
-      choose(startOfTopic(active));
+      if (active !== 0 && only.checked && !chapters[active].step) {
+        only.checked = false; updateOptions();
+      }
+      choose(active === 0 ? steps[0] : active);
       section.scrollIntoView({block:'start'});
     };
     sync.onchange = () => { if (sync.checked) track(); };
